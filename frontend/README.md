@@ -87,6 +87,13 @@ sidebar and page titles.
 New page: pick the area's variant with `<Backdrop variant="..." />` inside a
 `relative isolate` wrapper, or add a new variant to the same file in the same style.
 
+## Page width (standing rule, 2026-11-28)
+
+Every layout and full-width page section uses the `page-width` class (`src/index.css`): the full width on
+phones and tablets, **90% of the available width from 1024 px up**, centred. Don't add `max-w-7xl`,
+`max-w-[1400px]` or other page caps; keep the layout's own side padding (`px-4 sm:px-6`). Narrow content
+inside a page (a form, a dialog, long reading text) may still set its own `max-w-*`.
+
 ## Motion (standing rule)
 
 Subtle, 150–300 ms, and switched off for people who choose "reduce motion".

@@ -80,7 +80,7 @@ async function waitForCondition(page, fn, { tries = 10, delayMs = 1000 } = {}) {
   console.log('  company:', org.org_name, ' admin:', org.admin)
 
   const login = async (p, email) => {
-    await p.goto(BASE + '/login')
+    await p.goto(BASE + '/login', { waitUntil: 'networkidle' }) // the CSRF cookie lands first
     await p.getByLabel('Email').fill(email)
     await p.getByLabel('Password', { exact: true }).fill(NEW_USER_PASSWORD)
     await p.getByRole('button', { name: 'Log in' }).click()

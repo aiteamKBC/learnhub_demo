@@ -58,7 +58,7 @@ class ConsoleAttendanceOut(Schema):
 
 @router.get("/corporate/reports/overview", response=ConsoleCorporateOverview)
 def corporate_overview(request, range: str = "30d", start: date | None = None, end: date | None = None):
-    staff(request)
+    staff(request, "companies")
     r = parse_range(range, start, end)
     current = corp_reports.admin_overview(r.start, r.end)
     previous = corp_reports.admin_overview(r.previous_start, r.previous_end)
@@ -75,14 +75,14 @@ def corporate_overview(request, range: str = "30d", start: date | None = None, e
 
 @router.get("/corporate/reports/revenue-series", response=list[ConsoleRevenuePoint])
 def revenue_series(request, range: str = "30d", start: date | None = None, end: date | None = None):
-    staff(request)
+    staff(request, "companies")
     r = parse_range(range, start, end)
     return corp_reports.admin_revenue_series(r.start, r.end)
 
 
 @router.get("/corporate/reports/company-rankings", response=list[ConsoleCompanyRanking])
 def company_rankings(request, limit: int = 20):
-    staff(request)
+    staff(request, "companies")
     data = corp_reports.admin_company_rankings(clamp(limit))
     return [
         {
@@ -105,7 +105,7 @@ def attendance_report(
     limit: int = 100,
     offset: int = 0,
 ):
-    staff(request)
+    staff(request, "companies")
     from apps.corporate.models import SessionAttendance
 
     qs = SessionAttendance.objects.select_related(
@@ -144,7 +144,7 @@ def attendance_report(
 
 @router.post("/corporate/reports/attendance/{attendance_id}/verify", response=ConsoleOkOut)
 def verify_attendance(request, attendance_id: UUID):
-    staff(request)
+    staff(request, "companies")
     from apps.corporate.attendance import verify_attendance as _verify
 
     _verify(request, str(attendance_id))
@@ -153,7 +153,7 @@ def verify_attendance(request, attendance_id: UUID):
 
 @router.post("/corporate/reports/attendance/{attendance_id}/reject", response=ConsoleOkOut)
 def reject_attendance(request, attendance_id: UUID):
-    staff(request)
+    staff(request, "companies")
     from apps.corporate.attendance import reject_attendance as _reject
 
     _reject(request, str(attendance_id))

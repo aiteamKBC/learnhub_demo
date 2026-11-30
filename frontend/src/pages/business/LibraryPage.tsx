@@ -1,4 +1,4 @@
-import { Award, BarChart3, BookOpen, Clock, PlayCircle, Search, UserPlus, Users } from 'lucide-react'
+import { Award, BarChart3, BookOpen, Clock, PlayCircle, Search, Store, UserPlus, Users } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
@@ -96,6 +96,12 @@ function LibraryCard({ c, onProgress }: { c: LibraryCourse; onProgress: () => vo
         <Badge tone={c.ownership === 'organization' ? 'primary' : 'neutral'} className="absolute top-2 left-2 shadow-sm">
           {c.ownership === 'organization' ? 'Your company' : 'LearnHub'}
         </Badge>
+        {/* bought courses: each person takes a seat (null: free, the company's own or in its plan) */}
+        {c.seats_free != null ? (
+          <Badge tone={c.seats_free ? 'success' : 'warning'} className="absolute top-2 right-2 shadow-sm">
+            {c.seats_free ? `${c.seats_free} ${c.seats_free === 1 ? 'seat' : 'seats'} left` : 'No seats left'}
+          </Badge>
+        ) : null}
       </div>
       <div className="flex flex-1 flex-col px-1 pt-3 pb-1">
         <h3 className="line-clamp-2 text-[15px] leading-snug font-semibold tracking-tight">{c.title}</h3>
@@ -151,7 +157,7 @@ export function LibraryPage() {
     <>
       <PageHeader
         title="Course library"
-        description="Courses your company can assign: your own and the LearnHub library."
+        description="Courses your company can assign: your own, and the ones you bought seats on in the Marketplace."
         actions={
           <Button asChild>
             <Link to="/business/assign">
@@ -195,7 +201,22 @@ export function LibraryPage() {
               <EmptyState
                 icon={q ? <Search /> : <BookOpen />}
                 title={q ? 'No courses match' : source === 'company' ? 'No company courses yet' : 'No courses here yet'}
-                body={q ? 'Try another word.' : source === 'company' ? 'Courses your company builds will show here.' : 'Courses you can assign will show here.'}
+                body={
+                  q
+                    ? 'Try another word.'
+                    : source === 'company'
+                      ? 'Courses your company builds will show here.'
+                      : 'Buy seats on courses in the Marketplace. They show here, ready to assign.'
+                }
+                action={
+                  !q && source !== 'company' ? (
+                    <Button asChild>
+                      <Link to="/business/marketplace">
+                        <Store /> Open the Marketplace
+                      </Link>
+                    </Button>
+                  ) : undefined
+                }
               />
             </Card>
           ) : (

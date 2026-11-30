@@ -58,10 +58,12 @@ with tenant_context(user_id=owner.id):
     with tenant_context(user_id=staff.id, staff=True):
         tier = PriceTier.objects.filter(is_active=True).order_by("sort_order", "gbp_minor").first()
         CoursePrice.objects.create(course=c, is_free=False, tier=tier)
+        # a paid course needs its token price BEFORE it can be submitted (publish checklist)
+        pricing_service.set_course_price(c, full_course_token_price=100, actor=staff, reason="e2e harness")
+    c.refresh_from_db()
     cat.submit(version=v, by=owner)
 with tenant_context(user_id=staff.id, staff=True):
     cat.approve(version=v, reviewer=staff)
-    pricing_service.set_course_price(c, full_course_token_price=100, actor=staff, reason="e2e harness")
 
 with tenant_context(staff=True):
     wallet.grant_tokens(user=unlocker, source="admin", amount=500, actor=staff, note="e2e harness")

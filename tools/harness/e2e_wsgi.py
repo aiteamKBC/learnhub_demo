@@ -30,6 +30,9 @@ def create_checkout_session(*, mode, line_items, metadata, customer_email, succe
 
 
 gateway.create_checkout_session = create_checkout_session
+# M24: the company's billing details make a Stripe customer; the fake just names one
+gateway.create_customer = lambda *, email, name, metadata, idempotency_key, address=None: f"cus_e2e_{idempotency_key[-12:]}"
+gateway.update_customer = lambda *, customer, name, address=None, vat_number="": None
 gateway.refund = lambda *, payment_intent, amount, idempotency_key: f"re_e2e_{idempotency_key[:12]}"
 gateway.billing_portal = lambda *, customer, return_url: return_url
 gateway.cancel_at_period_end = lambda subscription_id: None

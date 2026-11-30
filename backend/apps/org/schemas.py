@@ -131,12 +131,14 @@ class LibraryCourse(Schema):
     total_duration_sec: int
     assigned: int
     completed: int
+    seats_free: int | None = None  # None: free for this company (its own, or in its plan); else seats left
 
 
 class AssignSeatsOut(Schema):
     """Recorded courses sold per seat: the company's free seats for this assignment."""
 
-    offering_id: UUID
+    offering_id: UUID | None = None  # None: no longer on sale, only seats already bought can be used
+    course_id: UUID | None = None
     price_minor: int
     currency: str
     free: int
@@ -184,3 +186,31 @@ class AuditOut(Schema):
 class AuditPage(Schema):
     items: list[AuditOut]
     next_cursor: str | None
+
+
+# ---------------------------------------------------------------- M24: asking to join by email domain
+class JoinOptionOut(Schema):
+    org_id: UUID
+    name: str
+    requested: bool
+
+
+class JoinAskIn(Schema):
+    org_id: UUID
+
+
+class JoinAskOut(Schema):
+    id: UUID
+    status: str
+
+
+class JoinRequestOut(Schema):
+    id: UUID
+    user_id: UUID
+    name: str
+    email: str
+    created_at: datetime
+
+
+class JoinDecideIn(Schema):
+    approve: bool

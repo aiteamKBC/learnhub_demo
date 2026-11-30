@@ -2,6 +2,7 @@ import { BookOpen, Building2, LayoutGrid, Search, ShoppingCart } from 'lucide-re
 import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useId, useState } from 'react'
 import { Outlet, useSearchParams } from 'react-router-dom'
 
+import { CompanyAccountGate } from '@/app/guards'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Logo } from '@/components/ui/logo'
@@ -9,6 +10,7 @@ import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { useCategories, useSearchSuggestions } from '@/features/catalog/api'
 import { useCartCount } from '@/features/commerce/api'
 import { useMe } from '@/features/identity/auth'
+import { useVisibility } from '@/features/identity/visibility'
 import { usePublicSettings } from '@/features/platform/api'
 import { cn } from '@/lib/cn'
 import { useOn } from '@/lib/motion'
@@ -151,12 +153,13 @@ type FooterLink = { label: string; to: string }
 
 /** Footer columns. Mail links use the contact email from console > Settings and are left
  * out while it is empty, so no link ever points at an address nobody reads. */
-function footerColumns(contact: string): { title: string; links: FooterLink[] }[] {
+function footerColumns(contact: string, shop = true): { title: string; links: FooterLink[] }[] {
   const mail = (subject: string) => (contact ? `mailto:${contact}?subject=${encodeURIComponent(subject)}` : '')
-  const keep = (links: FooterLink[]) => links.filter((l) => l.to)
+  // M25: a company account has no shop, so no plans or Teach; its team training is the Marketplace
+  const keep = (links: FooterLink[]) => links.filter((l) => l.to && (shop || !['/plans', '/teach'].includes(l.to)))
   return [
-    { title: 'Learn', links: [{ label: 'Browse courses', to: '/courses' }, { label: 'Plans and pricing', to: '/plans' }, { label: 'Verify a certificate', to: '/verify' }] },
-    { title: 'Business', links: keep([{ label: 'Training for teams', to: '/plans#teams' }, { label: 'Book a demo', to: mail('LearnHub demo') }]) },
+    { title: 'Learn', links: keep([{ label: 'Browse courses', to: '/courses' }, { label: 'Plans and pricing', to: '/plans' }, { label: 'Verify a certificate', to: '/verify' }]) },
+    { title: 'Business', links: keep([{ label: 'Training for teams', to: shop ? '/plans#teams' : '/business/marketplace' }, { label: 'Book a demo', to: mail('LearnHub demo') }]) },
     { title: 'LearnHub', links: keep([{ label: 'Teach on LearnHub', to: '/teach' }, { label: 'Help centre', to: '/support' }, { label: 'Contact us', to: mail('Hello') }]) },
     { title: 'Legal', links: [{ label: 'Privacy policy', to: '/privacy' }, { label: 'Terms of use', to: '/terms' }, { label: 'Cookies', to: '/privacy#cookies' }] },
   ]
@@ -165,8 +168,9 @@ function footerColumns(contact: string): { title: string; links: FooterLink[] }[
 /** Marketplace pages: top navigation, footer; phones get the learner bottom bar. */
 export function PublicLayout() {
   const { data: me, isLoading } = useMe()
+  const { shop, manages } = useVisibility() // M25: company accounts get no shop (Courses, Plans, cart, currency)
   const { settings } = usePublicSettings()
-  const footer = footerColumns(settings['general.contact_email'])
+  const footer = footerColumns(settings['general.contact_email'], shop)
   const [searchOpen, setSearchOpen] = useState(false)
   const link = ({ isActive }: { isActive: boolean }) => cn('rounded-md px-3 py-2 text-sm font-medium transition-colors', isActive ? 'text-primary' : 'text-muted hover:text-text')
 
@@ -176,25 +180,41 @@ export function PublicLayout() {
         Skip to content
       </a>
       <header className="vt-header sticky top-0 z-40 border-b border-border bg-surface/90 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6">
+        <div className="page-width flex h-16 items-center gap-3 px-4 sm:px-6">
           <Link to="/" aria-label="LearnHub home" className="shrink-0">
             <Logo />
           </Link>
           <nav className="ml-4 hidden items-center lg:flex" aria-label="Primary">
-            <NavLink to="/courses" className={link}>Courses</NavLink>
-            <NavLink to="/plans" className={link}>Plans</NavLink>
+            {shop ? (
+              <>
+                <NavLink to="/courses" className={link}>Courses</NavLink>
+                <NavLink to="/plans" className={link}>Plans</NavLink>
+              </>
+            ) : null}
             {me ? <NavLink to="/learn" className={link}>My learning</NavLink> : null}
           </nav>
-          <SearchBox className="mx-4 hidden max-w-md flex-1 md:block" />
+          {shop ? <SearchBox className="mx-4 hidden max-w-md flex-1 md:block" /> : null}
           <div className="ml-auto flex items-center gap-1">
-            <Button variant="ghost" size="icon" className="md:hidden" aria-label="Search" onClick={() => setSearchOpen((v) => !v)}>
-              <Search />
-            </Button>
-            <span className="hidden sm:inline-flex">
-              <CurrencyMenu />
-            </span>
+            {shop ? (
+              <>
+                <Button variant="ghost" size="icon" className="md:hidden" aria-label="Search" onClick={() => setSearchOpen((v) => !v)}>
+                  <Search />
+                </Button>
+                <span className="hidden sm:inline-flex">
+                  <CurrencyMenu />
+                </span>
+              </>
+            ) : null}
             <ThemeToggle />
-            <CartButton />
+            {shop ? <CartButton /> : null}
+            {/* M25: learners who run no company may start one; company accounts already have theirs */}
+            {me && shop && manages.length === 0 ? (
+              <Button variant="secondary" size="sm" asChild className="hidden lg:inline-flex">
+                <Link to="/business/start">
+                  <Building2 /> For organisations
+                </Link>
+              </Button>
+            ) : null}
             {me ? <AdminButtons /> : null}
             {me ? <NotificationBell /> : null}
             {isLoading ? null : me ? (
@@ -217,15 +237,17 @@ export function PublicLayout() {
             )}
           </div>
         </div>
-        {searchOpen ? <SearchBox className="border-t border-border px-4 py-3 md:hidden" autoFocus /> : null}
+        {searchOpen && shop ? <SearchBox className="border-t border-border px-4 py-3 md:hidden" autoFocus /> : null}
       </header>
 
       <main id="main" className={cn('flex-1', me && 'pb-16 md:pb-0')}>
-        <Outlet />
+        <CompanyAccountGate>
+          <Outlet />
+        </CompanyAccountGate>
       </main>
 
       <footer className={cn('border-t border-border bg-surface', me && 'pb-16 md:pb-0')}>
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 sm:grid-cols-2 md:grid-cols-[1.5fr_1fr_1fr_1fr_1fr]">
+        <div className="page-width grid gap-8 px-4 py-10 sm:px-6 sm:grid-cols-2 md:grid-cols-[1.5fr_1fr_1fr_1fr_1fr]">
           <div>
             <Logo />
             <p className="mt-3 max-w-xs text-sm text-muted">Courses from expert instructors, and compliance training your whole team can keep up with.</p>

@@ -273,6 +273,17 @@
   .scrollbar-none {
     scrollbar-width: none;
   }
+  /* The one page width for every layout (user decision 2026-11-28): the full width on phones
+     and tablets (the layout's own side padding keeps text off the edges), 90% from 1024 px up. */
+  .page-width {
+    width: 100%;
+    margin-inline: auto;
+  }
+  @media (min-width: 64rem) {
+    .page-width {
+      width: 90%;
+    }
+  }
 }
 
 /* ------------------------------------------------------------------ Motion

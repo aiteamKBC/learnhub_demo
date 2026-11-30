@@ -1,8 +1,9 @@
 import { Loader2 } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { type ReactNode, useEffect } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 
 import { useMe } from '@/features/identity/auth'
+import { SHOP_PATHS, useVisibility } from '@/features/identity/visibility'
 import { useWorkspace } from '@/features/identity/workspace'
 
 export function PageSpinner() {
@@ -47,3 +48,19 @@ export function RequireRole({ allowed, children }: { allowed: 'instructor' | 'st
   // someone who isn't an approved instructor yet goes to the "teach" page (apply / pending)
   return ok ? children : <Navigate to={allowed === 'instructor' ? '/teach' : '/learn'} replace />
 }
+
+/** M25 (V1): a company account never opens the shop pages (they go to the workspace), and it
+ * always learns inside its company, so a company is selected for it. The server refuses shop
+ * actions for company accounts anyway; this keeps them off pages that would fail. */
+export function CompanyAccountGate({ children }: { children: ReactNode }) {
+  const { company } = useVisibility()
+  const { org, memberships, switchTo } = useWorkspace()
+  const { pathname } = useLocation()
+  useEffect(() => {
+    if (company && !org && memberships.length) switchTo(memberships[0].org_id)
+  }, [company, org, memberships, switchTo])
+  if (company && isShopPath(pathname)) return <Navigate to="/business" replace />
+  return children
+}
+
+const isShopPath = (path: string) => SHOP_PATHS.some((p) => path === p || (p !== '/teach' && path.startsWith(`${p}/`)))

@@ -183,7 +183,7 @@ SEAT_FILTERS = {
 @router.get("/corporate/inventory", response=ConsoleInventoryOut)
 def inventory(request, org_id: UUID | None = None, q: str = "", status: str = ""):
     """Seats bought, used and free per programme; with a company chosen, every seat holder."""
-    staff(request)
+    staff(request, "companies")
     if status not in SEAT_FILTERS:
         status = ""
     seats = []
@@ -205,7 +205,7 @@ class ConsoleProgrammeIn(Schema):
 
 @router.patch("/corporate/purchases/{purchase_id}/programme", response=ConsoleOkOut)
 def set_programme(request, purchase_id: UUID, body: ConsoleProgrammeIn):
-    staff(request)
+    staff(request, "companies")
     instalments.set_programme_months(request, purchase_id, body.programme_months)
     return {"ok": True}
 
@@ -279,7 +279,7 @@ class ConsoleCoverOut(Schema):
 
 @router.post("/corporate/instalment-plans", response=ConsoleInstalmentPlanCreatedOut)
 def create_plan(request, body: ConsoleInstalmentPlanIn):
-    staff(request)
+    staff(request, "companies")
     sp = instalments.create_instalment_purchase(
         request,
         org_id=body.org_id,
@@ -296,27 +296,27 @@ def create_plan(request, body: ConsoleInstalmentPlanIn):
 
 @router.get("/corporate/purchases/{purchase_id}/plan", response=ConsoleInstalmentPlanOut)
 def get_plan(request, purchase_id: UUID):
-    staff(request)
+    staff(request, "companies")
     sp = get_object_or_404(SeatPurchase.objects.select_related("offering"), pk=purchase_id)
     return instalments.plan_summary(sp)
 
 
 @router.post("/corporate/instalments/{instalment_id}/send", response=ConsoleOkOut)
 def send_instalment(request, instalment_id: UUID):
-    staff(request)
+    staff(request, "companies")
     instalments.send_instalment_invoice(request, instalment_id)
     return {"ok": True}
 
 
 @router.post("/corporate/instalments/{instalment_id}/cover", response=ConsoleCoverOut)
 def cover(request, instalment_id: UUID, body: ConsoleCoverIn):
-    staff(request)
+    staff(request, "companies")
     return instalments.cover_seats(request, instalment_id, body.allocation_ids)
 
 
 @router.delete("/corporate/instalments/{instalment_id}/cover/{allocation_id}", response=ConsoleOkOut)
 def uncover(request, instalment_id: UUID, allocation_id: UUID):
-    staff(request)
+    staff(request, "companies")
     instalments.uncover_seat(request, instalment_id, allocation_id)
     return {"ok": True}
 
@@ -353,33 +353,33 @@ class ConsoleDownloadOut(Schema):
 
 @router.get("/corporate/purchases/{purchase_id}/attachments", response=list[ConsoleAttachmentOut])
 def list_attachments(request, purchase_id: UUID):
-    staff(request)
+    staff(request, "companies")
     sp = get_object_or_404(SeatPurchase, pk=purchase_id)
     return [files.attachment_out(a, request.auth, is_staff=True) for a in files.listing(sp)]
 
 
 @router.post("/corporate/purchases/{purchase_id}/attachments", response=ConsoleAttachmentUploadOut)
 def start_attachment(request, purchase_id: UUID, body: ConsoleAttachmentUploadIn):
-    staff(request)
+    staff(request, "companies")
     sp = get_object_or_404(SeatPurchase, pk=purchase_id)
     return files.start_upload(request, sp, filename=body.filename, size_bytes=body.size_bytes, by_staff=True)
 
 
 @router.post("/corporate/attachments/{attachment_id}/confirm", response=ConsoleAttachmentOut)
 def confirm_attachment(request, attachment_id: UUID):
-    staff(request)
+    staff(request, "companies")
     att = files.confirm(request, attachment_id)
     return files.attachment_out(att, request.auth, is_staff=True)
 
 
 @router.get("/corporate/attachments/{attachment_id}/download", response=ConsoleDownloadOut)
 def download_attachment(request, attachment_id: UUID):
-    staff(request)
+    staff(request, "companies")
     return {"url": files.download_url(get_object_or_404(PurchaseAttachment, pk=attachment_id))}
 
 
 @router.delete("/corporate/attachments/{attachment_id}", response=ConsoleOkOut)
 def delete_attachment(request, attachment_id: UUID):
-    staff(request)
+    staff(request, "companies")
     files.delete(request, get_object_or_404(PurchaseAttachment, pk=attachment_id), is_staff=True)
     return {"ok": True}

@@ -35,10 +35,23 @@ function makeTestVideo() {
   const b = await chromium.launch()
   global.__m4browser = b
   const problems = []
+  let handoutSkipped = false // step 4e: the file never attached (see there)
+  const azureFailures = [] // a problem only if step 4e claims the file attached
   const track = (p) => {
     p.on('pageerror', (e) => problems.push(`pageerror [${p.url()}]: ` + e.message))
-    p.on('console', (m) => m.type() === 'error' && !/status of (401|403|404)/.test(m.text()) && !/503/.test(m.text()) && problems.push(`console [${p.url()}]: ` + m.text()))
+    // "Failed to load resource: net::…" console lines don't name the file: the requestfailed
+    // listener below reports each failed request WITH its address instead
+    p.on('console', (m) => m.type() === 'error' && !/status of (401|403|404)/.test(m.text()) && !/503/.test(m.text()) && !/^Failed to load resource: net::/.test(m.text()) && problems.push(`console [${p.url()}]: ` + m.text()))
     p.on('response', (r) => r.url().includes('/api/') && r.status() >= 500 && problems.push(`HTTP ${r.status()} ${r.url()}`))
+    p.on('requestfailed', (r) => {
+      const url = r.url(), why = r.failure()?.errorText ?? ''
+      // not ours: Bunny's embedded player probes its edge zones and sends telemetry (some edge
+      // names don't resolve on every network), and a cancelled request (leaving a page) aborts
+      if (/\.bunnyinfra\.net\/|rum-metrics\.bunny\.net\//.test(url) || why === 'net::ERR_ABORTED') return
+      // the lecture-file upload is reported by step 4e itself (skipped when it can't attach)
+      if (/\.blob\.core\.windows\.net\//.test(url)) return void azureFailures.push(`request failed: ${url.slice(0, 140)} (${why})`)
+      problems.push(`request failed: ${url.slice(0, 140)} (${why})`)
+    })
     return p
   }
   const step = (s) => console.log('✓', s)
@@ -187,15 +200,20 @@ function makeTestVideo() {
   const txt = path.join(os.tmpdir(), `e2e-m4-handout-${Date.now()}.txt`)
   fs.writeFileSync(txt, 'Health and safety handout.')
   await i.locator('input[type="file"]:not([accept])').setInputFiles(txt)
+  // an attached file has a "Download <name>" button ("handout" alone matched the lesson
+  // title, and the bare file name shows in the progress bar while it uploads)
+  const attached = i.getByRole('button', { name: `Download ${path.basename(txt)}` })
+  const failed = i.getByRole('alert').filter({ hasText: /upload|not set up/i })
   try {
-    await Promise.race([
-      i.getByText('handout', { exact: false }).first().waitFor({ timeout: 15_000 }),
-      i.getByText(/not set up/).waitFor({ timeout: 15_000 }),
-    ])
-    if (await i.getByText(/not set up/).count()) skip('lecture file upload: Azure storage CORS is not configured here')
-    else step('4e. a file uploaded to the Handout lesson')
+    await attached.or(failed).first().waitFor({ timeout: 30_000 })
+    if (await attached.count()) step('4e. a file uploaded to the Handout lesson')
+    else {
+      handoutSkipped = true
+      skip('lecture file upload did not attach: ' + (await failed.first().innerText()))
+    }
   } catch {
-    skip('lecture file upload timed out (Azure not reachable from this harness)')
+    handoutSkipped = true
+    skip('lecture file upload did not attach within 30 s (Azure PUT failed in this harness)')
   }
   fs.rmSync(txt, { force: true })
 
@@ -346,8 +364,17 @@ function makeTestVideo() {
     }
   }
   // work through the lessons up to the assignment (order: video, external link, reading, handout, live session, quiz, assignment)
+  // wait for the URL to change: otherwise the checks below can read the OLD lesson's page
+  // (its "Completed" badge) and step on again, skipping past the quiz
+  // never retry a click that already worked: a click can land and still report an error
+  // (the view transition swaps the page), and a blind retry skips a lesson
   const next = async () => {
-    await robustClick(() => l.locator('#next-lecture'))
+    const before = l.url()
+    for (let attempt = 0; attempt < 5; attempt++) {
+      await l.locator('#next-lecture').click({ timeout: 15_000 }).catch(() => {})
+      if (await l.waitForURL((u) => u.href !== before, { timeout: 5_000 }).then(() => true, () => false)) return
+    }
+    throw new Error(`"Next" did not move on from ${before}`)
   }
   // re-finds the button fresh each attempt: under load, a refetch can swap the DOM node
   // out from under a held locator ("element was detached"), so a flat click+wait can hang
@@ -376,14 +403,23 @@ function makeTestVideo() {
     ])
   await landed()
   // whichever lesson we land on first, step through with Mark as complete until the quiz
+  // give each lesson a moment to show the quiz or assignment: a bare count() right after
+  // navigating can run before the quiz loads and step straight past it
+  const atQuizOrTask = () =>
+    l.getByText('Pass mark').or(l.getByText("How it's marked")).first().waitFor({ timeout: 5_000 }).then(() => true, () => false)
   for (let guard = 0; guard < 8; guard++) {
-    if (await l.getByText('Pass mark').count() || await l.getByText("How it's marked").count()) break
+    if (await atQuizOrTask()) break
     await complete()
     await next()
     await landed()
   }
   if (await l.getByRole('button', { name: 'Start quiz' }).count()) {
-    await robustClick(() => l.getByRole('button', { name: 'Start quiz' }))
+    // as with Next: retry only while the quiz hasn't started (a landed click can still error)
+    for (let attempt = 0; attempt < 5; attempt++) {
+      if (await l.getByRole('radio', { name: '4' }).count()) break
+      await l.getByRole('button', { name: 'Start quiz' }).click({ timeout: 15_000 }).catch(() => {})
+      await l.getByRole('radio', { name: '4' }).waitFor({ timeout: 5_000 }).catch(() => {})
+    }
     await robustClick(() => l.getByRole('radio', { name: '4' }))
     await robustClick(() => l.getByRole('button', { name: 'Next', exact: true }))
     await l.getByLabel('Match for Cat').selectOption('Meow')
@@ -487,6 +523,7 @@ function makeTestVideo() {
   step('14. phone check on every studio route')
 
   await b.close()
+  if (!handoutSkipped) problems.push(...azureFailures)
   if (problems.length) {
     console.log('PROBLEMS:\n' + problems.join('\n'))
     process.exit(1)

@@ -98,6 +98,7 @@ function useComplianceRefresh() {
       ['compliance', 'requirements', org],
       ['org', 'people', org],
       ['org', 'audit', org],
+      ['org', 'library'], // requirements on bought courses use seats
     ])
       if (key[1] !== main[1]) void qc.invalidateQueries({ queryKey: key })
     return qc.invalidateQueries({ queryKey: main })

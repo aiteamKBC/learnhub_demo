@@ -25,7 +25,8 @@ import {
   useCnReviewCancellation,
   useCnSetPolicy,
 } from '@/features/corporate/console'
-import { fullDate, gbp } from '@/features/corporate/format'
+import { fullDate } from '@/features/corporate/format'
+import { money } from '@/lib/format'
 import { QueryBlock, StatusBadge } from '@/features/corporate/ui'
 import { useDebounced } from '@/features/org/ui'
 
@@ -34,20 +35,45 @@ type Tab = (typeof TABS)[number]
 const err = (e: unknown) => toast.error((e as Error).message)
 
 /** Refund amounts are decided case by case (policy gate G04): staff type the amount;
- * nothing here calculates one. */
+ * nothing here calculates one. Card payments are refunded through Stripe from here; quotes and
+ * instalment plans are paid by invoice, so staff refund those in Stripe and record it here
+ * (M27: either way the instructors' share comes back). */
 function Refund({ c, onClose }: { c: CnCancellation; onClose: () => void }) {
   const refund = useCnRefund()
   const [amount, setAmount] = useState('')
-  const minor = toMinor(amount)
-  const ok = minor != null && minor > 0
+  const [reference, setReference] = useState('')
+  const currency = c.purchase_currency ?? 'GBP'
+  const exponent = c.purchase_exponent ?? 2
+  const manual = c.paid_by_invoice
+  const minor = toMinor(amount, exponent)
+  const tooMuch = minor != null && c.purchase_total_minor != null && minor > c.purchase_total_minor
+  const ok = minor != null && minor > 0 && !tooMuch
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent title={`Refund ${c.org_name}`} description="Enter the amount you agreed. Stripe sends it back to the card that paid.">
+      <DialogContent
+        title={`Refund ${c.org_name}`}
+        description={
+          manual
+            ? 'This was paid by invoice. Refund it in Stripe first, then record the amount here.'
+            : 'Enter the amount you agreed. Stripe sends it back to the card that paid.'
+        }
+      >
         <div className="grid gap-4">
           <p className="flex items-start gap-2 rounded-lg bg-warning-soft p-3 text-sm text-warning">
             <ShieldAlert className="mt-0.5 size-4 shrink-0" /> There is no automatic formula. Check legal minimums (for example cooling-off rights) before you refund.
           </p>
-          <Field label="Amount in pounds">{(p) => <Input {...p} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" />}</Field>
+          <Field
+            label={`Amount in ${currency}`}
+            hint={c.purchase_total_minor != null ? `They paid ${money(c.purchase_total_minor, currency, exponent)}.` : undefined}
+            error={tooMuch ? 'That is more than they paid.' : undefined}
+          >
+            {(p) => <Input {...p} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" />}
+          </Field>
+          {manual ? (
+            <Field label="Stripe refund ID (optional)" hint="For example re_3Pq… so the two records can be matched.">
+              {(p) => <Input {...p} value={reference} maxLength={255} onChange={(e) => setReference(e.target.value)} />}
+            </Field>
+          ) : null}
           <div className="flex justify-end gap-2">
             <DialogClose asChild>
               <Button variant="secondary">Cancel</Button>
@@ -58,15 +84,15 @@ function Refund({ c, onClose }: { c: CnCancellation; onClose: () => void }) {
               loading={refund.isPending}
               onClick={() =>
                 refund.mutate(
-                  { id: c.id, amount_minor: minor!, currency: 'GBP' },
+                  { id: c.id, amount_minor: minor!, currency, manual, reference: reference.trim() },
                   {
-                    onSuccess: () => (toast.success('Refund sent'), onClose()),
+                    onSuccess: () => (toast.success(manual ? 'Refund recorded' : 'Refund sent'), onClose()),
                     onError: err,
                   },
                 )
               }
             >
-              Refund {ok ? gbp(minor!) : ''}
+              {manual ? 'Record refund' : 'Refund'} {ok ? money(minor!, currency, exponent) : ''}
             </Button>
           </div>
         </div>
@@ -112,7 +138,7 @@ function Requests() {
                 <p className="text-xs text-muted">
                   From {c.requester_email} · {day(c.created_at)}
                   {c.admin_notes ? ` · Note: ${c.admin_notes}` : ''}
-                  {c.refund_amount_minor != null ? ` · Refunded ${gbp(c.refund_amount_minor)}` : ''}
+                  {c.refund_amount_minor != null ? ` · Refunded ${money(c.refund_amount_minor, c.refund_currency || 'GBP', c.purchase_exponent ?? 2)}` : ''}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {['submitted', 'under_review'].includes(c.status) ? (

@@ -49,10 +49,14 @@ const py = (script, ...args) => lastLine(run(script, ...args))
   await shot(p, 'demo-01-home')
 
   const slug = py('e2e_course.py')
-  await p.getByRole('combobox', { name: 'Search courses' }).fill('Every Lect')
-  await p.getByRole('option', { name: /Every Lecture Type/ }).click()
+  // earlier runs left courses with the same name: search for THIS run's course (its stamp)
+  const courseTitle = `Every Lecture Type (E2E) ${slug.split('-').pop()}`
+  // starts with the title: the last option, “Search for …”, also contains the typed text
+  const courseOption = new RegExp('^' + courseTitle.replace(/[()]/g, (c) => `[${c}]`))
+  await p.getByRole('combobox', { name: 'Search courses' }).fill(courseTitle)
+  await p.getByRole('option', { name: courseOption }).click()
   await p.waitForURL(new RegExp(`/courses/${slug}$`))
-  await p.getByRole('heading', { name: 'Course content' }).waitFor()
+  await p.getByRole('heading', { name: 'Course content', exact: true }).waitFor()
   const preview = p.getByRole('button', { name: /Preview this course/ })
   if (await preview.count()) {
     await preview.click()
@@ -63,7 +67,9 @@ const py = (script, ...args) => lastLine(run(script, ...args))
   step('1. visitor: home, header search finds a course, course page with curriculum and preview')
 
   await p.goto(BASE + '/plans', { waitUntil: 'networkidle' })
-  await p.getByRole('heading', { name: /plan/i }).first().waitFor()
+  // the pricing page (B2C monetisation): its heading and the subscription card
+  await p.getByRole('heading', { name: 'Choose how you want to learn.', exact: true }).waitFor()
+  await p.getByRole('heading', { name: 'Unlimited subscription', exact: true }).waitFor()
   step('1b. plans page loads')
 
   // ================================================================ 2. learner
@@ -108,7 +114,8 @@ const py = (script, ...args) => lastLine(run(script, ...args))
 
   // certificates and public verification
   await l.goto(BASE + '/learn/certificates')
-  const cert = l.getByRole('link', { name: /Verify/ }).first()
+  // a certificate card's link only (the footer has "Verify a certificate" too)
+  const cert = l.locator('main').getByRole('link', { name: /^Verify$/ }).first()
   if (await cert.count()) {
     const verifyHref = await cert.getAttribute('href')
     const anon = await (await b.newContext()).newPage()
@@ -130,7 +137,7 @@ const py = (script, ...args) => lastLine(run(script, ...args))
   await l.goto(BASE + '/subscription', { waitUntil: 'networkidle' })
   await l.getByText('Unlimited personal plan').waitFor()
   await l.goto(BASE + '/packages', { waitUntil: 'networkidle' })
-  await l.getByText('Course bundles').waitFor()
+  await l.getByRole('heading', { name: 'Course bundles', exact: true }).waitFor()
   step('2e. token wallet shows a balance; unlimited plan and bundles pages load')
 
   // ================================================================ 3. company admin
@@ -139,12 +146,12 @@ const py = (script, ...args) => lastLine(run(script, ...args))
   await a.getByRole('button', { name: 'Account menu' }).click()
   await a.getByRole('menuitem', { name: new RegExp(`${org.org_name} dashboard`.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) }).click()
   await a.waitForURL(/\/business$/)
-  await a.getByRole('heading', { name: 'Compliance overview' }).waitFor()
+  await a.getByRole('heading', { name: 'Compliance overview', exact: true }).waitFor()
   await shot(a, 'demo-06-business-overview')
   step('3a. company overview loads with real records')
 
   await a.goto(BASE + '/business/matrix', { waitUntil: 'networkidle' })
-  await a.getByRole('heading', { name: 'Training matrix' }).waitFor()
+  await a.getByRole('heading', { name: 'Training matrix', exact: true }).waitFor()
   await a.getByRole('button', { name: new RegExp(`${org.people.sara.name} .* Fire Safety:`) }).click()
   await a.getByRole('dialog', { name: org.people.sara.name }).waitFor()
   await a.keyboard.press('Escape')
@@ -155,7 +162,7 @@ const py = (script, ...args) => lastLine(run(script, ...args))
   step('3c. requirements lists the company-wide rule')
 
   await a.goto(BASE + '/business/invites', { waitUntil: 'networkidle' })
-  await a.getByRole('heading', { name: 'Invitations' }).waitFor()
+  await a.getByRole('heading', { name: 'Invitations', exact: true }).waitFor()
   step('3d. invitations page ready (full invite -> accept flow covered by e2e_m3.js)')
 
   await a.goto(BASE + '/business/reports', { waitUntil: 'networkidle' })
@@ -207,20 +214,20 @@ const py = (script, ...args) => lastLine(run(script, ...args))
   step('4b. course builder: curriculum, pricing, submit for review')
 
   await t.goto(BASE + '/studio/grading', { waitUntil: 'networkidle' })
-  await t.getByRole('heading', { name: 'Marking' }).waitFor()
+  await t.getByRole('heading', { name: 'Marking', exact: true }).waitFor()
   await t.goto(BASE + '/studio/questions', { waitUntil: 'networkidle' })
-  await t.getByRole('heading', { name: 'Q&A and reviews' }).waitFor()
+  await t.getByRole('heading', { name: 'Q&A and reviews', exact: true }).waitFor()
   await t.goto(BASE + '/studio/revenue', { waitUntil: 'networkidle' })
-  await t.getByRole('heading', { name: 'Sales & earnings' }).waitFor()
+  await t.getByRole('heading', { name: 'Sales & earnings', exact: true }).waitFor()
   await t.goto(BASE + '/studio/payouts', { waitUntil: 'networkidle' })
-  await t.getByRole('heading', { name: 'Payouts' }).waitFor()
+  await t.getByRole('heading', { name: 'Payouts', exact: true }).waitFor()
   step('4c. assignments, Q&A, sales & earnings, payouts pages render')
 
   // ================================================================ 5. staff
   const staffEmail = JSON.parse(py('e2e_staff.py', NEW_USER_PASSWORD)).staff
   const s = await newPage(staffEmail)
   await s.goto(BASE + '/console', { waitUntil: 'networkidle' })
-  await s.getByRole('heading', { name: 'Admin dashboard' }).waitFor()
+  await s.getByRole('heading', { name: 'Admin dashboard', exact: true }).waitFor()
   await shot(s, 'demo-08-console-dashboard')
   step('5a. console dashboard')
 
@@ -247,7 +254,7 @@ const py = (script, ...args) => lastLine(run(script, ...args))
     ['/console/audit', 'Audit log'],
   ]) {
     await s.goto(BASE + route, { waitUntil: 'networkidle' })
-    await s.getByRole('heading', { name: text }).waitFor()
+    await s.getByRole('heading', { name: text, exact: true }).waitFor()
   }
   step('5c. pricing, commissions, promotions, token pricing & wallets, companies, certificates, communications, settings, audit all render')
 

@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardHeader } from '@/components/ui/card'
 import { Dialog, DialogClose, DialogContent } from '@/components/ui/dialog'
 import { Field, Input, NativeSelect, Textarea } from '@/components/ui/input'
-import { PageHeader } from '@/components/ui/misc'
+import { ErrorState, PageHeader } from '@/components/ui/misc'
 import { Switch } from '@/components/ui/switch'
 import { Table, Td, Th, Tr } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -20,6 +20,7 @@ import { DELIVERY_LABEL, PURCHASE_STATUS, QUOTE_STATUS } from '@/features/corpor
 import {
   type CnOffering,
   type CnPurchase,
+  type CnSuggestion,
   useCnAllocations,
   useCnCreateOffering,
   useCnCreateQuote,
@@ -28,6 +29,7 @@ import {
   useCnQuotes,
   useCnReassignSeat,
   useCnReleaseSeat,
+  useCnSuggestions,
   useCnSendQuote,
   useCnUpdateOffering,
   useCnVoidQuote,
@@ -43,13 +45,13 @@ const err = (e: unknown) => toast.error((e as Error).message)
 
 // ---------------------------------------------------------------- offerings
 
-function OfferingForm({ open, onOpenChange, offering }: { open: boolean; onOpenChange: (o: boolean) => void; offering: CnOffering | null }) {
+function OfferingForm({ open, onOpenChange, offering, preset }: { open: boolean; onOpenChange: (o: boolean) => void; offering: CnOffering | null; preset?: CnSuggestion }) {
   const tiers = useTiers('GBP')
   const [q, setQ] = useState('')
   const courses = useCoursePrices({ q: useDebounced(q), status: 'published' })
   const create = useCnCreateOffering()
   const update = useCnUpdateOffering()
-  const [courseId, setCourseId] = useState('')
+  const [courseId, setCourseId] = useState(preset?.course_id ?? '')
   const [delivery, setDelivery] = useState('recorded')
   const [tierId, setTierId] = useState(offering?.price_tier_id ?? '')
   const [desc, setDesc] = useState(offering?.description ?? '')
@@ -68,9 +70,20 @@ function OfferingForm({ open, onOpenChange, offering }: { open: boolean; onOpenC
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title={offering ? `Edit package: ${offering.course_title}` : 'New company package'} description="The price is per seat (recorded) or per person (live), in pounds.">
+      <DialogContent
+        title={offering ? `Edit package: ${offering.course_title}` : 'New company package'}
+        description="The price is per seat (recorded) or per person (live), in pounds. Only published courses can be sold; an instructor's course also needs their go-ahead."
+      >
         <form onSubmit={save} className="grid gap-4">
-          {offering ? null : (
+          {preset ? (
+            <p className="rounded-md bg-surface-2 px-3 py-2 text-sm">
+              <span className="font-medium">{preset.course_title}</span>
+              <span className="block text-xs text-muted">
+                By {preset.instructor}. {preset.suggested_gbp_minor ? `They suggest ${gbp(preset.suggested_gbp_minor)} a seat. ` : ''}They earn {preset.instructor_bps / 100}% of each company payment.
+              </span>
+            </p>
+          ) : null}
+          {offering || preset ? null : (
             <>
               <Field label="Find a course">{(p) => <Input {...p} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search published courses" />}</Field>
               <Field label="Course">
@@ -131,11 +144,64 @@ function OfferingForm({ open, onOpenChange, offering }: { open: boolean; onOpenC
   )
 }
 
+/** M27 (C): instructors who let companies buy their course; staff make the package. */
+function Suggestions({ onMake }: { onMake: (s: CnSuggestion) => void }) {
+  const q = useCnSuggestions()
+  // the card only appears when there is something to act on (nothing while loading or empty)
+  if (q.error)
+    return (
+      <Card className="mb-5 animate-reveal">
+        <ErrorState message={`Couldn't load the instructors' suggestions. ${(q.error as Error).message}`} onRetry={() => void q.refetch()} />
+      </Card>
+    )
+  if (!q.data?.length) return null
+  return (
+    <Card className="mb-5 animate-reveal">
+      <CardHeader title="Suggested by instructors" description="Published courses whose instructors let companies buy seats. Make a package to put them on sale." />
+      <div className="mt-3">
+        <Table>
+          <thead>
+            <tr>
+              <Th>Course</Th>
+              <Th className="hidden text-right sm:table-cell">Learner price</Th>
+              <Th className="text-right">Suggested a seat</Th>
+              <Th className="hidden text-right md:table-cell">Instructor share</Th>
+              <Th className="text-right">
+                <span className="sr-only">Actions</span>
+              </Th>
+            </tr>
+          </thead>
+          <tbody className="stagger">
+            {q.data.map((s) => (
+              <Tr key={s.course_id}>
+                <Td className="max-w-[16rem]">
+                  <span className="block truncate font-medium">{s.course_title}</span>
+                  <span className="block truncate text-xs text-muted">By {s.instructor}</span>
+                </Td>
+                <Td className="hidden text-right tabular-nums sm:table-cell">{s.list_gbp_minor ? gbp(s.list_gbp_minor) : 'Free'}</Td>
+                <Td className="text-right tabular-nums">{s.suggested_gbp_minor ? gbp(s.suggested_gbp_minor) : <span className="text-muted">None</span>}</Td>
+                <Td className="hidden text-right tabular-nums md:table-cell">{s.instructor_bps / 100}%</Td>
+                <Td className="text-right">
+                  <Button size="sm" variant="secondary" onClick={() => onMake(s)}>
+                    <Plus /> Make a package
+                  </Button>
+                </Td>
+              </Tr>
+            ))}
+          </tbody>
+        </Table>
+      </div>
+    </Card>
+  )
+}
+
 function Offerings() {
   const q = useCnOfferings()
   const update = useCnUpdateOffering()
-  const [form, setForm] = useState<{ o: CnOffering | null } | null>(null)
+  const [form, setForm] = useState<{ o: CnOffering | null; preset?: CnSuggestion } | null>(null)
   return (
+    <>
+    <Suggestions onMake={(s) => setForm({ o: null, preset: s })} />
     <Card>
       <CardHeader title="Company packages" description="What companies can buy" action={<Button size="sm" onClick={() => setForm({ o: null })}><Plus /> New package</Button>} />
       <div className="mt-3">
@@ -156,7 +222,14 @@ function Offerings() {
               <tbody className="stagger">
                 {rows.map((o) => (
                   <Tr key={o.id}>
-                    <Td className="max-w-[16rem] truncate font-medium">{o.course_title}</Td>
+                    <Td className="max-w-[16rem]">
+                      <span className="block truncate font-medium">{o.course_title}</span>
+                      <span className="block truncate text-xs text-muted">
+                        {o.course_owner === 'LearnHub' ? 'LearnHub' : `By ${o.course_owner}`}
+                      </span>
+                      {/* why companies can't buy it now, from the server (removed, unpublished, instructor said no) */}
+                      {o.on_sale ? null : <span className="block text-xs text-warning">{o.off_sale_reason}</span>}
+                    </Td>
                     <Td>
                       <Badge tone={o.delivery_type === 'live' ? 'info' : 'primary'}>{DELIVERY_LABEL[o.delivery_type] ?? o.delivery_type}</Badge>
                     </Td>
@@ -180,8 +253,9 @@ function Offerings() {
           )}
         </QueryBlock>
       </div>
-      {form ? <OfferingForm key={form.o?.id ?? 'new'} open onOpenChange={(o) => !o && setForm(null)} offering={form.o} /> : null}
+      {form ? <OfferingForm key={form.o?.id ?? form.preset?.course_id ?? 'new'} open onOpenChange={(o) => !o && setForm(null)} offering={form.o} preset={form.preset} /> : null}
     </Card>
+    </>
   )
 }
 

@@ -15,7 +15,9 @@ import { Link, NavLink, useNavigate } from '@/lib/router'
 import { NotificationBell } from './NotificationBell'
 import { UserMenu } from './UserMenu'
 
-export type NavItem = { to: string; label: string; Icon: LucideIcon; end?: boolean; badge?: ReactNode }
+/** `perm`: the staff permission code(s) that open this page (any one of them is enough).
+ * The console hides an item the person can't open; the server enforces it either way. */
+export type NavItem = { to: string; label: string; Icon: LucideIcon; end?: boolean; badge?: ReactNode; perm?: string | string[] }
 export type NavSection = { title?: string; items: NavItem[] }
 
 function SideNav({ sections, area, onNavigate }: { sections: NavSection[]; area: string; onNavigate?: () => void }) {
@@ -81,7 +83,7 @@ export type WorkspaceSearch = { placeholder: string; to: (q: string) => string }
 /** Instructor, business and admin areas: navy sidebar on desktop, hamburger drawer on
  * phones (approved navigation decision). `art` is the area's default artwork; a page can
  * choose its own with `handle: { art }` in its route. */
-export function WorkspaceLayout({ area, sections, header, art: areaArt, search, style }: { area: string; sections: NavSection[]; header?: ReactNode; art: BackdropVariant; search?: WorkspaceSearch; style?: CSSProperties }) {
+export function WorkspaceLayout({ area, sections, header, art: areaArt, search, style, content }: { area: string; sections: NavSection[]; header?: ReactNode; art: BackdropVariant; search?: WorkspaceSearch; style?: CSSProperties; content?: ReactNode }) {
   const [open, setOpen] = useState(false)
   const art = usePageArt(areaArt)
 
@@ -114,8 +116,8 @@ export function WorkspaceLayout({ area, sections, header, art: areaArt, search, 
             <UserMenu />
           </div>
         </header>
-        <main id="main" className="relative mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          <Outlet />
+        <main id="main" className="page-width relative flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          {content ?? <Outlet />}
         </main>
       </div>
     </div>

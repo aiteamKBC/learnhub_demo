@@ -51,7 +51,7 @@ export function CartPage() {
   return (
     <div className="relative isolate">
       <Backdrop variant="mosaic" seed={44} height={340} />
-      <div className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      <div className="relative page-width px-4 py-8 sm:px-6">
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Your cart</h1>
         {error ? (
           <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />

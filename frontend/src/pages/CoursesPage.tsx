@@ -141,7 +141,7 @@ export function CoursesPage() {
   return (
     <div className="relative isolate">
       <Backdrop variant="mosaic" height={380} />
-      <div className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      <div className="relative page-width px-4 py-8 sm:px-6">
         <div className="animate-reveal">
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{filters.q ? `Results for “${filters.q}”` : 'Explore courses'}</h1>
           <div className="mt-1 text-sm text-muted" aria-live="polite">

@@ -1,12 +1,14 @@
-import { Check, Gift, Tag } from 'lucide-react'
+import { Building2, Check, Gift, Tag } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { Field, Input } from '@/components/ui/input'
+import { Switch } from '@/components/ui/switch'
 import { ErrorState } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
-import { type StudioCourse, usePriceTiers, useSetPrice } from '@/features/studio/api'
+import { type StudioCourse, usePriceTiers, useSetCompanySales, useSetPrice } from '@/features/studio/api'
 import { cn } from '@/lib/cn'
 import { money } from '@/lib/format'
 import { radioKeyDown, radioTabIndex } from '@/lib/radio'
@@ -81,6 +83,7 @@ export function PricingTab({ course }: { course: StudioCourse }) {
           })}
         </div>
       </Card>
+      {course.company_sales ? <CompanySales course={course} sales={course.company_sales} /> : null}
 
       <div className="grid min-w-0 content-start gap-3">
         <Card className="p-5">
@@ -98,5 +101,68 @@ export function PricingTab({ course }: { course: StudioCourse }) {
         </p>
       </div>
     </div>
+  )
+}
+
+type Sales = NonNullable<StudioCourse['company_sales']>
+
+/** Where the course stands with company sales, in one line. */
+function companyStatus(course: StudioCourse, sales: Sales) {
+  if (sales.packaged) return 'On sale to companies now.'
+  if (course.status !== 'published') return sales.allowed ? 'It can go on sale to companies once the course is published.' : 'Only published courses can be sold to companies.'
+  return sales.allowed ? 'Waiting for LearnHub to put it on sale.' : 'Not offered to companies.'
+}
+
+/** M27 (C): the instructor lets companies buy seats on their course. LearnHub's team makes the
+ * company package and sets the real price; the instructor earns their usual share. */
+function CompanySales({ course, sales }: { course: StudioCourse; sales: Sales }) {
+  const save = useSetCompanySales(course.id)
+  const [allowed, setAllowed] = useState(sales.allowed)
+  const [price, setPrice] = useState(sales.suggested_gbp_minor ? String(sales.suggested_gbp_minor / 100) : '')
+  const pounds = price.trim() ? Number(price) : null
+  const priceOk = pounds == null || (Number.isFinite(pounds) && pounds >= 1 && pounds <= 100000)
+  const dirty = allowed !== sales.allowed || (allowed && (pounds == null ? null : Math.round(pounds * 100)) !== (sales.suggested_gbp_minor ?? null))
+  const onSave = () =>
+    save.mutate(
+      { allowed, suggested_gbp_minor: allowed && pounds != null ? Math.round(pounds * 100) : null },
+      {
+        onSuccess: (r) => toast.success(r.allowed ? 'Companies can now be offered your course' : 'Company sales stopped. Seats already bought stay.'),
+        onError: (e) => toast.error((e as Error).message),
+      },
+    )
+  return (
+    <Card className="min-w-0 p-5 sm:p-6 lg:col-start-1">
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex min-w-0 gap-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-muted [&_svg]:size-[18px]" aria-hidden>
+            <Building2 />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold" id="company-sales-label">
+              Sell to companies
+            </h2>
+            <p className="mt-1 text-sm text-muted">
+              Let companies buy seats on this course for their staff. LearnHub's team sets the company price and puts it on sale. You earn your usual share of every company payment.
+            </p>
+          </div>
+        </div>
+        <Switch checked={allowed} onCheckedChange={setAllowed} aria-labelledby="company-sales-label" />
+      </div>
+      {allowed ? (
+        <div className="mt-4 grid animate-reveal gap-3 sm:max-w-xs">
+          <Field label="Suggested price a seat, in pounds (optional)" error={priceOk ? undefined : 'Enter an amount from £1.'}>
+            {(p) => <Input {...p} inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="e.g. 35" />}
+          </Field>
+        </div>
+      ) : null}
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <Button variant="secondary" onClick={onSave} disabled={!dirty || !priceOk} loading={save.isPending}>
+          Save
+        </Button>
+        <p className="text-xs text-muted" aria-live="polite">
+          {companyStatus(course, sales)}
+        </p>
+      </div>
+    </Card>
   )
 }

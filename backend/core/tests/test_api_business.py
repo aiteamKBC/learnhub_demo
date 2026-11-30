@@ -70,6 +70,10 @@ class BusinessApiTest(SchemaTransactionTestCase):
         self.assertEqual(self.get("/org/people").status_code, 403)  # X-Org-Id ignored: not a member
 
         self.as_(self.hr)
+        self.assertEqual(self.post("/compliance/requirements", {"course_id": str(self.fire.id), "name": "Fire",
+                                                                "targets": [{}]}).json()["error"]["code"],
+                         "not_in_library")  # option A: LearnHub's courses are bought first  # fmt: skip
+        self.buy_seats(self.fire, 10)
         req = self.post("/compliance/requirements", {"course_id": str(self.fire.id), "name": "Fire", "renewal_months": 12,
                                                      "targets": [{}]})  # fmt: skip
         self.assertEqual(req.status_code, 200, req.content)
@@ -186,8 +190,11 @@ class BusinessApiTest(SchemaTransactionTestCase):
 
         # assigning training: the manager's targets outside Leeds are ignored
         self.as_(self.manager)
+        # option A (2026-11-30): LearnHub's courses aren't free; the library starts with what was bought
+        self.assertEqual(self.get("/org/library").json(), [])
+        self.buy_seats(self.fire, 10)
         lib = self.get("/org/library").json()
-        self.assertEqual([c["slug"] for c in lib], ["fire"])
+        self.assertEqual([(c["slug"], c["seats_free"]) for c in lib], [("fire", 10)])
         target = {
             "course_id": str(self.fire.id),
             "unit_ids": [str(self.leeds.id)],
@@ -195,7 +202,13 @@ class BusinessApiTest(SchemaTransactionTestCase):
         }
         preview = self.post("/org/assign", {**target, "dry_run": True}).json()
         self.assertEqual(
-            preview, {"enrolled": 3, "already_had_it": 0, "seats": None}
+            (
+                preview["enrolled"],
+                preview["already_had_it"],
+                preview["seats"]["free"],
+                preview["seats"]["short"],
+            ),
+            (3, 0, 10, 0),
         )  # counted, nothing written
         r = self.post("/org/assign", target).json()
         self.assertEqual(r["enrolled"], 3)
@@ -220,6 +233,45 @@ class BusinessApiTest(SchemaTransactionTestCase):
             self.client.delete(f"{API}/org/units/{self.leeds.id}", **self.H).status_code, 400
         )  # not empty
         self.assertEqual(self.client.delete(f"{API}/org/units/{york['id']}", **self.H).status_code, 200)
+
+    def test_a_requirement_on_a_bought_course_uses_seats_and_waits_for_more(self):
+        from apps.compliance.tasks import refresh_org_task
+        from apps.corporate.library import seats_bought
+        from apps.learning.models import Enrollment
+
+        self.as_(self.hr)
+        self.buy_seats(self.fire, 2)  # five people, two seats
+        req = self.post("/compliance/requirements", {"course_id": str(self.fire.id), "name": "Fire",
+                                                     "targets": [{}]}).json()  # fmt: skip
+        with tenant_context(staff=True):
+            enrolled = Enrollment.objects.filter(org_id=self.acme.id, course=self.fire).count()
+        self.assertEqual(enrolled, 2)
+        row = next(r for r in self.get("/compliance/requirements").json() if r["id"] == req["id"])
+        self.assertEqual((row["total"], row["waiting_for_seat"]), (5, 3))
+        self.assertEqual(self.get("/org/library").json()[0]["seats_free"], 0)
+        # more seats are bought: the people waiting get them, no more
+        self.buy_seats(self.fire, 5)
+        seats_bought(self.acme.id)
+        refresh_org_task(str(self.acme.id))
+        with tenant_context(staff=True):
+            enrolled = Enrollment.objects.filter(org_id=self.acme.id, course=self.fire).count()
+        self.assertEqual(enrolled, 5)
+        row = next(r for r in self.get("/compliance/requirements").json() if r["id"] == req["id"])
+        self.assertEqual(row["waiting_for_seat"], 0)
+        self.assertEqual(self.get("/org/library").json()[0]["seats_free"], 2)
+
+    def buy_seats(self, course, seats):
+        """A paid recorded seat purchase for Acme (what the Marketplace checkout leaves behind)."""
+        from apps.commerce.models import PriceTier
+        from apps.corporate.models import CorporateOffering, SeatPurchase
+
+        with tenant_context(staff=True):
+            offer, _ = CorporateOffering.objects.get_or_create(course=course, delivery_type="recorded", is_active=True, defaults=dict(
+                                                     price_tier=PriceTier.objects.get(name="Tier 5")))  # fmt: skip
+            return SeatPurchase.objects.create(
+                org=self.acme, offering=offer, buyer=self.hr, quantity=seats, unit_price_minor=5000, currency="GBP",
+                total_minor=5000 * seats, gbp_total_minor=5000 * seats, status="paid", paid_at=timezone.now(),
+            )  # fmt: skip
 
     def hr_member(self):
         with tenant_context(org_id=self.acme.id, user_id=self.hr.id):

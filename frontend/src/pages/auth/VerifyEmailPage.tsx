@@ -4,6 +4,7 @@ import { useParams } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
 import { useMe, useVerifyEmail } from '@/features/identity/auth'
+import { useVisibility } from '@/features/identity/visibility'
 import { pendingInvite } from '@/lib/next'
 
 import { AuthShell } from './AuthShell'
@@ -16,6 +17,10 @@ export function VerifyEmailPage() {
   const { data: me } = useMe()
   const [invite] = useState(pendingInvite)
   const inviteNext = invite ? `?next=${encodeURIComponent(invite)}` : ''
+  // M25: an organisation account carries on into its company, not the learner pages
+  const { company, manages } = useVisibility()
+  const home = company ? (manages.length ? '/business' : '/business/start') : '/learn'
+  const homeLabel = company ? (manages.length ? 'Open your workspace' : 'Set up your company') : 'Start learning'
 
   return (
     <AuthShell title={verify.isPending ? 'Confirming your email' : verify.isSuccess ? 'Email confirmed' : 'Confirm your email'}>
@@ -30,7 +35,7 @@ export function VerifyEmailPage() {
               {invite ? (
                 <Link to={verify.data ? invite : `/login?next=${encodeURIComponent(invite)}`}>Continue to your invitation</Link>
               ) : (
-                <Link to={verify.data ? '/learn' : '/login'}>{verify.data ? 'Start learning' : 'Log in'}</Link>
+                <Link to={verify.data ? home : '/login'}>{verify.data ? homeLabel : 'Log in'}</Link>
               )}
             </Button>
           </>
@@ -40,9 +45,9 @@ export function VerifyEmailPage() {
               <>
                 <CheckCircle2 className="mx-auto size-10 text-success" />
                 <p className="mt-3 font-medium">You’re already signed in.</p>
-                <p className="mt-2 text-sm text-muted">Continue to your invitation and we’ll finish joining you.</p>
+                {invite ? <p className="mt-2 text-sm text-muted">Continue to your invitation and we’ll finish joining you.</p> : null}
                 <Button className="mt-5 w-full" asChild>
-                  <Link to={invite ?? '/learn'}>{invite ? 'Continue to your invitation' : 'Go to my learning'}</Link>
+                  <Link to={invite ?? home}>{invite ? 'Continue to your invitation' : company ? homeLabel : 'Go to my learning'}</Link>
                 </Button>
               </>
             ) : verify.isError ? (

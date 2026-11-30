@@ -24,6 +24,7 @@ from django.utils.text import slugify
 from ninja import Field, Router, Schema
 
 from apps.commerce.models import Coupon, CoursePrice, PriceTier
+from apps.identity.account_kind import require_personal
 from apps.identity.models import InstructorProfile
 from apps.identity.schemas import OkOut
 from apps.learning import services as learning
@@ -54,6 +55,8 @@ from .models import (
     Section,
 )
 from .studio_schemas import (
+    StudioCompanySalesIn,
+    StudioCompanySalesOut,
     StudioCouponCreateOut,
     StudioCouponOut,
     StudioCourseCreateOut,
@@ -367,6 +370,7 @@ class PayoutAccountIn(Schema):
 @router.post("/instructor-profile", response=StudioStatusOut)
 def apply_as_instructor(request, body: InstructorProfileIn):
     """Marketplace instructors are reviewed by staff before they can publish."""
+    require_personal(request.user)  # M25: company accounts don't shop
     if body.website_url and not body.website_url.startswith("https://"):
         raise ServiceError("bad_url", "Use an https:// link.")
     profile, created = InstructorProfile.objects.get_or_create(
@@ -547,6 +551,7 @@ def course(request, course_id: str):
         "certificate_template_id": c.certificate_template_id,
         "price": {"free": price.is_free, "tier_id": price.tier_id, "tier": price.tier.name if price.tier else None,
                   "gbp_minor": price.tier.gbp_minor if price.tier else 0} if price else None,
+        "company_sales": _company_sales(c) if c.ownership == Course.Ownership.INSTRUCTOR else None,
         "versions": versions,
         "working_version": {"id": version.id, "number": version.number, "status": version.status,
                             "editable": version.status in ("draft", "changes_requested"),
@@ -579,6 +584,48 @@ def set_price(request, course_id: str, body: PriceIn):
     with tenant_context(user_id=request.user.id, staff=True):  # narrow write after the editor check
         CoursePrice.objects.update_or_create(course=c, defaults={"is_free": body.free, "tier": tier})
     return {"ok": True}
+
+
+def _company_sales(c: Course) -> dict:
+    from apps.corporate.models import CorporateOffering
+
+    # only an opted-in course can be on sale to companies (no query otherwise: the builder's budget)
+    packaged = (
+        c.company_sales
+        and CorporateOffering.objects.filter(course=c, delivery_type="recorded", is_active=True).exists()
+    )
+    return {
+        "allowed": c.company_sales,
+        "suggested_gbp_minor": c.company_price_gbp_minor,
+        "packaged": packaged,
+    }
+
+
+@router.put("/courses/{course_id}/company-sales", response=StudioCompanySalesOut)
+def set_company_sales(request, course_id: str, body: StudioCompanySalesIn):
+    """M27 (C): the instructor lets companies buy seats on their course (or stops new
+    packages), with a suggested price per seat. Provider staff make the package and set the
+    real price; seats a company already bought are never taken back."""
+    c = editable(request, course_id)
+    if c.ownership != Course.Ownership.INSTRUCTOR:
+        raise ServiceError(
+            "not_instructor_course", "Only your own marketplace courses can be offered to companies."
+        )
+    with tenant_context(user_id=request.user.id, staff=True):  # narrow write after the editor check
+        Course.objects.filter(pk=c.pk).update(
+            company_sales=body.allowed,
+            company_price_gbp_minor=body.suggested_gbp_minor if body.allowed else None,
+        )
+        if not body.allowed:  # no new company sales; bought seats stay
+            from apps.corporate.models import CorporateOffering
+
+            CorporateOffering.objects.filter(course=c, is_active=True).update(is_active=False)
+        c.refresh_from_db()
+    from apps.platform.services import audit_request
+
+    audit_request(request, "course.company_sales", "course", c.id,
+                  {"allowed": body.allowed, "suggested_gbp_minor": c.company_price_gbp_minor})  # fmt: skip
+    return _company_sales(c)
 
 
 @router.post("/courses/{course_id}/draft", response=StudioDraftOut)
@@ -851,14 +898,31 @@ def start_video_upload(request, body: VideoIn):
 
 
 def _video(request, asset_id, *, write=False) -> MediaAsset:
-    """A video the caller may see: its uploader, or an editor of a course that uses it.
-    Changes to a video a course uses need edit rights on that course."""
+    """A video the caller may see: its uploader, or an editor of ANY course that uses it (a
+    video can be shared by several courses). Changes (parts, thumbnail, captions) show in
+    every course that uses it, so they need edit rights on all of them."""
     a = get_object_or_404(MediaAsset.objects.select_related("library"), pk=asset_id, kind="video")
-    lec = Lecture.objects.filter(video=a).select_related("version").first()
-    if lec is not None and (write or a.uploaded_by_id != request.user.id):
-        editable(request, lec.version.course_id)
-    elif lec is None and a.uploaded_by_id != request.user.id:
+    course_ids = set(Lecture.objects.filter(video=a).values_list("version__course_id", flat=True))
+    if not course_ids:
+        if a.uploaded_by_id != request.user.id:
+            raise ServiceError("not_found", "Video not found.", status=404)
+        return a
+    if not write and a.uploaded_by_id == request.user.id:
+        return a
+    allowed = 0
+    for course_id in course_ids:
+        try:
+            editable(request, course_id)
+            allowed += 1
+        except ServiceError:
+            pass
+    if not allowed:
         raise ServiceError("not_found", "Video not found.", status=404)
+    if write and allowed < len(course_ids):
+        raise ServiceError(
+            "video_shared", "Another course you can't edit uses this video, so it can't be changed here.",
+            status=403,
+        )  # fmt: skip
     return a
 
 

@@ -70,12 +70,12 @@ export const programsConsoleNav: NavSection[] = [
   {
     title: 'Programs',
     items: [
-      { to: '/console/programs', label: 'Programs', Icon: GraduationCap },
-      { to: '/console/teaching', label: 'My teaching', Icon: School },
-      { to: '/console/workshops', label: 'Workshops', Icon: Presentation },
-      { to: '/console/otj', label: 'Hours to approve', Icon: ClipboardCheck },
-      { to: '/console/seat-swaps', label: 'Seat swaps', Icon: ArrowLeftRight },
-      { to: '/console/roles', label: 'Staff roles', Icon: KeyRound },
+      { to: '/console/programs', label: 'Programs', Icon: GraduationCap, perm: ['programs.build', 'cohorts.manage'] },
+      { to: '/console/teaching', label: 'My teaching', Icon: School, perm: ['groups.teach', 'cohorts.manage'] },
+      { to: '/console/workshops', label: 'Workshops', Icon: Presentation, perm: ['cohorts.manage', 'groups.teach'] },
+      { to: '/console/otj', label: 'Hours to approve', Icon: ClipboardCheck, perm: ['cohorts.manage', 'groups.teach'] },
+      { to: '/console/seat-swaps', label: 'Seat swaps', Icon: ArrowLeftRight, perm: 'seats.approve_swap' },
+      { to: '/console/roles', label: 'Staff roles', Icon: KeyRound, perm: 'roles.manage' },
     ],
   },
 ]

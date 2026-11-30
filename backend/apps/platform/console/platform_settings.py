@@ -9,6 +9,7 @@ from django.db import transaction
 from ninja import Field, Schema
 
 from core.errors import ServiceError
+from core.staff_perms import has_perm
 
 from .. import registry, services
 from ..models import Setting
@@ -91,14 +92,14 @@ def _all() -> list[dict]:
 @router.get("/settings", response=ConsoleSettingsOut)
 def settings_list(request):
     """Every registered setting with its current value (or default) and limits."""
-    staff(request)
+    staff(request, "settings")
     return {"settings": _all()}
 
 
 @router.put("/settings", response=ConsoleSettingsSavedOut)
 def save_settings(request, body: ConsoleSettingsSaveIn):
     """Save several settings at once: all are checked first, so nothing is half-saved."""
-    staff(request)
+    staff(request, "settings")
     current = {d["key"]: d["value"] for d in _all()}
     unknown = [k for k in body.values if k not in registry.BY_KEY]
     if unknown:
@@ -118,7 +119,12 @@ def save_settings(request, body: ConsoleSettingsSaveIn):
 
 @router.put("/settings/{key}", response=ConsoleOkOut)
 def set_setting(request, key: str, body: ConsoleSettingIn):
-    staff(request)
+    from .pricing import PRICING_SETTINGS
+
+    if key in PRICING_SETTINGS and not has_perm(request, "settings.manage"):
+        staff(request, "finance")  # the Pricing and Promotions switches save here
+    else:
+        staff(request, "settings")
     if not key.replace(".", "").replace("_", "").isalnum() or len(key) > 100:
         raise ServiceError("bad_key", "Keys use letters, digits, dots and underscores.")
     old = services.get_setting(key)
@@ -130,13 +136,13 @@ def set_setting(request, key: str, body: ConsoleSettingIn):
 
 @router.post("/settings/branding/{kind}/upload", response=ConsoleBrandingUploadOut)
 def branding_upload(request, kind: str, body: ConsoleBrandingUploadIn):
-    staff(request)
+    staff(request, "settings")
     return services.start_branding_upload(kind=kind, filename=body.filename, size_bytes=body.size_bytes)
 
 
 @router.post("/settings/branding/{kind}/confirm", response=ConsoleBrandingOut)
 def branding_confirm(request, kind: str, body: ConsoleBrandingConfirmIn):
-    staff(request)
+    staff(request, "settings")
     url = services.confirm_branding(kind=kind, key=body.key, by=request.user)
     audit_request(request, "setting.branding", "setting", f"general.{kind}_url", {"uploaded": True})
     return {"url": url}
@@ -144,7 +150,7 @@ def branding_confirm(request, kind: str, body: ConsoleBrandingConfirmIn):
 
 @router.post("/settings/branding/{kind}/remove", response=ConsoleOkOut)
 def branding_remove(request, kind: str):
-    staff(request)
+    staff(request, "settings")
     services.remove_branding(kind=kind, by=request.user)
     audit_request(request, "setting.branding", "setting", f"general.{kind}_url", {"removed": True})
     return {"ok": True}

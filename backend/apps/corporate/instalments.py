@@ -48,9 +48,12 @@ def create_instalment_purchase(
     Amounts are whole minor units (pence), so they must add up exactly to the total.
     covers_months is each instalment's own paid period, counted from its payment.
     """
-    offering = CorporateOffering.objects.filter(pk=offering_id, is_active=True).first()
+    offering = CorporateOffering.objects.select_related("course").filter(pk=offering_id).first()
     if offering is None:
         raise ServiceError("offering_not_found", "Package not found.", status=404)
+    from .selling import check_offering
+
+    check_offering(offering)  # M27: switched on, published, and opted in by its instructor
     if not OrgMember.objects.filter(org_id=org_id, user_id=buyer_id, removed_at__isnull=True).exists():
         raise ServiceError("buyer_not_member", "The billing contact must belong to this company.", status=400)
     if quantity < 1 or unit_price_minor < 1:
@@ -71,6 +74,9 @@ def create_instalment_purchase(
     if any(b < a for a, b in zip(dues, dues[1:], strict=False)):
         raise ServiceError("bad_schedule", "Due dates must be in order.", status=400)
 
+    from .fx import gbp_total
+
+    gbp, rate = gbp_total(total, currency)
     sp = SeatPurchase.objects.create(
         org_id=org_id,
         offering=offering,
@@ -79,7 +85,8 @@ def create_instalment_purchase(
         unit_price_minor=unit_price_minor,
         currency=currency.upper(),
         total_minor=total,
-        gbp_total_minor=total,  # as quotes do: staff agree the price in the invoice currency
+        gbp_total_minor=gbp,  # staff agree the price in the invoice currency; pounds at today's rate
+        fx_rate=rate,
         status=SeatPurchase.Status.PENDING,
         payment_plan=SeatPurchase.PaymentPlan.INSTALMENTS,
         programme_months=programme_months,
@@ -200,7 +207,13 @@ def instalment_paid(invoice: dict) -> None:
         sp.status = SeatPurchase.Status.PAID
         sp.paid_at = now
         sp.save(update_fields=["status", "paid_at", "updated_at"])
+        from .library import seats_bought
+
+        seats_bought(sp.org_id)  # people waiting for a seat (requirements) get one
     programme.extend_for_payment(inst, SeatPurchase.objects.select_related("offering").get(pk=sp.pk))
+    from apps.payouts.services import record_company_sale
+
+    record_company_sale(sp.id, inst.id)  # M27 (B): the instructor's share of this instalment
 
 
 @transaction.atomic

@@ -32,6 +32,7 @@ from core.errors import ServiceError
 from .models import Currency, FxRate, PriceTier, PriceTierAmount, RegionalPrice
 
 log = logging.getLogger(__name__)
+MAX_AMOUNT_MINOR = 2_147_483_647  # PriceTierAmount.amount_minor is a 32-bit integer column
 BASE = "GBP"
 SYMBOLS = {"GBP": "£", "USD": "$", "EUR": "€"}
 
@@ -234,6 +235,11 @@ def reprice_tier(tier: PriceTier) -> int:
             if c["code"] == BASE
             else natural_minor(to_major(tier.gbp_minor, 2) * rate, c["exponent"])
         )
+        if amount > MAX_AMOUNT_MINOR:
+            # e.g. a programme-sized tier in IDR (2 decimals): too big for the column. That one
+            # currency is left without a price rather than failing every currency.
+            log.warning("tier %s: %s price %s is too large to store; skipped", tier.name, c["code"], amount)
+            continue
         rows.append(PriceTierAmount(tier=tier, currency_id=c["code"], amount_minor=amount, fx_rate=rate))
     PriceTierAmount.objects.bulk_create(
         rows, update_conflicts=True, unique_fields=["tier", "currency"],

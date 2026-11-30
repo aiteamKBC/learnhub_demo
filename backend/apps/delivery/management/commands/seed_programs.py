@@ -1,4 +1,4 @@
-"""Seed the provider's real programs (Programs plan M23, D27) with demo cohorts.
+"""Seed the demo programs PCP, MM, ME and MBA (Programs plan M23, D27) with demo cohorts.
 
 Reads one JSON file per program from `apps/delivery/seed/programs/` (or `--dir`). The files
 are the only thing that changes when the real week-by-week structure arrives: this command
@@ -29,14 +29,14 @@ from core.tenancy import tenant_context
 SEED_DIR = Path(__file__).resolve().parents[2] / "seed" / "programs"
 DOMAIN = "learnhub.example.com"
 
-# LMS_v2's standard week (NEEDS-USER #2). Its recording and video slots are left out: a
-# recording comes from each group's Teams session, and a video needs a real upload.
+# A week that gives only a number of weeks gets this standard week (inspired by LMS_v2). The
+# shipped files give every week in full (our own demo content, user decision 2026-11-28).
+# No reflection (user decision 2026-11-28), recording or video slots: a recording comes from each group's Teams session, and a
+# video needs a real upload.
 WEEK_TEMPLATE = [
     {"kind": "live_session", "title": "Live session: {module}, week {week}", "otj_min": 120, "cpd_min": 120},
     {"kind": "article", "title": "Reading: {module}, week {week}", "otj_min": 120, "cpd_min": 120,
      "body": "<p>This week's reading for {module}. Your tutor goes through it in the live session.</p>"},
-    {"kind": "assignment", "title": "Reflection: {module}, week {week}", "otj_min": 30, "cpd_min": 30,
-     "instructions": "<p>Write a short reflection: what you learnt this week and how you will use it at work.</p>"},
 ]  # fmt: skip
 
 # (name, weekday 0 = Monday, starts, ends)
@@ -128,6 +128,24 @@ def intakes(months: list[int], today: date, weeks: int) -> tuple[date, date]:
     return running, planned
 
 
+def finished_video(filename: str):
+    """A finished video that really is on this install's Bunny library, found by its uploaded file
+    name, or None. Videos are shared between courses, never copied or re-uploaded."""
+    from apps.catalog.models import MediaAsset
+
+    return (
+        MediaAsset.objects.filter(
+            kind=MediaAsset.Kind.VIDEO,
+            original_filename=filename,
+            status__in=[MediaAsset.Status.READY, MediaAsset.Status.PLAYABLE],
+            bunny_video_guid__isnull=False,
+            library__isnull=False,  # a real Bunny video, never a demo placeholder
+        )  # fmt: skip
+        .order_by("created_at")
+        .first()
+    )
+
+
 def total_weeks(spec: dict) -> int:
     return sum(m["weeks"] if isinstance(m["weeks"], int) else len(m["weeks"]) for m in spec["modules"])
 
@@ -137,6 +155,7 @@ class Seeder:
         self.spec, self.by, self.offline = spec, by, offline
         self.key = spec["key"].upper()
         self.ksb_codes: dict = {}  # lecture_key -> KSB codes the source maps
+        self.skipped: list[str] = []  # video files not found on this install
 
     def run(self) -> str:
         program = self.program()
@@ -150,7 +169,10 @@ class Seeder:
         running = self.cohort(program, running_on, tutor, learners, RUNNING_PER_GROUP, running=True)
         self.cohort(program, planned_on, tutor, learners, PLANNED_PER_GROUP, running=False)
         self.activity(running, tutor)
-        return "No KSB standard yet: import it in the console." if standard is None else ""
+        notes = ["No KSB standard yet: import it in the console."] if standard is None else []
+        if self.skipped:
+            notes.append(f"Videos not found, left out: {', '.join(sorted(set(self.skipped)))}.")
+        return " ".join(notes)
 
     # ------------------------------------------------------------ content
     def program(self):
@@ -177,11 +199,20 @@ class Seeder:
         course.refresh_from_db()
         return course
 
-    def component(self, services, section, c: dict, *, module: str, week: int) -> None:
+    def component(self, services, section, c: dict, *, module: str, week: int):
         from apps.catalog.models import Lecture
 
         fill = {"module": module, "week": week}
         fields = {"expected_otj_min": c.get("otj_min", 0), "cpd_min": c.get("cpd_min", 0)}
+        if c["kind"] == Lecture.Kind.VIDEO:
+            video = finished_video(c["video_file"])
+            if video is None:  # never a fake video: the component waits for a real upload
+                self.skipped.append(c["video_file"])
+                return
+            minutes = -(-(video.duration_sec or 0) // 60)  # rounded up
+            fields.update(video=video, duration_sec=video.duration_sec or 0)
+            fields["expected_otj_min"] = c.get("otj_min", minutes)
+            fields["cpd_min"] = c.get("cpd_min", minutes)
         if c["kind"] == Lecture.Kind.ARTICLE or c.get("body"):  # live sessions carry their purpose
             fields["body"] = c["body"].format(**fill)
         lecture = services.add_lecture(
@@ -191,8 +222,17 @@ class Seeder:
             services.update_assignment(
                 assignment=lecture.assignment, instructions=c["instructions"].format(**fill)
             )
+        if c["kind"] == Lecture.Kind.QUIZ:
+            services.update_quiz(quiz=lecture.quiz, pass_mark_pct=c.get("pass_mark_pct", 70))
+            for q in c["questions"]:
+                services.add_question(
+                    quiz=lecture.quiz, kind=q["kind"], prompt=q["prompt"],
+                    options=[{"body": o["body"], "is_correct": o["is_correct"]} for o in q["options"]],
+                    **({"explanation": q["explanation"]} if q.get("explanation") else {}),
+                )  # fmt: skip
         if c.get("ksbs"):
             self.ksb_codes[lecture.lecture_key] = c["ksbs"]
+        return lecture
 
     def standard(self):
         """The program's KSB standard: already imported, given in the file, or looked up on

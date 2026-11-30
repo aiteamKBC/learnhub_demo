@@ -36,6 +36,7 @@ import {
   useUpdateCourse,
 } from '@/features/console/courses'
 import { SearchBox, Toolbar } from '@/features/console/money-ui'
+import { useStaffPerm } from '@/features/identity/auth'
 import { ConfirmDialog, DetailSheet, gbp, InfoRow, LoadMore, StatusPill, useParam, useTabParam } from '@/features/console/ui'
 import { useDebounced } from '@/features/org/ui'
 import { cn } from '@/lib/cn'
@@ -135,9 +136,10 @@ function PricingAccess({ d, languages }: { d: ConsoleCourseDetail; languages: { 
   useEffect(() => setDays(d.access_days ? String(d.access_days) : ''), [d.access_days])
   const save = (body: Parameters<typeof update.mutate>[0], msg = 'Saved') => update.mutate(body, { onSuccess: () => toast.success(msg), onError: (e) => toast.error((e as Error).message) })
   const sold = d.ownership !== 'organization'
+  const canPrice = useStaffPerm('finance.manage') // a price is money: not for Curriculum designers
   return (
     <div className="grid gap-4">
-      {sold ? (
+      {sold && canPrice ? (
         <Field label="Price" hint="Prices in other currencies follow the tier (Pricing).">
           {(p) => (
             <NativeSelect

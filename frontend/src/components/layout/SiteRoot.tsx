@@ -5,7 +5,7 @@ import { Navigate, Outlet, useLocation, useMatches } from 'react-router-dom'
 import { Backdrop } from '@/components/art/backdrops'
 import { Button } from '@/components/ui/button'
 import { Logo } from '@/components/ui/logo'
-import { useLogout, useMe } from '@/features/identity/auth'
+import { setSignupAudience, useLogout, useMe } from '@/features/identity/auth'
 import { usePublicSettings, useSiteBanner } from '@/features/platform/api'
 import { setDatePrefs } from '@/lib/format'
 import { Link } from '@/lib/router'
@@ -113,7 +113,7 @@ function SiteBanner() {
   if (!data || hidden === data.id) return null
   return (
     <div role="region" aria-label="Announcement" className="relative z-50 animate-reveal bg-primary text-on-primary">
-      <div className="mx-auto flex max-w-7xl items-start gap-3 px-4 py-2 text-sm sm:items-center">
+      <div className="page-width flex items-start gap-3 px-4 py-2 text-sm sm:items-center">
         <Megaphone className="mt-0.5 size-4 shrink-0 sm:mt-0" aria-hidden />
         <p className="min-w-0 flex-1">
           <span className="font-semibold">{data.title}</span> <span className="opacity-90">{data.body}</span>{' '}
@@ -154,6 +154,12 @@ export function SiteRoot() {
   const { pathname, search } = useLocation()
   usePageTitle()
   useHashScroll()
+  // M25: someone is signed in, so their account exists: an organisation sign-up choice left in
+  // this browser (email, Google or Microsoft) can never make the next new account a company one
+  const signedIn = !!me
+  useEffect(() => {
+    if (signedIn && document.cookie.includes('signup_as=')) setSignupAudience('learner')
+  }, [signedIn])
   useBranding(settings['general.platform_name'], settings['general.favicon_url'])
   // date format, time zone and language for every page (set during render so the first paint uses them)
   setDatePrefs(settings['general.date_format'], settings['general.time_zone'])

@@ -143,6 +143,33 @@ def scoped_content(schema: str, table: str, column: str = "owner_org_id") -> tup
     return forward, _disable(q, "tenant_content")
 
 
+# The companies the current user actively belongs to, worked out once per query (an InitPlan).
+MEMBER_ORGS = (
+    f'(ARRAY(SELECT m.org_id FROM "org"."org_members" m WHERE m.user_id = {USER} AND m.removed_at IS NULL))'  # noqa: S608
+)
+# The courses the current user is enrolled on (any status), also once per query.
+ENROLLED_COURSES = f'(ARRAY(SELECT e.course_id FROM "learning"."enrollments" e WHERE e.user_id = {USER}))'  # noqa: S608
+
+
+def member_read(
+    schema: str, table: str, column: str = "owner_org_id", *, enrolled: bool = False
+) -> tuple[str, str]:
+    """An extra, read-only policy on company-owned content (NEEDS-USER #4, option A): an active
+    member of the owning company reads it from any workspace, "Personal" included, not only
+    after choosing that company. It is exactly what they already read in that company's
+    context, so nothing new is exposed. `enrolled` narrows it to the courses they are enrolled
+    on, so a company's other private courses never show up in a personal view.
+    Postgres ORs permissive policies: the existing ones are untouched."""
+    q = _qualified(schema, table)
+    _ident(column)
+    rule = f"({column} = ANY {MEMBER_ORGS}"
+    rule += f" AND id = ANY {ENROLLED_COURSES})" if enrolled else ")"
+    return (
+        f"CREATE POLICY member_read ON {q} FOR SELECT USING {rule};",
+        f"DROP POLICY IF EXISTS member_read ON {q};",
+    )
+
+
 INHERIT_OWNER_FUNCTION = """
 CREATE OR REPLACE FUNCTION catalog.inherit_owner_org() RETURNS trigger
 LANGUAGE plpgsql AS $$

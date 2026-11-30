@@ -119,6 +119,13 @@ class Earning(BaseModel):
         Payout, on_delete=models.PROTECT, null=True, blank=True, related_name="earnings"
     )
     note = models.CharField(max_length=300, blank=True)
+    # M27 (B): a company's seats on an instructor's course (paid in full, by quote, or one instalment)
+    seat_purchase = models.ForeignKey(
+        "corporate.SeatPurchase", on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    seat_instalment = models.ForeignKey(
+        "corporate.SeatInstalment", on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
 
     class Meta:
         db_table = table(SCHEMA, "earnings")
@@ -137,6 +144,16 @@ class Earning(BaseModel):
                 fields=["user", "token_spend"],
                 condition=Q(token_spend__isnull=False),
                 name="uq_earning_token_spend",
+            ),
+            models.UniqueConstraint(
+                fields=["user", "seat_purchase"],
+                condition=Q(kind="sale", seat_purchase__isnull=False, seat_instalment__isnull=True),
+                name="uq_earning_seat_purchase",
+            ),
+            models.UniqueConstraint(
+                fields=["user", "seat_instalment"],
+                condition=Q(kind="sale", seat_instalment__isnull=False),
+                name="uq_earning_seat_instalment",
             ),
         ]
         indexes = [

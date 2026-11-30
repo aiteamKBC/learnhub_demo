@@ -1,6 +1,7 @@
 import { AlertOctagon, BellRing, CalendarClock, Download, GraduationCap, ShieldAlert, ShieldCheck, UserPlus, Users } from 'lucide-react'
 import { toast } from 'sonner'
 
+import { ApiError } from '@/api/client'
 import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -12,6 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Table, Td, Th, Tr } from '@/components/ui/table'
 import { Tooltip } from '@/components/ui/tooltip'
 import { type Dashboard, downloadExport, type RequirementSummary, STATUS, type StatusKey, useDashboard, useRemind, useSummary } from '@/features/compliance/api'
+import { SetupChecklistCard } from '@/features/corporate/SetupChecklist'
 import { useWorkspace } from '@/features/identity/workspace'
 import { cn } from '@/lib/cn'
 import { relativeDate } from '@/lib/format'
@@ -182,7 +184,22 @@ export function ComplianceDashboard() {
           </>
         }
       />
-      {error ? (
+      <SetupChecklistCard />
+      {error instanceof ApiError && error.code === 'no_units' ? (
+        // a manager nobody has given a team yet (often just invited): nothing is wrong
+        <Card className="animate-reveal">
+          <EmptyState
+            icon={<Users />}
+            title="You don't manage a team yet"
+            body="An owner or admin can make you the manager of a location or team. Their training will show here."
+            action={
+              <Button variant="secondary" asChild>
+                <Link to="/learn">Go to my learning</Link>
+              </Button>
+            }
+          />
+        </Card>
+      ) : error ? (
         <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
       ) : (
         <div className="grid gap-6">

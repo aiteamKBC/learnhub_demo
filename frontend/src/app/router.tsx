@@ -1,10 +1,12 @@
 import { BookOpen, Building2, ClipboardCheck, CreditCard, DollarSign, FileBarChart, GraduationCap, HeartHandshake, LayoutDashboard, LifeBuoy, MessageSquare, Network, Plug, ShieldCheck, UserPlus, Users, Wallet } from 'lucide-react'
 import { lazy, Suspense, type ReactNode } from 'react'
-import { createBrowserRouter, Outlet } from 'react-router-dom'
+import { createBrowserRouter, Navigate, Outlet } from 'react-router-dom'
 
 import { BusinessLayout } from '@/components/layout/BusinessLayout'
+import { useMe } from '@/features/identity/auth'
 import { LearnerLayout } from '@/components/layout/LearnerLayout'
 import { PublicLayout } from '@/components/layout/PublicLayout'
+import { SetupLayout } from '@/components/layout/SetupLayout'
 import { SiteRoot } from '@/components/layout/SiteRoot'
 import { type NavSection, WorkspaceLayout } from '@/components/layout/WorkspaceLayout'
 import { corporateBusinessNav, corporateBusinessRoutes, corporateConsoleRoutes, corporateLearnerRoutes } from '@/features/corporate/routes'
@@ -147,6 +149,21 @@ const studioNav: NavSection[] = [
   { title: 'Money', items: [{ to: '/studio/revenue', label: 'Sales & earnings', Icon: DollarSign }, { to: '/studio/payouts', label: 'Payouts', Icon: Wallet }] },
 ]
 
+/** The studio frame. "Money" (an instructor's own sales, earnings and payouts) is only for
+ * approved instructors: provider staff who build courses and programs here have none, and
+ * must not be shown money screens (user decision 2026-11-28). */
+function StudioShell() {
+  const { data: me } = useMe()
+  const sections = me?.is_instructor ? studioNav : studioNav.filter((s) => s.title !== 'Money')
+  return <WorkspaceLayout area="Instructor" sections={sections} art="blueprint" />
+}
+
+function InstructorMoney({ children }: { children: ReactNode }) {
+  const { data: me } = useMe()
+  if (me && !me.is_instructor) return <Navigate to="/studio" replace />
+  return children
+}
+
 // SiteRoot applies the console's platform settings to every page: name, favicon, site
 // banner, maintenance page and "guest browsing off" (components/layout/SiteRoot.tsx).
 export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
@@ -193,7 +210,6 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
           { path: '/teach/invite/:token', element: page(<InstructorInvitePage />), handle: { title: 'Instructor invitation', art: 'blueprint' } },
           { path: '/support', element: page(<SupportPage />), handle: { title: 'Help and support', art: 'bubbles' } },
           { path: '/support/:id', element: page(<TicketPage />), handle: { title: 'Support request', art: 'bubbles' } },
-          { path: '/business/start', element: page(<CompanyStartPage />), handle: { title: 'Set up your company', art: 'seats' } },
           ...corporateLearnerRoutes,
         ],
       },
@@ -202,6 +218,15 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
   },
   // the player is full-screen: its own header, no site footer
   { path: '/learn/:slug/*', element: <RequireAuth>{page(<PlayerPage />)}</RequireAuth>, handle: { title: 'Learning' } },
+  // M25 (V3): company setup opens on its own focused page, with no learner sidebar or shop
+  {
+    element: (
+      <RequireAuth>
+        <SetupLayout />
+      </RequireAuth>
+    ),
+    children: [{ path: '/business/start', element: page(<CompanyStartPage />), handle: { title: 'Set up your company' } }],
+  },
   { path: '/login', element: page(<LoginPage />), handle: { title: 'Log in' } },
   { path: '/signup', element: page(<SignupPage />), handle: { title: 'Sign up' } },
   { path: '/account/verify-email/:key', element: page(<VerifyEmailPage />), handle: { title: 'Confirm your email' } },
@@ -241,7 +266,7 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
     element: (
       <RequireAuth>
         <RequireRole allowed="instructor">
-          <WorkspaceLayout area="Instructor" sections={studioNav} art="blueprint" />
+          <StudioShell />
         </RequireRole>
       </RequireAuth>
     ),
@@ -255,8 +280,8 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
       { path: 'students', element: page(<StudentsPage />), handle: { title: 'Students · Studio' } },
       { path: 'grading', element: page(<GradingPage />), handle: { title: 'Assignments · Studio' } },
       { path: 'questions', element: page(<QuestionsPage />), handle: { title: 'Q&A and reviews · Studio' } },
-      { path: 'revenue', element: page(<RevenuePage />), handle: { title: 'Sales and earnings · Studio', art: 'coins' } },
-      { path: 'payouts', element: page(<PayoutsPage />), handle: { title: 'Payouts · Studio', art: 'coins' } },
+      { path: 'revenue', element: <InstructorMoney>{page(<RevenuePage />)}</InstructorMoney>, handle: { title: 'Sales and earnings · Studio', art: 'coins' } },
+      { path: 'payouts', element: <InstructorMoney>{page(<PayoutsPage />)}</InstructorMoney>, handle: { title: 'Payouts · Studio', art: 'coins' } },
       { path: '*', element: <NotFoundPage art={false} /> },
     ],
   },

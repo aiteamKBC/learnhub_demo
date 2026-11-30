@@ -104,11 +104,19 @@ def sync_assignments(org_id: UUID, *, requirement_ids: Ids = None, member_ids: I
     if added:
         record_completions(org_id, status_ids=added)  # earlier company completions count
         _enrol(org_id, added, now)
+    from apps.corporate.library import fill_seats  # late: corporate sits above compliance
+
+    fill_seats(org_id)  # bought courses: a seat each while they last (also for people who waited)
     return {"added": added, "removed": removed}
 
 
 def _enrol(org_id: UUID, status_ids: list[UUID], now: datetime) -> None:
-    """A company enrolment for each newly assigned person who has no current one."""
+    """A company enrolment for each newly assigned person who has no current one, on courses
+    that are free for the company (its own, or in its business plan). Bought courses take a
+    paid seat each instead (apps.corporate.library.fill_seats)."""
+    from apps.platform.services import has_feature
+
+    business = has_feature("business", org_id=org_id)
     with connection.cursor() as cur:
         cur.execute(
             """
@@ -123,9 +131,10 @@ def _enrol(org_id: UUID, status_ids: list[UUID], now: datetime) -> None:
               JOIN org.org_members m ON m.id = s.member_id
               JOIN catalog.courses c ON c.id = q.course_id AND c.live_version_id IS NOT NULL
              WHERE s.org_id = %(org)s AND s.id = ANY(%(ids)s::uuid[])
+               AND (c.owner_org_id = %(org)s OR (%(business)s AND c.owner_org_id IS NULL AND c.in_business))
             ON CONFLICT DO NOTHING
             """,
-            {"org": org_id, "ids": status_ids, "now": now},
+            {"org": org_id, "ids": status_ids, "now": now, "business": business},
         )
 
 

@@ -313,7 +313,7 @@ def build(f: Filters) -> dict:
 @router.get("/reports", response=ConsoleAnalyticsOut)
 def report(request, range: str = "30d", start: date | None = None, end: date | None = None,
            category: UUID | None = None, instructor: UUID | None = None):  # fmt: skip
-    staff(request)
+    staff(request, "finance")
     return build(Filters(range, start, end, category, instructor))
 
 
@@ -330,7 +330,7 @@ class ConsoleReportFiltersOut(Schema):
 @router.get("/reports/filters", response=ConsoleReportFiltersOut)
 def report_filters(request):
     """Choices for the category and instructor filters."""
-    staff(request)
+    staff(request, "finance")
     from apps.catalog.models import Category
     from apps.identity.models import InstructorProfile
 
@@ -426,7 +426,7 @@ def csv_rows(data: dict, types: list[str]):
 @router.get("/reports/export.csv")
 def export(request, range: str = "30d", start: date | None = None, end: date | None = None,
            category: UUID | None = None, instructor: UUID | None = None, types: str = ",".join(SECTIONS)):  # fmt: skip
-    staff(request)
+    staff(request, "finance")
     chosen = [t for t in types.split(",") if t in SECTIONS] or list(SECTIONS)
     f = Filters(range, start, end, category, instructor)
     data = build(f)

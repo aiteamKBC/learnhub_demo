@@ -10,7 +10,7 @@
  *   - businessNav:  ...corporateBusinessNav  (after 'Learning')
  * In pages/console/ConsoleShell.tsx consoleNav: ...corporateConsoleNav
  */
-import { BarChart3, Building2, CalendarDays, GraduationCap, LayoutDashboard, Package, Receipt, Armchair, Undo2, Users, Video } from 'lucide-react'
+import { BarChart3, Building2, CalendarDays, GraduationCap, LayoutDashboard, Package, Receipt, Armchair, Store, Undo2, Users, Video } from 'lucide-react'
 import { lazy, Suspense, type ComponentType, type ReactNode } from 'react'
 import type { RouteObject } from 'react-router-dom'
 
@@ -25,6 +25,7 @@ const PackagesPage = named(() => import('@/pages/business/corporate/PackagesPage
 const PurchasesPage = named(() => import('@/pages/business/corporate/PurchasesPage'), 'PurchasesPage')
 const SeatsPage = named(() => import('@/pages/business/corporate/SeatsPage'), 'SeatsPage')
 const ProgramSeatsPage = named(() => import('@/pages/business/corporate/ProgramSeatsPage'), 'ProgramSeatsPage')
+const MarketplacePage = named(() => import('@/pages/business/corporate/MarketplacePage'), 'MarketplacePage')
 const BuySeatsPage = named(() => import('@/pages/business/corporate/BuySeatsPage'), 'BuySeatsPage')
 const TeamPage = named(() => import('@/pages/business/TeamPage'), 'TeamPage')
 const LiveTrainingPage = named(() => import('@/pages/business/corporate/LiveTrainingPage'), 'LiveTrainingPage')
@@ -38,6 +39,7 @@ const ConsoleReports = named(() => import('@/pages/console/corporate/CorporateRe
 /** Children of /business (company owner, admin or manager; buying is admin-only inside). */
 export const corporateBusinessRoutes: RouteObject[] = [
   { path: 'corporate', element: page(<CorporateOverviewPage />), handle: { title: 'Company training', art: 'seats' } },
+  { path: 'marketplace', element: page(<MarketplacePage />), handle: { title: 'Marketplace', art: 'seats' } },
   { path: 'packages', element: page(<PackagesPage />), handle: { title: 'Course packages', art: 'seats' } },
   { path: 'purchases', element: page(<PurchasesPage />), handle: { title: 'Purchases', art: 'ribbons' } },
   { path: 'seats', element: page(<SeatsPage />), handle: { title: 'Course seats', art: 'seats' } },
@@ -64,6 +66,7 @@ export const corporateBusinessNav: NavSection[] = [
   {
     title: 'Company training',
     items: [
+      { to: '/business/marketplace', label: 'Marketplace', Icon: Store },
       { to: '/business/corporate', label: 'Overview', Icon: LayoutDashboard },
       { to: '/business/packages', label: 'Course packages', Icon: Package },
       { to: '/business/program-seats', label: 'Program seats', Icon: GraduationCap },
@@ -80,10 +83,10 @@ export const corporateConsoleNav: NavSection[] = [
   {
     title: 'Companies',
     items: [
-      { to: '/console/corporate', label: 'Company packages', Icon: Building2, end: true },
-      { to: '/console/corporate/live', label: 'Short-course live training', Icon: CalendarDays },
-      { to: '/console/corporate/cases', label: 'Refunds and departures', Icon: Undo2 },
-      { to: '/console/corporate/reports', label: 'Company reports', Icon: BarChart3 },
+      { to: '/console/corporate', label: 'Company packages', Icon: Building2, end: true, perm: 'companies.manage' },
+      { to: '/console/corporate/live', label: 'Short-course live training', Icon: CalendarDays, perm: 'companies.manage' },
+      { to: '/console/corporate/cases', label: 'Refunds and departures', Icon: Undo2, perm: 'companies.manage' },
+      { to: '/console/corporate/reports', label: 'Company reports', Icon: BarChart3, perm: 'companies.manage' },
     ],
   },
 ]

@@ -27,8 +27,8 @@ export const inclusionConsoleNav: NavSection[] = [
   {
     title: 'Learner support',
     items: [
-      { to: '/console/inclusion/results', label: 'Inclusion results', Icon: HeartHandshake },
-      { to: '/console/inclusion/questions', label: 'Inclusion questions', Icon: ListChecks },
+      { to: '/console/inclusion/results', label: 'Inclusion results', Icon: HeartHandshake, perm: 'roles.manage' },
+      { to: '/console/inclusion/questions', label: 'Inclusion questions', Icon: ListChecks, perm: 'roles.manage' },
     ],
   },
 ]

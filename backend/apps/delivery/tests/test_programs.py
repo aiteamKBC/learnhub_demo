@@ -6,7 +6,6 @@ from apps.catalog.models import Section
 from apps.delivery.models import Holiday
 from apps.identity.models import StaffRole, StaffRoleAssignment, User
 from apps.learning.models import Enrollment
-from core.staff_perms import PERMISSIONS
 from core.tenancy import tenant_context
 from core.tests import factories as f
 from core.tests.base import SchemaTransactionTestCase
@@ -18,15 +17,13 @@ class ProgramBase(SchemaTransactionTestCase):
     """Users, roles and helpers shared by the program tests."""
 
     def setUp(self):
-        self.staff, self.teacher, self.sara, self.omar = f.users()
+        self.staff, self.teacher, self.sara, self.omar = f.users()  # staff holds the Admin role
         f.money(self.staff)
         self.tutor = User.objects.create_user(
             "tia@learnhub.example.com", "x", is_staff=True, full_name="Tia Tutor"
         )
         with tenant_context(staff=True):
-            admin = StaffRole.objects.create(name="Admin", permissions=list(PERMISSIONS), is_system=True)
             teach = StaffRole.objects.create(name="Tutor", permissions=["groups.teach"], is_system=True)
-            StaffRoleAssignment.objects.create(user=self.staff, role=admin)
             StaffRoleAssignment.objects.create(user=self.tutor, role=teach)
 
     # ------------------------------------------------------------ helpers

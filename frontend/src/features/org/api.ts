@@ -139,6 +139,8 @@ export function useRemovePerson() {
       // the rest refresh in the background: the caller's navigation shouldn't wait
       void personChanged(qc)
       void refresh(qc, ['org', 'company'])
+      // a leaver's unstarted seats go back to the pool (M24, W8)
+      void qc.invalidateQueries({ queryKey: ['program-seats', currentOrgId()] })
     },
   })
 }
@@ -228,14 +230,21 @@ export function useCreateInvite() {
 
 export function useRefreshInvites() {
   const qc = useQueryClient()
-  return () => refresh(qc, ['org', 'invites'])
+  // a new invite for someone already invited carries their held seat; the setup list counts invites
+  return () =>
+    Promise.all([
+      refresh(qc, ['org', 'invites']),
+      qc.invalidateQueries({ queryKey: ['program-seats', currentOrgId(), 'orders'] }),
+      qc.invalidateQueries({ queryKey: ['program-seats', currentOrgId(), 'checklist'] }),
+    ])
 }
 
 export function useRevokeInvite() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (inviteId: string) => unwrap(api.DELETE('/api/v1/org/invites/{invite_id}', { params: { path: { invite_id: inviteId } } })),
-    onSuccess: () => refresh(qc, ['org', 'invites']),
+    // a revoked invite gives back any seat held for it (M24)
+    onSuccess: () => Promise.all([refresh(qc, ['org', 'invites']), qc.invalidateQueries({ queryKey: ['program-seats', currentOrgId(), 'orders'] })]),
   })
 }
 
@@ -317,5 +326,43 @@ export function useSaveBranding() {
     mutationFn: (body: { logo_url: string; primary_color: string; accent_color: string }) => unwrap(api.PUT('/api/v1/org/company/branding', { body })),
     // the header reads the company; the workspace switcher reads memberships from 'me'
     onSuccess: () => Promise.all([refresh(qc, ['org', 'company']), qc.invalidateQueries({ queryKey: ['me'] })]),
+  })
+}
+
+// ---------------------------------------------------------------- M24: asking to join by email domain
+/** Companies on the signed-in person's verified email domain. Personal: no company header. */
+export function useJoinOptions(enabled = true) {
+  return useQuery({
+    queryKey: ['org', 'join-options'],
+    queryFn: () => unwrap(api.GET('/api/v1/org/join-options', { headers: NO_ORG })),
+    enabled,
+    staleTime: 30_000, // an approval elsewhere should clear the banner soon
+  })
+}
+
+export function useAskToJoin() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (orgId: string) => unwrap(api.POST('/api/v1/org/join-requests', { headers: NO_ORG, body: { org_id: orgId } })),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['org', 'join-options'] }),
+  })
+}
+
+export function useJoinRequests(enabled = true) {
+  return useQuery({ queryKey: ['org', 'join-requests', currentOrgId()], queryFn: () => unwrap(api.GET('/api/v1/org/join-requests')), enabled })
+}
+
+export function useDecideJoin() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, approve }: { id: string; approve: boolean }) =>
+      unwrap(api.POST('/api/v1/org/join-requests/{request_id}/decide', { params: { path: { request_id: id } }, body: { approve } })),
+    onSuccess: () =>
+      Promise.all([
+        refresh(qc, ['org', 'join-requests']),
+        refresh(qc, ['org', 'people']),
+        refresh(qc, ['org', 'company']),
+        qc.invalidateQueries({ queryKey: ['program-seats', currentOrgId(), 'checklist'] }),
+      ]),
   })
 }

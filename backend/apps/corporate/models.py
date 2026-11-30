@@ -53,6 +53,9 @@ class CorporateQuote(TenantModel):
     stripe_invoice_url = models.CharField(max_length=1024, blank=True)
     notes = models.TextField(blank=True)
     created_by_staff = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name="+")
+    # M27: the exchange rate (units of `currency` per pound) when the quote was made; used if
+    # there is none on the day it is paid
+    fx_rate = models.DecimalField(max_digits=12, decimal_places=6, null=True, blank=True)
 
     class Meta:
         db_table = table(SCHEMA, "corporate_quotes")
@@ -736,6 +739,7 @@ class ProgramSeatEvent(TenantModel):
         SWAP_APPROVED = "swap_approved", "Swap approved by the provider"
         SWAP_REJECTED = "swap_rejected", "Swap rejected"
         SWAP_CANCELLED = "swap_cancelled", "Swap cancelled"
+        HELD = "held", "Seat held for an invite"
 
     line = models.ForeignKey(
         ProgramSeatLine, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
@@ -758,3 +762,26 @@ class ProgramSeatEvent(TenantModel):
             models.Index(fields=["org", "-created_at"], name="ix_pse_org_created"),
             models.Index(fields=["org", "allocation"], name="ix_pse_allocation"),
         ]
+
+
+class ProgramSeatHold(TenantModel):
+    """M24 (W6): a seat kept for someone invited with it. It counts as used while the invite is
+    open (not accepted, revoked or expired); accepting the invite gives the seat (claimed_at).
+    An invite that lapses simply stops counting, so no job is needed to free it."""
+
+    line = models.ForeignKey(ProgramSeatLine, on_delete=models.PROTECT, related_name="holds")
+    invite = models.ForeignKey("org.Invite", on_delete=models.PROTECT, related_name="+")
+    email = models.EmailField(max_length=320)
+    created_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
+    claimed_at = models.DateTimeField(null=True, blank=True)
+    released_at = models.DateTimeField(null=True, blank=True)
+    allocation = models.ForeignKey(ProgramSeatAllocation, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name="+")  # fmt: skip
+
+    class Meta:
+        db_table = table(SCHEMA, "program_seat_holds")
+        constraints = [
+            models.UniqueConstraint(fields=["org", "id"], name="uq_psh_org_id"),
+            models.UniqueConstraint(fields=["invite", "line"], name="uq_psh_invite_line"),
+        ]
+        indexes = [models.Index(fields=["org", "line"], name="ix_psh_line")]

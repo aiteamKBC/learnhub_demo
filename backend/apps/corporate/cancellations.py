@@ -13,6 +13,7 @@ from django.utils import timezone
 from apps.commerce import gateway
 from apps.platform.services import audit_request
 from core.errors import ServiceError
+from core.html import plain
 
 from .models import CancellationRequest, CohortCompany, LiveAttendee, LiveCohort, SeatPurchase
 
@@ -175,8 +176,17 @@ def process_postponement(
 
 @transaction.atomic
 def process_refund(
-    request, cancellation_id, *, amount_minor: int, currency: str = "GBP"
+    request,
+    cancellation_id,
+    *,
+    amount_minor: int,
+    currency: str = "GBP",
+    manual: bool = False,
+    reference: str = "",
 ) -> CancellationRequest:
+    """Send the refund through Stripe (card payments), or, with `manual`, record one staff made
+    in Stripe themselves (quotes and instalment plans are paid by invoice, so there is no card
+    payment to refund from here). Either way the instructors' share comes back (M27)."""
     cr = CancellationRequest.objects.select_for_update().filter(pk=cancellation_id).first()
     if cr is None:
         raise ServiceError("not_found", "Cancellation request not found.", status=404)
@@ -186,24 +196,27 @@ def process_refund(
     if amount_minor <= 0:
         raise ServiceError("bad_amount", "Refund amount must be positive.", status=400)
 
-    payment_intent = None
-    if cr.seat_purchase_id:
-        sp = SeatPurchase.objects.filter(pk=cr.seat_purchase_id).first()
-        if sp:
-            payment_intent = sp.payment_intent
+    sp = SeatPurchase.objects.filter(pk=cr.seat_purchase_id).first() if cr.seat_purchase_id else None
+    if sp is not None:
+        currency = sp.currency  # the amount is in the currency the company paid in
+        if amount_minor > sp.total_minor:
+            raise ServiceError("too_much", "That is more than the company paid.", status=400)
+    payment_intent = sp.payment_intent if sp else None
 
-    if not payment_intent:
+    if manual:
+        refund_id = plain(reference)[:255]
+    elif not payment_intent:
         raise ServiceError(
-            "no_payment_intent",
-            "No payment intent found for this purchase. Manual Stripe refund required.",
+            "refund_in_stripe",
+            "This was paid by invoice, so refund it in Stripe first, then record it here as refunded in Stripe.",
             status=400,
         )
-
-    refund_id = gateway.refund(
-        payment_intent=payment_intent,
-        amount=amount_minor,
-        idempotency_key=f"corp_refund_{cr.id}",
-    )
+    else:
+        refund_id = gateway.refund(
+            payment_intent=payment_intent,
+            amount=amount_minor,
+            idempotency_key=f"corp_refund_{cr.id}",
+        )
 
     cr.status = CancellationRequest.Status.PROCESSED
     cr.refund_amount_minor = amount_minor
@@ -232,6 +245,9 @@ def process_refund(
             refunded_at=timezone.now(),
             updated_at=timezone.now(),
         )
+        from apps.payouts.services import record_company_refund
+
+        record_company_refund(cr.seat_purchase_id, amount_minor)  # M27 (B): the instructor's share back
         # A full refund removes the entitlement that the purchase paid for.  A
         # partial refund remains a manual case because it does not identify which
         # particular seats were credited back.
@@ -260,6 +276,7 @@ def process_refund(
             "amount_minor": amount_minor,
             "currency": currency,
             "stripe_refund_id": refund_id,
+            "manual": manual,
         },
     )
     return cr

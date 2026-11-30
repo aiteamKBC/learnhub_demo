@@ -94,12 +94,11 @@ class InventoryOut(Schema):
 @router.get("/packages", response=list[PackageOut])
 def list_packages(request):
     org_scope(request, OrgRole.MANAGER)
-    from .models import CorporateOffering
+    from .selling import sellable_offerings
 
     offerings = (
-        CorporateOffering.objects.filter(
-            is_active=True, price_tier__gbp_minor__gt=0
-        )  # an option without a price is not on sale
+        sellable_offerings()  # M27: published, and opted in by its instructor
+        .filter(price_tier__gbp_minor__gt=0)  # an option without a price is not on sale
         .select_related("course", "price_tier")
         .order_by("course__title", "delivery_type")
     )

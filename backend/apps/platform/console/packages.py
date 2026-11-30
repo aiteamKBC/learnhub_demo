@@ -147,7 +147,7 @@ def _unique_slug(name: str) -> str:
 # ----------------------------------------------------------------------- endpoints
 @router.get("/packages", response=list[ConsolePackageOut])
 def list_packages(request):
-    staff(request)
+    staff(request, "finance")
     pkgs = CashPackage.objects.select_related("price_tier").order_by("-is_active", "name")
     return [_row(p) for p in pkgs]
 
@@ -155,7 +155,7 @@ def list_packages(request):
 @router.post("/packages", response=ConsoleIdOut)
 @transaction.atomic
 def create_package(request, body: ConsolePackageIn):
-    staff(request)
+    staff(request, "finance")
     tier = get_object_or_404(PriceTier, pk=body.price_tier_id)
     ids, snapshots = _validate_courses(body.course_ids)
     _guard_price(tier, snapshots)
@@ -181,7 +181,7 @@ def create_package(request, body: ConsolePackageIn):
 @router.patch("/packages/{package_id}", response=ConsoleOkOut)
 @transaction.atomic
 def update_package(request, package_id: UUID, body: ConsolePackagePatch):
-    staff(request)
+    staff(request, "finance")
     pkg = get_object_or_404(CashPackage, pk=package_id)
     sent = body.dict(exclude_unset=True)
 
@@ -220,7 +220,7 @@ def update_package(request, package_id: UUID, body: ConsolePackagePatch):
 @router.delete("/packages/{package_id}", response=ConsoleOkOut)
 def delete_package(request, package_id: UUID):
     """Soft delete: deactivate so existing buyers keep their entitlements."""
-    staff(request)
+    staff(request, "finance")
     pkg = get_object_or_404(CashPackage, pk=package_id)
     if pkg.is_active:
         pkg.is_active = False

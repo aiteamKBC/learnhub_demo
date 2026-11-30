@@ -8,7 +8,6 @@ from django.db import connections
 
 from apps.identity.models import StaffRole, StaffRoleAssignment, User
 from apps.inclusion.models import Attempt, Question, Section
-from core.staff_perms import PERMISSIONS
 from core.tenancy import tenant_context
 from core.tests import factories as f
 from core.tests.base import SchemaTransactionTestCase
@@ -19,13 +18,11 @@ seed_migration = importlib.import_module("apps.inclusion.migrations.0002_seed_qu
 
 class InclusionBase(SchemaTransactionTestCase):
     def setUp(self):
-        self.staff, self.teacher, self.sara, self.omar = f.users()
+        self.staff, self.teacher, self.sara, self.omar = f.users()  # staff holds the Admin role
         self.tutor = User.objects.create_user("tia@learnhub.example.com", "x", is_staff=True, full_name="Tia")
         with tenant_context(staff=True):
             seed_migration.seed(django_apps, None)
-            admin = StaffRole.objects.create(name="Admin", permissions=list(PERMISSIONS), is_system=True)
             teach = StaffRole.objects.create(name="Tutor", permissions=["groups.teach", "reports.view"])
-            StaffRoleAssignment.objects.create(user=self.staff, role=admin)
             StaffRoleAssignment.objects.create(user=self.tutor, role=teach)
 
     def call(self, method, path, data=None):

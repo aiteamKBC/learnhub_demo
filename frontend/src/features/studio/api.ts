@@ -167,6 +167,16 @@ export function useSetPrice(courseId: string) {
   })
 }
 
+/** M27 (C): let companies buy seats on this course, with a suggested price per seat. */
+export function useSetCompanySales(courseId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { allowed: boolean; suggested_gbp_minor?: number | null }) =>
+      unwrap(api.PUT('/api/v1/studio/courses/{course_id}/company-sales', { params: { path: { course_id: courseId } }, body })),
+    onSuccess: () => courseChanged(qc, courseId),
+  })
+}
+
 export function useNewDraft(courseId: string) {
   const qc = useQueryClient()
   return useMutation({

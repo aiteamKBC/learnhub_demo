@@ -155,7 +155,7 @@ def _active(e, now) -> bool:
 
 @router.get("/companies/kpis", response=ConsoleCompanyKpisOut)
 def company_kpis(request):
-    staff(request)
+    staff(request, "companies")
     agg = Organization.objects.aggregate(
         total=Count("id"), active=Count("id", filter=Q(status="active")), trial=Count("id", filter=Q(status="trial")),
         suspended=Count("id", filter=Q(status="suspended")),
@@ -166,13 +166,13 @@ def company_kpis(request):
 
 @router.get("/companies/features", response=list[ConsoleFeatureOut])
 def features(request):
-    staff(request)
+    staff(request, "companies")
     return [{"code": k, "label": v} for k, v in _features().items()]
 
 
 @router.get("/companies", response=list[ConsoleCompanyOut])
 def companies(request, q: str | None = None, status: str | None = None):
-    staff(request)
+    staff(request, "companies")
     qs = Organization.objects.order_by("name")
     if status:
         qs = qs.filter(status=status)
@@ -201,7 +201,7 @@ def companies(request, q: str | None = None, status: str | None = None):
 
 @router.get("/companies/{org_id}", response=ConsoleCompanyDetailOut)
 def company(request, org_id: UUID):
-    staff(request)
+    staff(request, "companies")
     o = get_object_or_404(Organization, pk=org_id)
     now = timezone.now()
     labels = _features()
@@ -235,7 +235,7 @@ def company(request, org_id: UUID):
 
 @router.post("/companies", response=ConsoleIdOut)
 def create_company(request, body: ConsoleCompanyIn):
-    staff(request)
+    staff(request, "companies")
     owner = User.objects.filter(email__iexact=body.owner_email.strip(), is_active=True).first()
     if owner is None:
         raise ServiceError("no_owner", "The owner must already have an account.")
@@ -257,7 +257,7 @@ def create_company(request, body: ConsoleCompanyIn):
 @router.patch("/companies/{org_id}", response=ConsoleOkOut)
 def update_company(request, org_id: UUID, body: ConsoleCompanyPatch):
     """Name, seats and status. Suspending needs a reason; the admins are told."""
-    staff(request)
+    staff(request, "companies")
     o = get_object_or_404(Organization, pk=org_id)
     changes: dict = {}
     if body.name and body.name.strip() != o.name:
@@ -294,7 +294,7 @@ def update_company(request, org_id: UUID, body: ConsoleCompanyPatch):
 @router.post("/companies/{org_id}/entitlements", response=ConsoleIdOut)
 def grant(request, org_id: UUID, body: ConsoleGrantIn):
     """Switch an add-on (or the business workspace) on for a company."""
-    staff(request)
+    staff(request, "companies")
     o = get_object_or_404(Organization, pk=org_id)
     labels = _features()
     if body.feature not in labels:
@@ -312,7 +312,7 @@ def grant(request, org_id: UUID, body: ConsoleGrantIn):
 @router.post("/companies/{org_id}/entitlements/{entitlement_id}/end", response=ConsoleOkOut)
 def end_grant(request, org_id: UUID, entitlement_id: UUID, body: ConsoleEndGrantIn):
     """Switch an add-on off now (staff grants only: paid add-ons end through billing)."""
-    staff(request)
+    staff(request, "companies")
     o = get_object_or_404(Organization, pk=org_id)
     ent = get_object_or_404(Entitlement, pk=entitlement_id, org=o)
     if ent.source != Entitlement.Source.GRANT:
@@ -333,7 +333,7 @@ def end_grant(request, org_id: UUID, entitlement_id: UUID, body: ConsoleEndGrant
 
 @router.post("/companies/{org_id}/admins", response=ConsoleOkOut)
 def add_admin(request, org_id: UUID, body: ConsoleAdminIn):
-    staff(request)
+    staff(request, "companies")
     o = get_object_or_404(Organization, pk=org_id)
     user = User.objects.filter(email__iexact=body.email.strip(), is_active=True).first()
     if user is None:
@@ -350,7 +350,7 @@ def add_admin(request, org_id: UUID, body: ConsoleAdminIn):
 @router.post("/companies/{org_id}/admins/{member_id}/remove", response=ConsoleOkOut)
 def remove_admin(request, org_id: UUID, member_id: UUID, body: ConsoleEndGrantIn):
     """The person stays in the company as a learner."""
-    staff(request)
+    staff(request, "companies")
     o = get_object_or_404(Organization, pk=org_id)
     m = get_object_or_404(
         OrgMember.objects.select_related("user"), pk=member_id, org=o, removed_at__isnull=True

@@ -19,11 +19,13 @@ def submit_request(
     org_id = getattr(request, "org_id", None)
     if org_id is None:
         raise ServiceError("no_org", "Organization context required.", status=400)
-    from .models import CorporateOffering
+    from .selling import sellable_offerings
 
-    offered = CorporateOffering.objects.filter(
-        course_id=course_id, delivery_type="live", is_active=True, price_tier__gbp_minor__gt=0
-    ).exists()
+    offered = (
+        sellable_offerings()
+        .filter(course_id=course_id, delivery_type="live", price_tier__gbp_minor__gt=0)
+        .exists()
+    )
     if not offered:
         raise ServiceError("live_not_offered", "Live training is not offered for this course.", status=400)
 

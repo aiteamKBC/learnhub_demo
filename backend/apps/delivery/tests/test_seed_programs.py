@@ -45,6 +45,15 @@ SPEC = {
             {"kind": "live_session", "title": "Control live", "otj_min": 120, "cpd_min": 120, "ksbs": ["K1", "S1"],
              "body": "<p>Plan the {module} review.</p>"},
             {"kind": "article", "title": "Control reading", "otj_min": 60, "body": "<p>Read this.</p>"},
+            {"kind": "video", "title": "Video: not on this install", "video_file": "missing.mp4"},
+            {"kind": "quiz", "title": "Quiz: Control", "otj_min": 20, "pass_mark_pct": 80, "ksbs": ["K1"], "questions": [
+                {"kind": "true_false", "prompt": "Plans change.",
+                 "options": [{"body": "True", "is_correct": True}, {"body": "False", "is_correct": False}]},
+                {"kind": "single_choice", "prompt": "Who signs off?",
+                 "options": [{"body": "Sponsor", "is_correct": True}, {"body": "Anyone", "is_correct": False}]},
+            ]},
+            {"kind": "assignment", "title": "Module task: Control", "otj_min": 180,
+             "instructions": "<p>Write the {module} report.</p>"},
         ]}]},
     ],
 }  # fmt: skip
@@ -78,7 +87,9 @@ class SeedProgramsTest(SchemaTransactionTestCase):
                     ModuleCertificate, ComponentKsb, StaffRole, StaffRoleAssignment, Notification)}  # fmt: skip
 
     def test_seed_and_run_again(self):
-        self.assertIn("TST: seeded", self.seed())
+        out = self.seed()
+        self.assertIn("TST: seeded", out)
+        self.assertIn("Videos not found, left out: missing.mp4.", out)  # never a fake video
         with tenant_context(staff=True):
             self.assertEqual(Notification.objects.count(), 0)  # the demo people were told nothing
             # the demo tutor, never a real staff member, with a role that only teaches
@@ -94,9 +105,16 @@ class SeedProgramsTest(SchemaTransactionTestCase):
             self.assertEqual(list(live.modules.order_by("position").values_list("title", flat=True)),
                              ["Planning", "Control"])  # fmt: skip
             self.assertEqual(live.sections.count(), 3)
-            self.assertEqual(live.lectures.count(), 3 + 3 + 2)  # two standard weeks, one given week
-            reflections = Lecture.objects.filter(version=live, kind="assignment").select_related("assignment")
-            self.assertTrue(reflections and all(r.assignment.instructions for r in reflections))
+            self.assertEqual(live.lectures.count(), 2 + 2 + 4)  # two standard weeks, one given week
+            self.assertFalse(live.lectures.filter(kind="video").exists())
+            quiz = Lecture.objects.get(version=live, kind="quiz").quiz
+            self.assertEqual((quiz.pass_mark_pct, quiz.questions.count()), (80, 2))
+            self.assertEqual(
+                quiz.questions.get(kind="single_choice").options.filter(is_correct=True).get().body, "Sponsor"
+            )
+            tasks = Lecture.objects.filter(version=live, kind="assignment").select_related("assignment")
+            self.assertEqual([t.assignment.instructions for t in tasks], ["<p>Write the Control report.</p>"])
+            self.assertFalse(Lecture.objects.filter(version=live, title__startswith="Reflection").exists())
             given_live = Lecture.objects.get(version=live, title="Control live")
             self.assertEqual(
                 given_live.body, "<p>Plan the Control review.</p>"
@@ -104,7 +122,9 @@ class SeedProgramsTest(SchemaTransactionTestCase):
             # standard from the file, the mapped component and the settings
             std = KsbStandard.objects.get(code="ST9999")
             self.assertEqual(std.items.count(), 2)
-            self.assertEqual(ComponentKsb.objects.filter(program=program).count(), 2)
+            self.assertEqual(
+                ComponentKsb.objects.filter(program=program).count(), 3
+            )  # live: K1, S1; quiz: K1
             setting = program.delivery_setting
             self.assertEqual((setting.ksb_standard_id, setting.otj_target_mode), (std.id, "hours_per_week"))
             # offers: whole program live and recorded, each module recorded
@@ -151,7 +171,7 @@ class SeedProgramsTest(SchemaTransactionTestCase):
 
     def test_real_program_files_are_valid(self):
         specs = _load(SEED_DIR, None)
-        self.assertEqual({s["key"] for s in specs} >= {"PCP", "MM", "ME"}, True)
+        self.assertEqual({s["key"] for s in specs}, {"PCP", "MM", "ME", "MBA"})
         for s in specs:
             self.assertTrue(s["modules"] and all(m["title"] and m["weeks"] for m in s["modules"]), s["key"])
             for m in s["modules"]:
@@ -163,3 +183,21 @@ class SeedProgramsTest(SchemaTransactionTestCase):
                         for field in ("title", "body", "instructions"):
                             if c.get(field):
                                 c[field].format(module="M", week=1)
+
+    def test_shipped_programs_seed(self):
+        """The four shipped files seed in full, offline: every week has content and every
+        program's KSBs are mapped to its components."""
+        out = StringIO()
+        with (
+            mock.patch("apps.delivery.sessions.teams.connected", return_value=False),
+            mock.patch("apps.delivery.tasks.sync_meetings.delay"),
+        ):
+            call_command("seed_programs", "--offline", stdout=out)
+        with tenant_context(staff=True):
+            for spec in _load(SEED_DIR, None):
+                program = Course.objects.get(slug=spec["slug"])
+                live = program.live_version
+                self.assertEqual(live.sections.count(), total_weeks(spec), spec["key"])
+                self.assertFalse(live.sections.filter(lectures__isnull=True).exists(), spec["key"])
+                self.assertTrue(ComponentKsb.objects.filter(program=program).exists(), spec["key"])
+                self.assertEqual(Cohort.objects.filter(program=program).count(), 2, spec["key"])

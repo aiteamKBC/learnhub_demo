@@ -21,6 +21,7 @@ from apps.identity.models import User
 from apps.learning.models import Enrollment
 from apps.org.models import Organization, OrgMember
 from core.tenancy import tenant_context
+from core.tests import factories as f
 from core.tests.base import SchemaTransactionTestCase
 
 API = "/api/v1/corporate"
@@ -31,7 +32,9 @@ class CompanyHttpTest(SchemaTransactionTestCase):
         tag = uuid.uuid4().hex[:8]
         now = timezone.now()
         with tenant_context(staff=True):
-            self.staff = User.objects.create_user(f"http-staff-{tag}@test.com", "x", is_staff=True)
+            self.staff = f.admin_role(
+                User.objects.create_user(f"http-staff-{tag}@test.com", "x", is_staff=True)
+            )
             self.org = Organization.objects.create(name=f"Http {tag}", slug=f"http-{tag}", status="active")
             self.admin = User.objects.create_user(f"http-admin-{tag}@test.com", "x")
             self.emp = User.objects.create_user(f"http-emp-{tag}@test.com", "x")
@@ -508,9 +511,16 @@ class CompanyHttpTest(SchemaTransactionTestCase):
         )
 
     def test_assign_recorded_course_sold_per_seat_needs_seats(self):
+        # option A (2026-11-30): a course the company never bought isn't in its library at all
         r = self._assign(dry_run=True)
-        self.assertEqual(r.status_code, 200, r.content)
-        seats = r.json()["seats"]
+        self.assertEqual((r.status_code, r.json()["error"]["code"]), (404, "not_in_library"))
+        # one seat bought and already given to someone else: assigning needs one more
+        self._paid_recorded(qty=1)
+        from apps.corporate.library import take_seat
+
+        with tenant_context(org_id=self.org.id, staff=True):
+            take_seat(self.org.id, self.course.id, self.admin.id, actor_id=self.admin.id)
+        seats = self._assign(dry_run=True).json()["seats"]
         self.assertEqual(
             (seats["free"], seats["needed"], seats["short"], seats["price_minor"]), (0, 1, 1, 10000)
         )
@@ -539,17 +549,19 @@ class CompanyHttpTest(SchemaTransactionTestCase):
             (again["enrolled"], again["already_had_it"]), (0, 1), "no second seat for the same person"
         )
 
-    def test_assign_course_without_company_price_stays_free(self):
+    def test_seats_bought_stay_usable_after_the_package_is_switched_off(self):
+        self._paid_recorded(qty=1)
         with tenant_context(staff=True):
             CorporateOffering.objects.filter(pk=self.recorded.pk).update(is_active=False)
-        r = self._assign(dry_run=True)
-        self.assertIsNone(r.json()["seats"], "not sold per seat")
+        seats = self._assign(dry_run=True).json()["seats"]
+        self.assertEqual(
+            (seats["offering_id"], seats["free"], seats["short"]), (None, 1, 0)
+        )  # no more to buy
         r = self._assign(dry_run=False)
-        self.assertEqual(r.status_code, 200, r.content)
-        self.assertEqual(r.json()["enrolled"], 1)
+        self.assertEqual((r.status_code, r.json()["enrolled"]), (200, 1), r.content)
         with tenant_context(staff=True):
             from apps.corporate.models import SeatAllocation
 
-            self.assertFalse(
-                SeatAllocation.objects.filter(org=self.org, user=self.emp).exists(), "no seat used"
+            self.assertTrue(
+                SeatAllocation.objects.filter(org=self.org, user=self.emp, status="active").exists()
             )

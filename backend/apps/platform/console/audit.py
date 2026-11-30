@@ -103,7 +103,7 @@ def _row(r) -> dict:
 def audit(request, org_id: UUID | None = None, actor: str | None = None, action: str | None = None,
           start: date | None = None, end: date | None = None, target: str | None = None, q: str | None = None,
           cursor: str | None = None, limit: int = 50):  # fmt: skip
-    staff(request)
+    staff(request, "settings")
     limit = clamp(limit, 200)
     where, params = _where(
         org_id=org_id, actor=actor, action=action, start=start, end=end, target=target, q=q
@@ -127,7 +127,7 @@ def audit(request, org_id: UUID | None = None, actor: str | None = None, action:
 @router.get("/audit/actions", response=list[ConsoleAuditActionOut])
 def actions(request):
     """The action names used in the last 90 days (for the filter), most common first."""
-    staff(request)
+    staff(request, "settings")
     with connection.cursor() as cur:
         cur.execute(
             "SELECT action, COUNT(*) FROM platform.audit_logs WHERE created_at >= now() - interval '90 days'"
@@ -140,7 +140,7 @@ def actions(request):
 def export(request, org_id: UUID | None = None, actor: str | None = None, action: str | None = None,
            start: date | None = None, end: date | None = None, target: str | None = None, q: str | None = None):  # fmt: skip
     """The same view as the table, up to 10,000 rows. The export itself is audited."""
-    staff(request)
+    staff(request, "settings")
     where, params = _where(
         org_id=org_id, actor=actor, action=action, start=start, end=end, target=target, q=q
     )

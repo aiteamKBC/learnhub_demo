@@ -22,11 +22,14 @@ class MeOut(Schema):
     avatar_url: str
     timezone: str
     is_staff: bool
+    account_kind: str  # personal | company (M25)
     preferred_currency: str
     phone: str
     country: str  # ISO 3166-1 alpha-2 or ''
     is_instructor: bool
     instructor_status: str  # none | pending | approved | suspended | rejected
+    # provider staff permission codes (core.staff_perms), for showing only what they may open
+    staff_permissions: list[str]
     memberships: list[MembershipOut]
 
 

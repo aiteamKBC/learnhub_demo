@@ -1,5 +1,5 @@
 {
-  "_source": "Provisional (docs/NEEDS-USER.md #2): real module titles and standard from LMS_v2; weeks follow LMS_v2's standard week until the real structure is exported.",
+  "_source": "Demo content written for LearnHub (user decision 2026-11-28). Module titles and the weekly rhythm are inspired by LMS_v2; the weeks, readings, tasks and KSB wording are our own. Not the provider's real course material.",
   "key": "PCP",
   "slug": "project-controls-professional-level-6",
   "title": "Project Controls Professional (Level 6)",
@@ -7,9 +7,66 @@
   "level": "advanced",
   "standard": {
     "code": "ST0845",
-    "version": "1.1",
+    "version": "demo",
     "title": "Project controls professional",
-    "level": 6
+    "level": 6,
+    "items": [
+      {
+        "code": "K1",
+        "kind": "knowledge",
+        "text": "How project lifecycles, governance and delivery methods fit together."
+      },
+      {
+        "code": "K2",
+        "kind": "knowledge",
+        "text": "Planning and scheduling techniques, including critical path and resource levelling."
+      },
+      {
+        "code": "K3",
+        "kind": "knowledge",
+        "text": "Cost estimating, budgeting and earned value principles."
+      },
+      {
+        "code": "K4",
+        "kind": "knowledge",
+        "text": "How risk and uncertainty are identified, measured and managed."
+      },
+      {
+        "code": "K5",
+        "kind": "knowledge",
+        "text": "Change control and how change affects baselines."
+      },
+      {
+        "code": "S1",
+        "kind": "skill",
+        "text": "Builds and maintains an integrated project schedule."
+      },
+      {
+        "code": "S2",
+        "kind": "skill",
+        "text": "Measures performance and forecasts cost and time to complete."
+      },
+      {
+        "code": "S3",
+        "kind": "skill",
+        "text": "Runs risk workshops and keeps a quantified risk register."
+      },
+      {
+        "code": "S4",
+        "kind": "skill",
+        "text": "Produces clear reports and dashboards for different audiences."
+      },
+      {
+        "code": "B1",
+        "kind": "behaviour",
+        "text": "Acts with integrity and challenges optimistic forecasts."
+      },
+      {
+        "code": "B2",
+        "kind": "behaviour",
+        "text": "Works collaboratively with project teams and stakeholders."
+      }
+    ]
   },
   "otj": {
     "mode": "hours_per_week",
@@ -23,27 +80,1137 @@
   "modules": [
     {
       "title": "Project Management Professional",
-      "weeks": 4
+      "weeks": [
+        {
+          "title": "Project lifecycles and governance",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Project lifecycles and governance",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K1",
+                "B2"
+              ],
+              "body": "<p>Your tutor leads a workshop on project lifecycles and governance. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Project lifecycles and governance",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K1"
+              ],
+              "body": "<p>Every project moves through stages with decision points. Governance decides who approves what, and when.</p><h3>Key ideas</h3><ul><li>Predictive, agile and hybrid lifecycles</li><li>Stage gates and approvals</li><li>Roles: sponsor, manager, controls</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            },
+            {
+              "kind": "video",
+              "title": "Video: The project charter",
+              "video_file": "pm-2.mp4",
+              "ksbs": [
+                "K1"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Scope and the work breakdown structure",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Scope and the work breakdown structure",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K1",
+                "S1"
+              ],
+              "body": "<p>Your tutor leads a workshop on scope and the work breakdown structure. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Scope and the work breakdown structure",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K1"
+              ],
+              "body": "<p>A work breakdown structure splits the scope into pieces small enough to plan, cost and track.</p><h3>Key ideas</h3><ul><li>Deliverable-based breakdowns</li><li>The WBS dictionary</li><li>Avoiding scope creep</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "Integration and change control",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Integration and change control",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K5",
+                "S4"
+              ],
+              "body": "<p>Your tutor leads a workshop on integration and change control. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Integration and change control",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K5"
+              ],
+              "body": "<p>Change is normal. Control means every change is assessed, approved and reflected in the baseline.</p><h3>Key ideas</h3><ul><li>Change requests and impact assessment</li><li>Baselines and re-baselining</li><li>Configuration management</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            },
+            {
+              "kind": "quiz",
+              "title": "Quiz: Project Management Professional",
+              "otj_min": 20,
+              "cpd_min": 20,
+              "pass_mark_pct": 70,
+              "ksbs": [
+                "K1",
+                "K5"
+              ],
+              "questions": [
+                {
+                  "kind": "single_choice",
+                  "prompt": "Who normally approves a project at a stage gate?",
+                  "options": [
+                    {
+                      "body": "The sponsor or project board",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "The scheduler",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "The supplier",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Any team member",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "true_false",
+                  "prompt": "A work breakdown structure should be organised around deliverables.",
+                  "options": [
+                    {
+                      "body": "True",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "False",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "multiple_choice",
+                  "prompt": "Which belong in a good change control process?",
+                  "options": [
+                    {
+                      "body": "An impact assessment",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Approval before work starts",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Updating the baseline once approved",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Starting the change at once to save time",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "true_false",
+                  "prompt": "You should re-baseline every time a task slips.",
+                  "options": [
+                    {
+                      "body": "True",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "False",
+                      "is_correct": true
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "kind": "assignment",
+              "title": "Module task: Project Management Professional",
+              "otj_min": 180,
+              "cpd_min": 180,
+              "ksbs": [
+                "K1",
+                "S4",
+                "B2"
+              ],
+              "instructions": "<p>Write a project charter for a real or realistic project at your workplace: scope, governance, lifecycle and success measures.</p><p>Submit a short report (about 1,500 words) or a slide deck with speaker notes. Your tutor gives feedback within two weeks.</p>"
+            }
+          ]
+        }
+      ]
     },
     {
       "title": "PMI-SP Scheduling Professional",
-      "weeks": 4
+      "weeks": [
+        {
+          "title": "Activity definition and logic",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Activity definition and logic",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K2",
+                "S1"
+              ],
+              "body": "<p>Your tutor leads a workshop on activity definition and logic. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Activity definition and logic",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K2"
+              ],
+              "body": "<p>A good schedule starts with activities and the logic between them, not with dates.</p><h3>Key ideas</h3><ul><li>Finish-to-start and other links</li><li>Leads and lags used sparingly</li><li>Open ends and why they matter</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "Critical path analysis",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Critical path analysis",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K2",
+                "S1"
+              ],
+              "body": "<p>Your tutor leads a workshop on critical path analysis. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Critical path analysis",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K2"
+              ],
+              "body": "<p>The critical path is the longest chain of work. Any delay on it delays the finish.</p><h3>Key ideas</h3><ul><li>Forward and backward pass</li><li>Total and free float</li><li>Near-critical paths</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            },
+            {
+              "kind": "video",
+              "title": "Video: Scheduling and the critical path",
+              "video_file": "pm-5.mp4",
+              "ksbs": [
+                "K2"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Resources and schedule quality",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Resources and schedule quality",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K2",
+                "S1",
+                "B1"
+              ],
+              "body": "<p>Your tutor leads a workshop on resources and schedule quality. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Resources and schedule quality",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K2"
+              ],
+              "body": "<p>A schedule is only believable when people and equipment can really do the work in time.</p><h3>Key ideas</h3><ul><li>Resource loading and levelling</li><li>Schedule health checks</li><li>Baselining the schedule</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            },
+            {
+              "kind": "quiz",
+              "title": "Quiz: PMI-SP Scheduling Professional",
+              "otj_min": 20,
+              "cpd_min": 20,
+              "pass_mark_pct": 70,
+              "ksbs": [
+                "K2"
+              ],
+              "questions": [
+                {
+                  "kind": "single_choice",
+                  "prompt": "What is the critical path?",
+                  "options": [
+                    {
+                      "body": "The longest chain of dependent activities",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "The most expensive tasks",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "The tasks with the most resources",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "The first activities in the plan",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "true_false",
+                  "prompt": "An activity with zero total float is on the critical path.",
+                  "options": [
+                    {
+                      "body": "True",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "False",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "single_choice",
+                  "prompt": "Which link between activities is the most common?",
+                  "options": [
+                    {
+                      "body": "Finish-to-start",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Start-to-finish",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Finish-to-finish",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Start-to-start",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "multiple_choice",
+                  "prompt": "Which are signs of a poor schedule?",
+                  "options": [
+                    {
+                      "body": "Open ends with no successor",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Many hard date constraints",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Logic links between activities",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Long lags that hide work",
+                      "is_correct": true
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "kind": "assignment",
+              "title": "Module task: PMI-SP Scheduling Professional",
+              "otj_min": 180,
+              "cpd_min": 180,
+              "ksbs": [
+                "K2",
+                "S1"
+              ],
+              "instructions": "<p>Build a resource-loaded schedule for a small project, show its critical path and explain your logic.</p><p>Submit a short report (about 1,500 words) or a slide deck with speaker notes. Your tutor gives feedback within two weeks.</p>"
+            }
+          ]
+        }
+      ]
     },
     {
       "title": "Risk Management",
-      "weeks": 4
+      "weeks": [
+        {
+          "title": "Identifying risks and opportunities",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Identifying risks and opportunities",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K4",
+                "S3"
+              ],
+              "body": "<p>Your tutor leads a workshop on identifying risks and opportunities. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Identifying risks and opportunities",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K4"
+              ],
+              "body": "<p>Risks are uncertain events that would affect objectives. Opportunities are risks with an upside.</p><h3>Key ideas</h3><ul><li>Risk workshops and prompt lists</li><li>Writing clear risk statements</li><li>Threats and opportunities</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "Assessing and quantifying risk",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Assessing and quantifying risk",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K4",
+                "S3"
+              ],
+              "body": "<p>Your tutor leads a workshop on assessing and quantifying risk. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Assessing and quantifying risk",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K4"
+              ],
+              "body": "<p>Probability and impact give a first view. Quantitative analysis shows the range of likely outcomes.</p><h3>Key ideas</h3><ul><li>Probability-impact grids</li><li>Three-point estimates</li><li>Monte Carlo in plain terms</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "Responses and contingency",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Responses and contingency",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K4",
+                "S3",
+                "B1"
+              ],
+              "body": "<p>Your tutor leads a workshop on responses and contingency. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Responses and contingency",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K4"
+              ],
+              "body": "<p>Every significant risk needs an owner and a response. Contingency covers what remains.</p><h3>Key ideas</h3><ul><li>Avoid, reduce, transfer, accept</li><li>Setting contingency</li><li>Reviewing the register</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            },
+            {
+              "kind": "video",
+              "title": "Video: Managing risk",
+              "video_file": "pm-6.mp4",
+              "ksbs": [
+                "K4"
+              ]
+            },
+            {
+              "kind": "quiz",
+              "title": "Quiz: Risk Management",
+              "otj_min": 20,
+              "cpd_min": 20,
+              "pass_mark_pct": 70,
+              "ksbs": [
+                "K4"
+              ],
+              "questions": [
+                {
+                  "kind": "single_choice",
+                  "prompt": "Which is a well-written risk statement?",
+                  "options": [
+                    {
+                      "body": "Because the supplier is new, deliveries may be late, which would delay testing",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Supplier",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Delays",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Testing might go wrong",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "true_false",
+                  "prompt": "An opportunity is a risk with a positive effect on objectives.",
+                  "options": [
+                    {
+                      "body": "True",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "False",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "multiple_choice",
+                  "prompt": "Which are valid responses to a threat?",
+                  "options": [
+                    {
+                      "body": "Avoid",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Reduce",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Transfer",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Ignore it without recording it",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "single_choice",
+                  "prompt": "What does a three-point estimate use?",
+                  "options": [
+                    {
+                      "body": "Optimistic, most likely and pessimistic values",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Three team members' opinions",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Three past projects",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Low, medium and high budgets",
+                      "is_correct": false
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "kind": "assignment",
+              "title": "Module task: Risk Management",
+              "otj_min": 180,
+              "cpd_min": 180,
+              "ksbs": [
+                "K4",
+                "S3"
+              ],
+              "instructions": "<p>Run a short risk review for a project you know. Produce a risk register with owners, responses and a simple quantified view.</p><p>Submit a short report (about 1,500 words) or a slide deck with speaker notes. Your tutor gives feedback within two weeks.</p>"
+            }
+          ]
+        }
+      ]
     },
     {
       "title": "Managing Successful Programmes: Project Controls for Transformational Change",
-      "weeks": 4
+      "weeks": [
+        {
+          "title": "Programmes and transformational change",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Programmes and transformational change",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K1"
+              ],
+              "body": "<p>Your tutor leads a workshop on programmes and transformational change. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Programmes and transformational change",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K1"
+              ],
+              "body": "<p>A programme coordinates several projects to deliver change that one project alone could not.</p><h3>Key ideas</h3><ul><li>Projects versus programmes</li><li>The vision and the blueprint</li><li>Tranches of delivery</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            },
+            {
+              "kind": "video",
+              "title": "Video: What a project is",
+              "video_file": "pm-1.mp4",
+              "ksbs": [
+                "K1"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Benefits management",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Benefits management",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K1",
+                "S4"
+              ],
+              "body": "<p>Your tutor leads a workshop on benefits management. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Benefits management",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K1"
+              ],
+              "body": "<p>Benefits are why the money is spent. They need owners, measures and a plan to realise them.</p><h3>Key ideas</h3><ul><li>Benefit maps</li><li>Measuring benefits</li><li>Dis-benefits</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "Programme controls and assurance",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Programme controls and assurance",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "S2",
+                "S4"
+              ],
+              "body": "<p>Your tutor leads a workshop on programme controls and assurance. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Programme controls and assurance",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [],
+              "body": "<p>Controls at programme level look across projects: shared risks, dependencies and funding.</p><h3>Key ideas</h3><ul><li>Dependency management</li><li>Programme dashboards</li><li>Independent assurance</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            },
+            {
+              "kind": "quiz",
+              "title": "Quiz: Managing Successful Programmes: Project Controls for Transformational Change",
+              "otj_min": 20,
+              "cpd_min": 20,
+              "pass_mark_pct": 70,
+              "ksbs": [
+                "K1"
+              ],
+              "questions": [
+                {
+                  "kind": "single_choice",
+                  "prompt": "What is the main difference between a project and a programme?",
+                  "options": [
+                    {
+                      "body": "A programme coordinates related projects to deliver change and benefits",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "A programme is just a big project",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "A project has no budget",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "A programme never ends",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "true_false",
+                  "prompt": "Each benefit should have an owner and a way to measure it.",
+                  "options": [
+                    {
+                      "body": "True",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "False",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "single_choice",
+                  "prompt": "In a programme, what is a tranche?",
+                  "options": [
+                    {
+                      "body": "A group of projects that delivers a step change",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "A funding approval",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "A type of risk",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "A reporting template",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "true_false",
+                  "prompt": "Dependencies between projects are left to each project manager.",
+                  "options": [
+                    {
+                      "body": "True",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "False",
+                      "is_correct": true
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "kind": "assignment",
+              "title": "Module task: Managing Successful Programmes: Project Controls for Transformational Change",
+              "otj_min": 180,
+              "cpd_min": 180,
+              "ksbs": [
+                "K1",
+                "S4"
+              ],
+              "instructions": "<p>Describe a programme of related projects. Map its benefits and show how you would track them.</p><p>Submit a short report (about 1,500 words) or a slide deck with speaker notes. Your tutor gives feedback within two weeks.</p>"
+            }
+          ]
+        }
+      ]
     },
     {
       "title": "Stakeholder Management & Reporting",
-      "weeks": 4
+      "weeks": [
+        {
+          "title": "Mapping stakeholders",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Mapping stakeholders",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "B2"
+              ],
+              "body": "<p>Your tutor leads a workshop on mapping stakeholders. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Mapping stakeholders",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [],
+              "body": "<p>Stakeholders differ in interest and influence. Mapping them shows where to spend your effort.</p><h3>Key ideas</h3><ul><li>Power-interest grids</li><li>Stakeholder registers</li><li>Engagement plans</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            },
+            {
+              "kind": "video",
+              "title": "Video: Stakeholders",
+              "video_file": "pm-3.mp4",
+              "ksbs": []
+            }
+          ]
+        },
+        {
+          "title": "Reporting that people act on",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Reporting that people act on",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "S4",
+                "B1"
+              ],
+              "body": "<p>Your tutor leads a workshop on reporting that people act on. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Reporting that people act on",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [],
+              "body": "<p>A report should lead to a decision. Keep it short, honest and focused on exceptions.</p><h3>Key ideas</h3><ul><li>Exception reporting</li><li>RAG status done well</li><li>Writing for executives</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "Dashboards and data visualisation",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Dashboards and data visualisation",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "S4"
+              ],
+              "body": "<p>Your tutor leads a workshop on dashboards and data visualisation. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Dashboards and data visualisation",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [],
+              "body": "<p>Dashboards show trends at a glance. Choose a few measures that really matter.</p><h3>Key ideas</h3><ul><li>Choosing measures</li><li>Trends over snapshots</li><li>Avoiding misleading charts</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            },
+            {
+              "kind": "quiz",
+              "title": "Quiz: Stakeholder Management & Reporting",
+              "otj_min": 20,
+              "cpd_min": 20,
+              "pass_mark_pct": 70,
+              "ksbs": [],
+              "questions": [
+                {
+                  "kind": "single_choice",
+                  "prompt": "On a power-interest grid, how should you treat high-power, high-interest stakeholders?",
+                  "options": [
+                    {
+                      "body": "Manage them closely",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Monitor them only",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Send them a newsletter",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Wait until they ask",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "multiple_choice",
+                  "prompt": "Which make a good board report?",
+                  "options": [
+                    {
+                      "body": "It leads to a decision",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "It highlights exceptions",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "It is honest about status",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "It lists every task in the plan",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "true_false",
+                  "prompt": "A dashboard should show as many measures as possible.",
+                  "options": [
+                    {
+                      "body": "True",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "False",
+                      "is_correct": true
+                    }
+                  ]
+                },
+                {
+                  "kind": "single_choice",
+                  "prompt": "What is usually more useful on a dashboard?",
+                  "options": [
+                    {
+                      "body": "Trends over time",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "A single snapshot number",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Raw data tables",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Decorative 3D charts",
+                      "is_correct": false
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "kind": "assignment",
+              "title": "Module task: Stakeholder Management & Reporting",
+              "otj_min": 180,
+              "cpd_min": 180,
+              "ksbs": [
+                "S4",
+                "B2"
+              ],
+              "instructions": "<p>Design a monthly report and a one-page dashboard for your project's board. Explain who reads each part and why.</p><p>Submit a short report (about 1,500 words) or a slide deck with speaker notes. Your tutor gives feedback within two weeks.</p>"
+            }
+          ]
+        }
+      ]
     },
     {
       "title": "Project Planning and Control / PMO",
-      "weeks": 4
+      "weeks": [
+        {
+          "title": "Estimating and budgeting",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Estimating and budgeting",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K3"
+              ],
+              "body": "<p>Your tutor leads a workshop on estimating and budgeting. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Estimating and budgeting",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K3"
+              ],
+              "body": "<p>Estimates turn scope into cost. A budget adds time-phasing and contingency.</p><h3>Key ideas</h3><ul><li>Top-down and bottom-up estimates</li><li>Cost breakdown structures</li><li>Time-phased budgets</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            },
+            {
+              "kind": "video",
+              "title": "Video: Scope and WBS",
+              "video_file": "pm-4.mp4",
+              "ksbs": [
+                "K3"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Earned value management",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Earned value management",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K3",
+                "S2"
+              ],
+              "body": "<p>Your tutor leads a workshop on earned value management. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Earned value management",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K3"
+              ],
+              "body": "<p>Earned value compares the work done with the plan and the money spent.</p><h3>Key ideas</h3><ul><li>Planned, earned and actual value</li><li>Cost and schedule variance</li><li>CPI and SPI</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "Forecasting and the PMO",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Forecasting and the PMO",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "S2",
+                "B1"
+              ],
+              "body": "<p>Your tutor leads a workshop on forecasting and the pmo. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Forecasting and the PMO",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [],
+              "body": "<p>Forecasts tell the board where the project will land. A PMO keeps methods consistent across projects.</p><h3>Key ideas</h3><ul><li>Estimate at completion</li><li>Forecasting with honesty</li><li>PMO services and standards</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            },
+            {
+              "kind": "quiz",
+              "title": "Quiz: Project Planning and Control / PMO",
+              "otj_min": 20,
+              "cpd_min": 20,
+              "pass_mark_pct": 70,
+              "ksbs": [
+                "K3"
+              ],
+              "questions": [
+                {
+                  "kind": "single_choice",
+                  "prompt": "If the cost performance index (CPI) is below 1.0, the project is:",
+                  "options": [
+                    {
+                      "body": "Over budget for the work done",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Under budget",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Ahead of schedule",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Behind schedule",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "single_choice",
+                  "prompt": "Earned value compares the work done with:",
+                  "options": [
+                    {
+                      "body": "The plan and the money spent",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "The team's opinions",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Last year's projects",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "The supplier's invoices only",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "true_false",
+                  "prompt": "A bottom-up estimate builds the cost from the detailed work packages.",
+                  "options": [
+                    {
+                      "body": "True",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "False",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "multiple_choice",
+                  "prompt": "Which are typical PMO services?",
+                  "options": [
+                    {
+                      "body": "Common methods and templates",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Portfolio reporting",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Assurance and health checks",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Doing every project's work",
+                      "is_correct": false
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "kind": "assignment",
+              "title": "Module task: Project Planning and Control / PMO",
+              "otj_min": 180,
+              "cpd_min": 180,
+              "ksbs": [
+                "K3",
+                "S2"
+              ],
+              "instructions": "<p>Use earned value on real or sample project data. Forecast the final cost and finish date and recommend action.</p><p>Submit a short report (about 1,500 words) or a slide deck with speaker notes. Your tutor gives feedback within two weeks.</p>"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

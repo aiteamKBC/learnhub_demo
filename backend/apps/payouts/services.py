@@ -178,6 +178,30 @@ def preview_rate(*, course_id, at=None) -> dict:
     }
 
 
+def preview_rates(courses, *, at=None) -> dict:
+    """{course_id: instructor_bps} for many courses at their list prices, in a fixed number of
+    queries (the console's list of instructors' suggestions)."""
+    from apps.commerce.models import CoursePrice
+
+    at = at or timezone.now()
+    ids = [c.id for c in courses]
+    prices = {
+        cp.course_id: (cp.tier.gbp_minor if cp.tier else 0)
+        for cp in CoursePrice.objects.select_related("tier").filter(course_id__in=ids)
+    }
+    weights = _weights(ids)
+    firsts = {cid: w[0][0] for cid, w in weights.items() if w}
+    fees = instructor_fees(list(set(firsts.values()))) if firsts else {}
+    rules, rates = active_rules(at), _rates()
+    out = {}
+    for c in courses:
+        user_id = firsts.get(c.id)
+        rule = match_rule(rules, course_id=c.id, category_id=c.category_id, user_id=user_id,
+                          price_gbp_minor=prices.get(c.id, 0))  # fmt: skip
+        out[c.id] = marketplace_rate(rule=rule, user_id=user_id, fees=fees, rates=rates)[0]
+    return out
+
+
 def _undiscounted_gbp(item: OrderItem) -> int:
     """The item's GBP value before any discount (price bands, the discount setting)."""
     if not item.discount_minor or not item.gross_minor:
@@ -244,6 +268,105 @@ def record_sale(order_id) -> int:
                     )  # fmt: skip
                 )
         return len(Earning.objects.bulk_create(lines, ignore_conflicts=True))
+
+
+def _gbp_part(purchase, amount_minor: int) -> int:
+    """A part of a company seat purchase in GBP, at the purchase's own rate."""
+    if not purchase.total_minor:
+        return 0
+    return int(Decimal(purchase.gbp_total_minor) * amount_minor / purchase.total_minor)
+
+
+def _instalment_gbp(purchase, inst) -> int:
+    """One instalment's GBP value, worked out on the running total so the instalments add up
+    to the purchase's GBP value exactly (rounding each one alone could lose a few pence)."""
+    from apps.corporate.models import SeatInstalment
+
+    upto = (
+        SeatInstalment.objects.filter(seat_purchase=purchase, sequence__lte=inst.sequence).aggregate(
+            t=Sum("amount_minor")
+        )["t"]
+        or 0
+    )
+    return _gbp_part(purchase, upto) - _gbp_part(purchase, upto - inst.amount_minor)
+
+
+def record_company_sale(purchase_id, instalment_id=None) -> int:
+    """M27 (B): a company paid for seats on an instructor's recorded course, in full or one
+    instalment. The instructor earns the same share as a marketplace sale (a matching rule,
+    else their own rate, else the default), on what the company paid. Idempotent (one line
+    per instructor and purchase, or per instructor and instalment). Live training is
+    delivered by the provider, so it earns no instructor share."""
+    from apps.corporate.models import SeatInstalment, SeatPurchase
+
+    with tenant_context(staff=True):
+        sp = SeatPurchase.objects.select_related("offering__course").get(pk=purchase_id)
+        course = sp.offering.course
+        if sp.offering.delivery_type != "recorded" or course.ownership != Course.Ownership.INSTRUCTOR:
+            return 0
+        if instalment_id:
+            inst = SeatInstalment.objects.get(pk=instalment_id, seat_purchase=sp)
+            paid_gbp, paid_at = _instalment_gbp(sp, inst), inst.paid_at or timezone.now()
+        else:
+            inst, paid_gbp, paid_at = None, sp.gbp_total_minor, sp.paid_at or timezone.now()
+        if paid_gbp <= 0:
+            return 0
+        instructors = _weights([course.id]).get(course.id, [])
+        fees, rates, rules = instructor_fees({u for u, _ in instructors}), _rates(), active_rules(paid_at)
+        unit_gbp = _gbp_part(sp, sp.unit_price_minor)
+        lines = []
+        for user_id, w in instructors:
+            gross = int(paid_gbp * w)
+            rule = match_rule(rules, course_id=course.id, category_id=course.category_id, user_id=user_id,
+                              price_gbp_minor=unit_gbp)  # fmt: skip
+            bps, _ = marketplace_rate(rule=rule, user_id=user_id, fees=fees, rates=rates)
+            note = f"Company seats: {sp.quantity} on {course.title}"
+            if inst is not None:
+                note += f", instalment {inst.sequence}"
+            lines.append(Earning(
+                user_id=user_id, kind=Earning.Kind.SALE, course_id=course.id, seat_purchase=sp,
+                seat_instalment=inst, channel=C.MARKETPLACE, gross_gbp_minor=gross, share_bps=bps,
+                amount_gbp_minor=gross * bps // 10000, earned_at=paid_at,
+                available_at=paid_at + timedelta(days=hold_days()), note=note[:300],
+            ))  # fmt: skip
+        return len(Earning.objects.bulk_create(lines, ignore_conflicts=True))
+
+
+def record_company_refund(purchase_id, refund_minor: int) -> int:
+    """M27 (B): money given back to a company for seats takes the same part back from each
+    instructor's earnings on that purchase (all of it on a full refund). Like a marketplace
+    refund: if the sale was not paid out yet both land in the same payout and cancel."""
+    from apps.corporate.models import SeatPurchase
+
+    now = timezone.now()
+    # the purchase row is locked, so two refunds at once can't both read the same "taken so far"
+    with tenant_context(staff=True), transaction.atomic():
+        sp = SeatPurchase.objects.select_for_update().get(pk=purchase_id)
+        sales = list(Earning.objects.filter(seat_purchase=sp, kind=Earning.Kind.SALE))
+        if not sales or refund_minor <= 0:
+            return 0
+        paid = sum(x.gross_gbp_minor for x in sales)
+        # negative: what earlier refunds on this purchase already took back
+        taken = (
+            Earning.objects.filter(seat_purchase=sp, kind=Earning.Kind.REFUND).aggregate(
+                g=Sum("gross_gbp_minor")
+            )["g"]
+            or 0
+        )
+        back = min(_gbp_part(sp, refund_minor), paid + taken)  # never more than is left
+        if back <= 0:
+            return 0
+        lines = []
+        for s in sales:
+            part = Decimal(s.gross_gbp_minor) / paid if paid else Decimal(0)
+            lines.append(Earning(
+                user_id=s.user_id, kind=Earning.Kind.REFUND, course_id=s.course_id, seat_purchase=sp,
+                channel=s.channel, gross_gbp_minor=-int(back * part), share_bps=s.share_bps,
+                amount_gbp_minor=-int(int(back * part) * s.share_bps // 10000), earned_at=now,
+                available_at=s.available_at if s.payout_id is None else now,
+                note="Company refund",
+            ))  # fmt: skip
+        return len(Earning.objects.bulk_create(lines))
 
 
 def record_refund(item_id) -> int:

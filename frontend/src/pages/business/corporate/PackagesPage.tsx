@@ -46,12 +46,14 @@ function PackageCard({ pkg, admin }: { pkg: Package; admin: boolean }) {
   )
 }
 
-function Grid({ items, admin, kind }: { items: Package[]; admin: boolean; kind: 'recorded' | 'live' }) {
+function Grid({ items, admin, kind, search = '' }: { items: Package[]; admin: boolean; kind: 'recorded' | 'live'; search?: string }) {
   const list = items.filter((p) => p.delivery_type === kind)
   if (!list.length)
     return (
       <Card className="p-2">
-        <p className="p-6 text-center text-sm text-muted">{kind === 'live' ? 'No live training is offered right now.' : 'No recorded courses are offered right now.'}</p>
+        <p className="p-6 text-center text-sm text-muted">
+          {search.trim() ? `No courses match “${search.trim()}”.` : kind === 'live' ? 'No live training is offered right now.' : 'No recorded courses are offered right now.'}
+        </p>
       </Card>
     )
   return (
@@ -64,14 +66,26 @@ function Grid({ items, admin, kind }: { items: Package[]; admin: boolean; kind: 
 }
 
 export function PackagesPage() {
-  const admin = useIsOrgAdmin()
-  const q = usePackages()
   useEffect(() => {
     document.title = 'Course packages · LearnHub'
   }, [])
   return (
     <>
       <PageHeader title="Course packages" description="Buy seats on recorded courses, or ask for live training for your team." />
+      <PackageCatalogue />
+    </>
+  )
+}
+
+/** The course packages a company can buy, recorded and live (also the Marketplace's Courses tab).
+ * `search` narrows them by course title. */
+export function PackageCatalogue({ search = '' }: { search?: string }) {
+  const admin = useIsOrgAdmin()
+  const q = usePackages()
+  const needle = search.trim().toLowerCase()
+  const match = (items: Package[]) => (needle ? items.filter((p) => p.course_title.toLowerCase().includes(needle)) : items)
+  return (
+    <>
       {!admin ? (
         <p className="mb-4 flex items-center gap-2 text-sm text-muted">
           <ShieldAlert className="size-4" /> Only company admins can buy seats or request training.
@@ -85,10 +99,10 @@ export function PackagesPage() {
               <TabsTrigger value="live">Live training</TabsTrigger>
             </TabsList>
             <TabsContent value="recorded" className="mt-5">
-              <Grid items={items} admin={admin} kind="recorded" />
+              <Grid search={search} items={match(items)} admin={admin} kind="recorded" />
             </TabsContent>
             <TabsContent value="live" className="mt-5">
-              <Grid items={items} admin={admin} kind="live" />
+              <Grid search={search} items={match(items)} admin={admin} kind="live" />
             </TabsContent>
           </Tabs>
         )}

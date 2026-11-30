@@ -41,6 +41,8 @@ if __name__ == "__main__":
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     env = {**os.environ, **e2e_env(), "MAIL_MODE": "console"}  # never real email
+    # the harness's own Redis database (see serve.py): tasks never reach a dev worker
+    env["REDIS_URL"] = os.environ.get("E2E_REDIS_URL", "redis://localhost:6379/9")
     sys.exit(
         subprocess.call([str(PY), "manage.py", *sys.argv[1:]], cwd=BACKEND, env=env)
     )

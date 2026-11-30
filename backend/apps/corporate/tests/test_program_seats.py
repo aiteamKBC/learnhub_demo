@@ -122,23 +122,25 @@ class SeatBase(ProgramBase):
 
 
 class SignupAndOrderTest(SeatBase):
-    def test_signup_locks_the_workspace_until_paid(self):
+    def test_signup_opens_the_workspace_and_the_first_order_is_paid_later(self):
         self.as_(self.owner)
         org = self.ok("post", "/corporate/program-seats/signup", {"name": "Newco Ltd", "currency": "GBP"})
         self.org_id = org["org_id"]
-        self.assertEqual(org["onboarding_state"], "ordering")
-        self.assertEqual(self.code(self.call("post", "/corporate/program-seats/signup", {"name": "Again"})),
-                         "setup_in_progress")  # fmt: skip
+        self.assertEqual(org["onboarding_state"], "active")  # M26: open at once, nothing to pay first
         me = self.ok("get", "/identity/me")
-        self.assertEqual(me["memberships"][0]["onboarding_state"], "ordering")
-        # the workspace stays shut; the setup endpoints work
+        self.assertEqual(me["memberships"][0]["onboarding_state"], "active")
         for path in ("/corporate/program-seats/orders", "/org/people"):
-            r = self.org_call("get", path)
-            self.assertEqual((r.status_code, self.code(r)), (403, "workspace_locked"), path)
+            self.assertEqual(self.org_call("get", path).status_code, 200, path)
         cat = self.org_ok("get", "/corporate/program-seats/catalogue")
         program = next(p for p in cat["programs"] if p["id"] == self.pid)
         self.assertEqual(program["min_seats"], 2)
         self.assertEqual(program["intakes"][0]["places_left"], 7)
+        # the programme's modules in order, with their weeks (the order page draws them)
+        self.assertEqual(program["modules"][0]["module_key"], self.m1)
+        self.assertEqual(
+            [m["position"] for m in program["modules"]], sorted(m["position"] for m in program["modules"])
+        )
+        self.assertTrue(all(m["weeks"] >= 0 for m in program["modules"]))
 
         # the order's rules
         bad = [
@@ -157,15 +159,14 @@ class SignupAndOrderTest(SeatBase):
             {"offer_id": self.rec_m1, "seats": 3}]})["draft"]  # fmt: skip
         self.assertEqual(draft["total_minor"], unit * 2 + draft["lines"][1]["unit_minor"] * 3)
 
-        # pay: waiting, then a wrong amount is refused, then the right one opens the workspace
+        # pay: a wrong amount is refused, then the right one marks the order paid
         self.assertEqual(self.checkout().json()["checkout_url"], "https://stripe.test/pay")
         with tenant_context(staff=True):
-            self.assertEqual(Organization.objects.get(pk=self.org_id).onboarding_state, "awaiting_payment")
+            self.assertEqual(Organization.objects.get(pk=self.org_id).onboarding_state, "active")
         with self.assertRaises(ServiceError):  # stored on the event for the console; Stripe retries
             self.session_event(draft["id"], amount=1, eid="evt_wrong")
         with tenant_context(staff=True):
             self.assertIn("doesn't match", StripeEvent.objects.get(event_id="evt_wrong").error)
-        self.assertEqual(self.org_call("get", "/corporate/program-seats/orders").status_code, 403)
         self.session_event(draft["id"], eid="evt_right")
         self.session_event(draft["id"], eid="evt_again")  # a retry changes nothing
         orders = self.org_ok("get", "/corporate/program-seats/orders")["items"]
@@ -182,7 +183,7 @@ class SignupAndOrderTest(SeatBase):
         self.checkout()
         self.session_event(draft["id"], kind="checkout.session.expired", eid="evt_exp")
         setup = self.org_ok("get", "/corporate/program-seats/setup")
-        self.assertEqual((setup["onboarding_state"], setup["draft"]["status"]), ("ordering", "draft"))
+        self.assertEqual((setup["onboarding_state"], setup["draft"]["status"]), ("active", "draft"))
         # a learner of another company can't touch this setup
         self.as_(self.emps[0])
         self.assertEqual(self.org_call("get", "/corporate/program-seats/setup").status_code, 403)
@@ -223,9 +224,9 @@ class AllocationTest(SeatBase):
                 "module_key", flat=True)], [self.m1])  # fmt: skip
         self.assertEqual(self.code(self.give(self.m1_line, e1)), "already_has_seat")  # whole live program
 
-        # a manager allocates inside their units only
-        self.assertEqual(self.give(self.m1_line, e5, as_user=self.mia).status_code, 404)
-        self.assertEqual(self.give(self.m1_line, e4, as_user=self.mia).status_code, 200)
+        # M24 (W13): only owners and admins give seats; a manager can't, even in their own unit
+        self.assertEqual(self.give(self.m1_line, e4, as_user=self.mia).status_code, 403)
+        self.assertEqual(self.give(self.m1_line, e4).status_code, 200)
 
         # release before starting gives the seat back; after starting it's a swap
         self.as_(self.owner)
@@ -338,7 +339,8 @@ class StaleSessionTest(SeatBase):
             "id": old, "metadata": {"kind": "program_seats", "id": draft["id"], "org_id": str(self.org_id)}}}})  # fmt: skip
         setup = self.org_ok("get", "/corporate/program-seats/setup")
         self.assertEqual(
-            (setup["onboarding_state"], setup["draft"]["status"]), ("awaiting_payment", "pending")
+            (setup["onboarding_state"], setup["draft"]["status"]),
+            ("active", "pending"),  # M26: open from sign-up
         )
         self.session_event(draft["id"], eid="evt_new_paid")
         self.assertEqual(self.org_ok("get", "/corporate/program-seats/orders")["items"][0]["status"], "paid")
