@@ -8,6 +8,7 @@ from datetime import date, datetime
 from uuid import UUID
 
 from ninja import Schema
+from pydantic import Field
 
 from .schemas import VideoMomentOut, VideoPartOut
 
@@ -168,6 +169,19 @@ class StudioCoursePriceOut(Schema):
     gbp_minor: int
 
 
+class StudioCompanySalesOut(Schema):
+    """M27 (C): may companies buy seats on this course, and the instructor's suggested price."""
+
+    allowed: bool
+    suggested_gbp_minor: int | None = None
+    packaged: bool = False  # staff have made it a company package (it's on sale to companies)
+
+
+class StudioCompanySalesIn(Schema):
+    allowed: bool
+    suggested_gbp_minor: int | None = Field(None, ge=100, le=10_000_000)  # at least £1 a seat
+
+
 class StudioCourseDetailOut(Schema):
     id: UUID
     slug: str
@@ -187,6 +201,7 @@ class StudioCourseDetailOut(Schema):
     in_subscription: bool
     in_business: bool
     price: StudioCoursePriceOut | None = None
+    company_sales: StudioCompanySalesOut | None = None  # instructors' own courses only (M27)
     versions: list[StudioVersionSummaryOut]
     working_version: StudioWorkingVersionOut | None = None
 

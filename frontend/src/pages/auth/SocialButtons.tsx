@@ -1,6 +1,8 @@
 import { Button } from '@/components/ui/button'
 import { providerRedirect, useAuthConfig } from '@/features/identity/auth'
 
+import { useAudience } from './AudienceSwitch'
+
 const marks: Record<string, React.ReactNode> = {
   google: (
     <svg viewBox="0 0 24 24" aria-hidden>
@@ -23,13 +25,14 @@ const marks: Record<string, React.ReactNode> = {
 /** Only providers configured on the server are shown: no dead buttons. */
 export function SocialButtons({ next }: { next?: string }) {
   const { data } = useAuthConfig()
+  const { audience } = useAudience()
   const providers = data?.socialaccount?.providers ?? []
   if (!providers.length) return null
   return (
     <>
       <div className="grid gap-2.5">
         {providers.map((p) => (
-          <Button key={p.id} variant="secondary" size="lg" className="w-full" onClick={() => providerRedirect(p.id, next)}>
+          <Button key={p.id} variant="secondary" size="lg" className="w-full" onClick={() => providerRedirect(p.id, next, audience)}>
             {marks[p.id]}
             Continue with {p.name}
           </Button>

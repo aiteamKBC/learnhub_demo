@@ -8,7 +8,21 @@ from ninja import Field, Schema
 # core.staff_perms.PERMISSIONS, spelled out so the generated TypeScript type is a union:
 # a typo in a frontend menu rule then fails the type check (test_me_permissions keeps the two in step).
 StaffPerm = Literal[
-    "programs.build", "cohorts.manage", "groups.teach", "roles.manage", "reports.view", "seats.approve_swap"
+    "programs.build",
+    "cohorts.manage",
+    "groups.teach",
+    "roles.manage",
+    "reports.view",
+    "seats.approve_swap",
+    "courses.manage",
+    "people.view",
+    "people.manage",
+    "finance.view",
+    "finance.manage",
+    "payouts.manage",
+    "support.manage",
+    "companies.manage",
+    "settings.manage",
 ]
 
 
@@ -29,6 +43,7 @@ class MeOut(Schema):
     avatar_url: str
     timezone: str
     is_staff: bool
+    account_kind: str  # personal | company (M25)
     preferred_currency: str
     phone: str
     country: str  # ISO 3166-1 alpha-2 or ''

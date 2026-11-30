@@ -6,6 +6,8 @@ invoice.paid webhook triggers seat credit.
 
 from __future__ import annotations
 
+import logging
+
 from django.db import transaction
 from django.utils import timezone
 
@@ -15,6 +17,8 @@ from apps.platform.services import audit_request
 from core.errors import ServiceError
 
 from .models import CorporateQuote, QuoteItem, SeatPurchase
+
+log = logging.getLogger(__name__)
 
 
 @transaction.atomic
@@ -32,6 +36,10 @@ def send_quote(request, quote_id) -> CorporateQuote:
     items = list(QuoteItem.objects.filter(quote=quote).select_related("offering__course"))
     if not items:
         raise ServiceError("no_items", "Quote has no items.", status=400)
+    from .selling import check_offering
+
+    for item in items:  # M27: still on sale (the instructor may have said no since the draft)
+        check_offering(item.offering)
 
     if quote.valid_until <= timezone.now():
         raise ServiceError("already_expired", "Quote validity date is in the past.", status=400)
@@ -125,8 +133,17 @@ def fulfil_quote(invoice: dict) -> None:
 
     items = list(QuoteItem.objects.filter(quote=quote).select_related("offering"))
 
+    from apps.payouts.services import record_company_sale
+
+    from .fx import gbp_total
+
     for item in items:
-        SeatPurchase.objects.create(
+        try:
+            gbp, rate = gbp_total(item.line_total_minor, quote.currency, fallback_rate=quote.fx_rate)
+        except ServiceError:  # only quotes made before the rate was kept; paid seats are never held back
+            log.error("quote %s: no GBP rate for %s; instructor shares on it are 0", quote.id, quote.currency)
+            gbp, rate = 0, 0
+        bought = SeatPurchase.objects.create(
             org_id=quote.org_id,
             offering=item.offering,
             buyer_id=quote.buyer_id,
@@ -134,12 +151,17 @@ def fulfil_quote(invoice: dict) -> None:
             unit_price_minor=item.unit_price_minor,
             currency=quote.currency,
             total_minor=item.line_total_minor,
-            gbp_total_minor=item.line_total_minor,
+            gbp_total_minor=gbp,
+            fx_rate=rate,
             status=SeatPurchase.Status.PAID,
             stripe_invoice_id=quote.stripe_invoice_id,
             paid_at=timezone.now(),
             quote=quote,
         )
+        record_company_sale(bought.id)  # M27 (B): the instructor's share, if it's their course
 
     quote.status = CorporateQuote.Status.ACCEPTED
     quote.save(update_fields=["status", "updated_at"])
+    from .library import seats_bought
+
+    seats_bought(quote.org_id)  # people waiting for a seat (requirements) get one

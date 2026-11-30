@@ -23,10 +23,11 @@ owner = User.objects.filter(email__startswith="daniel.reeve").first() or User.ob
     pk=InstructorProfile.objects.filter(status="approved").values_list("user_id", flat=True)[:1]
 )
 staff = User.objects.filter(is_staff=True).first()
-slug = f"e2e-every-lecture-{int(time.time())}"
+stamp = int(time.time())
+slug = f"e2e-every-lecture-{stamp}"
 ARTICLE = "<h2>Why it matters</h2><p>Reading lessons use <strong>rich text</strong> with <a href='https://example.com'>links</a>.</p><ul><li>Lists</li><li>work</li></ul><blockquote>Quotes stand out.</blockquote><pre><code>print('code blocks')</code></pre>" * 3
 with tenant_context(user_id=owner.id):
-    c = cat.create_course(title="Every Lecture Type (E2E)", slug=slug, ownership="instructor", created_by=owner,
+    c = cat.create_course(title=f"Every Lecture Type (E2E) {stamp}", slug=slug, ownership="instructor", created_by=owner,
                           subtitle="One of each lecture kind", description="<p>Harness course.</p>")
     v = c.versions.get()
     s1 = cat.add_section(version=v, title="Watch and read")

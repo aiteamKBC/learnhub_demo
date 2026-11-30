@@ -42,7 +42,8 @@ def _me(user) -> dict:
     }  # RLS: only the current company's branding is visible; others fall back to defaults
     return {
         "id": user.id, "email": user.email, "full_name": user.full_name, "avatar_url": user.avatar_url,
-        "timezone": user.timezone, "is_staff": user.is_staff, "preferred_currency": user.preferred_currency,
+        "timezone": user.timezone, "is_staff": user.is_staff, "account_kind": user.account_kind,
+        "preferred_currency": user.preferred_currency,
         "phone": user.phone, "country": user.country,
         # only approved instructors may use the studio; the rest see "apply" or "pending"
         "is_instructor": _instructor_status(user) == "approved",
@@ -62,6 +63,15 @@ def _me(user) -> dict:
 @router.get("/me", response=MeOut, auth=session_auth)
 def me(request):
     """Who am I, and which company workspaces can I switch to (sent as X-Org-Id)."""
+    return _me(request.user)
+
+
+@router.post("/me/personal", response=MeOut, auth=session_auth)
+def learn_for_yourself(request):
+    """M25 (V6): a company account turns on personal learning and the shop. One way."""
+    from .account_kind import make_personal
+
+    make_personal(request.user)
     return _me(request.user)
 
 

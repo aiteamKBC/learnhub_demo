@@ -34,12 +34,13 @@
  *   handover       HR system: two stacks of people records passing cards along dashed arrows
  *   curriculum     programs and cohorts: module bands split into weeks, the current week lit
  *   spectrum       inclusion test: six overlapping rings (one per section) beside rows of answer scales
+ *   launch         company setup: five steps climbing to a flag, the first ones ticked off
  */
 import { memo, useId, type ReactNode } from 'react'
 
 import { cn } from '@/lib/cn'
 
-export type BackdropVariant = 'constellation' | 'mosaic' | 'waves' | 'path' | 'contours' | 'blueprint' | 'circuit' | 'aurora' | 'orbit' | 'ribbons' | 'confetti' | 'notebook' | 'guilloche' | 'honeycomb' | 'checklist' | 'signal' | 'dials' | 'bubbles' | 'chartgrid' | 'orgchart' | 'floorplan' | 'storyboard' | 'coins' | 'stamp' | 'seats' | 'timetable' | 'folio' | 'handover' | 'curriculum' | 'spectrum'
+export type BackdropVariant = 'constellation' | 'mosaic' | 'waves' | 'path' | 'contours' | 'blueprint' | 'circuit' | 'aurora' | 'orbit' | 'ribbons' | 'confetti' | 'notebook' | 'guilloche' | 'honeycomb' | 'checklist' | 'signal' | 'dials' | 'bubbles' | 'chartgrid' | 'orgchart' | 'floorplan' | 'storyboard' | 'coins' | 'stamp' | 'seats' | 'timetable' | 'folio' | 'handover' | 'curriculum' | 'spectrum' | 'launch'
 
 // small seeded PRNG (mulberry32): same seed, same art
 function rng(seed: number) {
@@ -1000,8 +1001,8 @@ const Seats = memo(function Seats() {
   const id = useId()
   const r = rng(83)
   const rows = Array.from({ length: 6 }, (_, row) =>
-    Array.from({ length: 9 - (row % 2) }, (_, col) => ({
-      x: 900 + col * 72 + (row % 2) * 36,
+    Array.from({ length: 6 - (row % 2) }, (_, col) => ({
+      x: 1150 + col * 72 + (row % 2) * 36,
       y: 150 + row * 70,
       taken: r() < 0.55 - row * 0.04,
       tone: r() < 0.5 ? 'var(--primary)' : 'var(--chart-2)',
@@ -1017,8 +1018,8 @@ const Seats = memo(function Seats() {
     <Svg>
       <Glow id={`${id}g`} cx={1250} cy={200} r={560} color="var(--primary)" opacity={0.13} />
       <Glow id={`${id}g2`} cx={1500} cy={520} r={360} color="var(--chart-2)" opacity={0.1} />
-      <rect x="960" y="70" width="520" height="34" rx="8" fill="var(--primary)" fillOpacity="0.07" stroke="var(--primary)" strokeOpacity="0.2" />
-      <line x1="1000" x2="1440" y1="87" y2="87" stroke="var(--primary)" strokeOpacity="0.18" strokeDasharray="4 8" />
+      <rect x="1150" y="70" width="410" height="34" rx="8" fill="var(--primary)" fillOpacity="0.07" stroke="var(--primary)" strokeOpacity="0.2" />
+      <line x1="1180" x2="1530" y1="87" y2="87" stroke="var(--primary)" strokeOpacity="0.18" strokeDasharray="4 8" />
       {rows.map((s, i) => seat(s.x, s.y, s.taken, s.tone, i))}
       <g fill="none" stroke="var(--chart-3)" strokeOpacity="0.45" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M1494 600 l8 8 l16 -18" />
@@ -1151,6 +1152,48 @@ const Spectrum = memo(function Spectrum() {
  * The artwork for one page, placed behind its top area and faded into the page
  * background so content always reads clearly. Purely decorative (aria-hidden).
  */
+/** launch (company setup, M25): five steps climbing to a flag, the first ones ticked off. */
+const Launch = memo(function Launch() {
+  const id = useId()
+  const steps = [
+    { x: 1150, y: 560 },
+    { x: 1250, y: 475 },
+    { x: 1345, y: 390 },
+    { x: 1440, y: 305 },
+    { x: 1530, y: 220 },
+  ]
+  const trail = steps.map((p, i) => `${i ? 'L' : 'M'}${p.x} ${p.y}`).join(' ')
+  return (
+    <Svg>
+      <Glow id={`${id}g`} cx={1340} cy={300} r={520} color="var(--primary)" opacity={0.13} />
+      <Glow id={`${id}g2`} cx={1520} cy={560} r={320} color="var(--chart-2)" opacity={0.1} />
+      {/* faint stair blocks under the steps */}
+      {steps.map((p, i) => (
+        <rect key={`b${i}`} x={p.x - 40} y={p.y + 26} width="80" height={H - p.y} rx="10" fill="var(--primary)" fillOpacity={0.035 + i * 0.008} />
+      ))}
+      <path d={trail} fill="none" stroke="var(--primary)" strokeOpacity="0.3" strokeWidth="2" strokeDasharray="5 9" strokeLinecap="round" />
+      {steps.map((p, i) => {
+        const done = i < 2
+        const tone = done ? 'var(--chart-2)' : 'var(--primary)'
+        return (
+          <g key={i}>
+            <circle cx={p.x} cy={p.y} r="22" fill={tone} fillOpacity={done ? 0.2 : 0.06} stroke={tone} strokeOpacity={done ? 0.5 : 0.28} strokeWidth="1.6" />
+            {done ? (
+              <path d={`M${p.x - 8} ${p.y} l6 6 l11 -12`} fill="none" stroke={tone} strokeOpacity="0.7" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+            ) : (
+              <circle cx={p.x} cy={p.y} r="4" fill={tone} fillOpacity="0.35" />
+            )}
+          </g>
+        )
+      })}
+      <g stroke="var(--chart-3)" strokeOpacity="0.5" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <line x1="1530" y1="192" x2="1530" y2="135" />
+        <path d="M1530 137 l34 10 l-34 12 z" fill="var(--chart-3)" fillOpacity="0.18" />
+      </g>
+    </Svg>
+  )
+})
+
 export function Backdrop({ variant, height = 560, className, from, to, fade = true, onDark, seed }: { variant: BackdropVariant; height?: number | string; className?: string; from?: string; to?: string; fade?: boolean; onDark?: boolean; seed?: number }) {
   const art = {
     constellation: <Constellation />,
@@ -1183,6 +1226,7 @@ export function Backdrop({ variant, height = 560, className, from, to, fade = tr
     handover: <Handover />,
     curriculum: <Curriculum />,
     spectrum: <Spectrum />,
+    launch: <Launch />,
   }[variant]
   return (
     <div

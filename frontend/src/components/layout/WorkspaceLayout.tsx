@@ -156,6 +156,7 @@ export function WorkspaceLayout({
   search,
   art: areaArt,
   style,
+  content,
 }: {
   area: string
   home: string
@@ -168,6 +169,8 @@ export function WorkspaceLayout({
   search?: (props: SearchSlot) => ReactNode
   art: BackdropVariant
   style?: CSSProperties
+  /** shown instead of the page (the console's "no access" for a page this person can't open) */
+  content?: ReactNode
 }) {
   const [open, setOpen] = useState(false)
   const [searching, setSearching] = useState(false)
@@ -221,10 +224,10 @@ export function WorkspaceLayout({
             <UserMenu />
           </div>
         </header>
-        <main id="main" className="relative mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main id="main" className="page-width relative flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           {active && !active.exact && active.leaf.to !== home ? <Crumbs area={area} home={home} active={active} /> : null}
           {active?.exact && active.entry.children ? <NavTabs entry={active.entry} counts={counts} /> : null}
-          <Outlet />
+          {content ?? <Outlet />}
         </main>
       </div>
     </div>

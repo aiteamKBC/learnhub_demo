@@ -138,6 +138,10 @@ class Course(OwnedContent):
     in_business = models.BooleanField(default=True)  # included in business plans
     cpd_hours = models.DecimalField(max_digits=5, decimal_places=1, null=True, blank=True)
     language = models.CharField(max_length=10, default="en")  # ISO 639-1 (en, ar, fr...)
+    # M27 (C): an instructor lets companies buy seats on this course, with a suggested price per
+    # seat; provider staff then make the company package (and set the real price)
+    company_sales = models.BooleanField(default=False, db_default=False)
+    company_price_gbp_minor = models.PositiveIntegerField(null=True, blank=True)
     access_days = models.PositiveIntegerField(null=True, blank=True)  # purchase access; NULL = lifetime
     published_at = models.DateTimeField(null=True, blank=True)
     deleted_at = models.DateTimeField(null=True, blank=True)

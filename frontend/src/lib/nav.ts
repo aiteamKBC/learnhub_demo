@@ -26,6 +26,10 @@ export type NavLeaf = {
   admin?: boolean
   /** learner: members of a company only */
   company?: boolean
+  /** the marketplace (buying, wishlist, purchases): hidden from company accounts, which have no shop (M25) */
+  shop?: boolean
+  /** studio: approved instructors only (their own sales and payouts) */
+  instructor?: boolean
   /** more paths that belong to this page (detail pages living elsewhere, e.g. /console/cohorts) */
   match?: string[]
   /** the key of a live count shown as a badge (hidden at zero); see `NavCounts` */
@@ -37,12 +41,14 @@ export type NavEntry = NavLeaf & { children?: NavLeaf[] }
 export type NavGroup = { title?: string; entries: NavEntry[] }
 /** Live counts by key, e.g. { approvals: 3 }, plus the words a screen reader says after the number. */
 export type NavCounts = { values: Record<string, number | undefined>; labels: Record<string, string> }
-export type NavWho = { perms?: ReadonlySet<string>; admin?: boolean; inCompany?: boolean }
+export type NavWho = { perms?: ReadonlySet<string>; admin?: boolean; inCompany?: boolean; shop?: boolean; instructor?: boolean }
 
 function allowed(leaf: NavLeaf, who: NavWho) {
   if (leaf.perm && !leaf.perm.some((p) => who.perms?.has(p))) return false
   if (leaf.admin && !who.admin) return false
   if (leaf.company && !who.inCompany) return false
+  if (leaf.shop && who.shop === false) return false
+  if (leaf.instructor && !who.instructor) return false
   return true
 }
 

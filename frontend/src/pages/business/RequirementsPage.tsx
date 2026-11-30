@@ -78,6 +78,16 @@ function RequirementCard({ r, thumb, admin, onEdit, onArchive }: { r: Requiremen
               <dt className="text-xs text-muted">Overdue or expired</dt>
               <dd className={r.overdue ? 'font-semibold text-danger tabular' : 'font-semibold tabular'}>{r.overdue}</dd>
             </div>
+            {r.waiting_for_seat ? (
+              <div>
+                <dt className="text-xs text-muted">Waiting for a seat</dt>
+                <dd>
+                  <Link to="/business/marketplace?tab=courses" className="font-semibold text-warning tabular hover:underline">
+                    {r.waiting_for_seat} · buy seats
+                  </Link>
+                </dd>
+              </div>
+            ) : null}
           </dl>
           <div className="ml-auto flex flex-col gap-2 sm:ml-2">
             <Button variant="ghost" size="sm" asChild>

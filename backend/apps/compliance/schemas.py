@@ -58,6 +58,7 @@ class RequirementOut(Schema):
     total: int = 0
     compliance_pct: float = 100.0
     overdue: int = 0
+    waiting_for_seat: int = 0  # must take it, but no seat was left for them (bought courses)
 
 
 class Cell(Schema):

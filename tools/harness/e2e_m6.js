@@ -1,6 +1,7 @@
 // M6 end-to-end: polish + the 2026-11-15 B2C fixes (see the two newest sections of
 // docs/build-status.md). Checks, in order:
-//   1. footer links go to real routes, no "Privacy" link, /design is the 404 page (built site);
+//   1. footer links go to real routes (the privacy policy is a real page since Q29, 2026-11-16),
+//      /design is the 404 page (built site);
 //   2. browser tab titles;
 //   3. header search suggestions (type-ahead, arrow keys, escape);
 //   4. My learning side column (counts, upcoming deadlines, certificates);
@@ -53,15 +54,16 @@ const py = (script, ...args) => lastLine(run(script, ...args))
   await p.goto(BASE + '/', { waitUntil: 'networkidle' })
   const footer = p.locator('footer')
   await footer.waitFor()
-  assert.strictEqual(await footer.getByRole('link', { name: 'Privacy' }).count(), 0, 'no "Privacy" link in the footer')
+  assert.strictEqual(await footer.getByRole('link', { name: 'Privacy policy' }).getAttribute('href'), '/privacy', 'the privacy link opens the real page')
   const links = await footer.locator('a').evaluateAll((as) => as.map((a) => ({ text: a.textContent?.trim(), href: a.getAttribute('href') })))
   for (const l of links) {
     assert(l.href && l.href !== '#', `footer link "${l.text}" has a real href, got ${l.href}`)
   }
+  // applying to teach needs an account: a visitor signs in first and comes back to /teach
   await p.getByRole('link', { name: 'Teach on LearnHub' }).click()
-  await p.waitForURL(/\/teach$/)
-  await p.getByRole('heading', { name: 'Teach on LearnHub' }).waitFor()
-  step('1a. footer links go to real routes; no "Privacy" link')
+  await p.waitForURL(/\/login\?next=%2Fteach$/)
+  await p.getByRole('heading', { name: 'Welcome back' }).waitFor()
+  step('1a. footer links go to real routes, the privacy policy included')
 
   await p.goto(BASE + '/design', { waitUntil: 'networkidle' })
   await p.getByText('Page not found').waitFor()
@@ -82,12 +84,18 @@ const py = (script, ...args) => lastLine(run(script, ...args))
   // ================================================================ 3. header search
   await p.goto(BASE + '/', { waitUntil: 'networkidle' })
   const search = p.getByRole('combobox', { name: 'Search courses' })
-  await search.fill('Every Lect')
+  // earlier runs left courses with the same name: search for THIS run's course (its stamp)
+  const courseTitle = `Every Lecture Type (E2E) ${slug.split('-').pop()}`
+  // starts with the title: the last option, “Search for …”, also contains the typed text
+  const courseOption = new RegExp('^' + courseTitle.replace(/[()]/g, (c) => `[${c}]`))
+  await search.fill(courseTitle)
   const list = p.getByRole('listbox', { name: 'Suggestions' })
   await list.waitFor()
-  await p.getByRole('option', { name: /Every Lecture Type/ }).waitFor()
+  await p.getByRole('option', { name: courseOption }).waitFor()
   await shot(p, 'm6-02-search-suggestions')
+  // the full title (with this run's stamp) ranks THIS run's course first
   await p.keyboard.press('ArrowDown')
+  await p.getByRole('option', { name: courseOption, selected: true }).waitFor({ timeout: 5_000 })
   await p.keyboard.press('Enter')
   await p.waitForURL(new RegExp(`/courses/${slug}$`))
   step('3a. search suggestions: type-ahead, ArrowDown + Enter opens the course')
@@ -101,7 +109,9 @@ const py = (script, ...args) => lastLine(run(script, ...args))
   // ================================================================ 4. My learning side column
   const org = JSON.parse(py('e2e_org.py', NEW_USER_PASSWORD))
   const learner = await newPage(org.people.sara.email)
-  // the compliance engine assigns the company-wide requirement asynchronously
+  // the learner stays in "Personal" (NEEDS-USER #4, option A): the company's assigned course
+  // shows without choosing the company under "Learning as" first.
+  // The compliance engine assigns the company-wide requirement asynchronously.
   let sawDeadline = false
   for (let i = 0; i < 15 && !sawDeadline; i++) {
     await learner.goto(BASE + '/learn', { waitUntil: 'networkidle' })
@@ -109,8 +119,10 @@ const py = (script, ...args) => lastLine(run(script, ...args))
     if (!sawDeadline) await learner.waitForTimeout(1500)
   }
   assert(sawDeadline, 'Upcoming deadlines shows the company requirement within the poll window')
-  await learner.getByText('Courses', { exact: true }).waitFor()
-  await learner.getByText('My certificates').waitFor()
+  // the side column only (the header also has a "Courses" link)
+  const side = learner.getByRole('complementary', { name: 'Your progress' })
+  await side.getByText('Courses', { exact: true }).waitFor()
+  await side.getByText('My certificates').waitFor()
   await shot(learner, 'm6-03-my-learning-side-column')
   step('4. My learning: counts, upcoming deadlines, my certificates')
 
@@ -118,7 +130,8 @@ const py = (script, ...args) => lastLine(run(script, ...args))
   const b2c = JSON.parse(py('e2e_b2c.py', NEW_USER_PASSWORD))
   const unlocker = await newPage(b2c.unlocker)
   await unlocker.goto(`${BASE}/courses/${b2c.slug}`, { waitUntil: 'networkidle' })
-  await unlocker.getByText('Unlock the whole course with tokens').waitFor()
+  // the price card's offer (the fixture's subtitle also says "Unlock the whole course with tokens")
+  await unlocker.getByText('Or unlock the whole course with tokens').waitFor()
   await unlocker.getByRole('button', { name: new RegExp(`Unlock · ${b2c.token_price}`) }).click()
   await unlocker.getByRole('button', { name: 'Confirm unlock' }).click()
   await unlocker.waitForURL(new RegExp(`/learn/${b2c.slug}`))

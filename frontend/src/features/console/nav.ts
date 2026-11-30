@@ -1,13 +1,13 @@
 /** The admin console's navigation: 16 entries (mockup 15 has 14; programs, companies and
  * inclusion came later). Related pages share one entry and show as tabs on the page.
- * `perm` mirrors the backend checks (core/staff_perms.py and each console module);
- * everything without one only needs staff. reports.view guards no endpoint, so hides nothing. */
+ * `perm` mirrors the backend checks (core/staff_perms.py and each console module): every
+ * console area has its own permission. reports.view guards no endpoint, so hides nothing. */
 import { Award, BarChart3, BookOpen, Building2, CreditCard, GraduationCap, HeartHandshake, KeyRound, LayoutDashboard, MessageSquare, Receipt, School, Settings, Tags, Users, Wallet } from 'lucide-react'
 
 import type { NavCounts, NavGroup } from '@/lib/nav'
 
 export const consoleNav: NavGroup[] = [
-  { entries: [{ to: '/console', label: 'Dashboard', Icon: LayoutDashboard, end: true, keywords: 'home overview attention' }] },
+  { entries: [{ to: '/console', label: 'Dashboard', Icon: LayoutDashboard, end: true, perm: ['finance.view'], keywords: 'home overview attention' }] },
   {
     title: 'Learning',
     entries: [
@@ -16,9 +16,9 @@ export const consoleNav: NavGroup[] = [
         label: 'Courses',
         Icon: BookOpen,
         children: [
-          { to: '/console/courses', label: 'Courses', keywords: 'catalogue course management' },
-          { to: '/console/approvals', label: 'Approvals', count: 'approvals', keywords: 'review publish certificate templates' },
-          { to: '/console/reviews', label: 'Reviews', count: 'reports_open', keywords: 'ratings reports moderation' },
+          { to: '/console/courses', label: 'Courses', perm: ['courses.manage'], keywords: 'catalogue course management' },
+          { to: '/console/approvals', label: 'Approvals', perm: ['courses.manage'], count: 'approvals', keywords: 'review publish certificate templates' },
+          { to: '/console/reviews', label: 'Reviews', perm: ['support.manage'], count: 'reports_open', keywords: 'ratings reports moderation' },
         ],
       },
       {
@@ -33,24 +33,24 @@ export const consoleNav: NavGroup[] = [
           { to: '/console/seat-swaps', label: 'Seat swaps', perm: ['seats.approve_swap'], count: 'seat_swaps_open' },
         ],
       },
-      { to: '/console/certificates', label: 'Certificates', Icon: Award },
+      { to: '/console/certificates', label: 'Certificates', Icon: Award, perm: ['courses.manage'] },
     ],
   },
   {
     title: 'People',
     entries: [
-      { to: '/console/students', label: 'Students', Icon: Users, keywords: 'learners users' },
-      { to: '/console/instructors', label: 'Instructors', Icon: School, count: 'instructor_applications', keywords: 'applications teachers' },
+      { to: '/console/students', label: 'Students', Icon: Users, perm: ['people.view'], keywords: 'learners users' },
+      { to: '/console/instructors', label: 'Instructors', Icon: School, perm: ['people.view'], count: 'instructor_applications', keywords: 'applications teachers' },
       {
         to: '/console/companies',
         label: 'Companies',
         Icon: Building2,
         children: [
-          { to: '/console/companies', label: 'Companies', keywords: 'organisations' },
-          { to: '/console/corporate', label: 'Company packages', end: true },
-          { to: '/console/corporate/live', label: 'Short-course live training', count: 'company_requests_open', keywords: 'training requests' },
-          { to: '/console/corporate/cases', label: 'Refunds and departures', count: 'company_cancellations_open', keywords: 'cancellations' },
-          { to: '/console/corporate/reports', label: 'Company reports' },
+          { to: '/console/companies', label: 'Companies', perm: ['companies.manage'], keywords: 'organisations' },
+          { to: '/console/corporate', label: 'Company packages', end: true, perm: ['companies.manage'] },
+          { to: '/console/corporate/live', label: 'Short-course live training', perm: ['companies.manage'], count: 'company_requests_open', keywords: 'training requests' },
+          { to: '/console/corporate/cases', label: 'Refunds and departures', perm: ['companies.manage'], count: 'company_cancellations_open', keywords: 'cancellations' },
+          { to: '/console/corporate/reports', label: 'Company reports', perm: ['companies.manage'] },
         ],
       },
       { to: '/console/roles', label: 'Staff roles', Icon: KeyRound, perm: ['roles.manage'], keywords: 'permissions admin roles' },
@@ -59,15 +59,15 @@ export const consoleNav: NavGroup[] = [
   {
     title: 'Money',
     entries: [
-      { to: '/console/sales', label: 'Sales & orders', Icon: Receipt, keywords: 'refunds payments' },
+      { to: '/console/sales', label: 'Sales & orders', Icon: Receipt, perm: ['finance.view'], keywords: 'refunds payments' },
       {
         to: '/console/subscriptions',
         label: 'Subscriptions & tokens',
         Icon: CreditCard,
         children: [
-          { to: '/console/subscriptions', label: 'Subscriptions' },
-          { to: '/console/wallets', label: 'Token wallets' },
-          { to: '/console/packages', label: 'Course bundles', keywords: 'packages' },
+          { to: '/console/subscriptions', label: 'Subscriptions', perm: ['finance.view'] },
+          { to: '/console/wallets', label: 'Token wallets', perm: ['finance.view'] },
+          { to: '/console/packages', label: 'Course bundles', perm: ['finance.view'], keywords: 'packages' },
         ],
       },
       {
@@ -75,9 +75,9 @@ export const consoleNav: NavGroup[] = [
         label: 'Pricing & promotions',
         Icon: Tags,
         children: [
-          { to: '/console/pricing', label: 'Pricing', keywords: 'currencies tiers' },
-          { to: '/console/promotions', label: 'Promotions', keywords: 'coupons discounts' },
-          { to: '/console/token-pricing', label: 'Token pricing' },
+          { to: '/console/pricing', label: 'Pricing', perm: ['finance.view'], keywords: 'currencies tiers' },
+          { to: '/console/promotions', label: 'Promotions', perm: ['finance.view'], keywords: 'coupons discounts' },
+          { to: '/console/token-pricing', label: 'Token pricing', perm: ['finance.view'] },
         ],
       },
       {
@@ -85,17 +85,17 @@ export const consoleNav: NavGroup[] = [
         label: 'Commissions & payouts',
         Icon: Wallet,
         children: [
-          { to: '/console/commissions', label: 'Commissions', keywords: 'revenue share' },
-          { to: '/console/payouts', label: 'Payouts', count: 'payout_requests' },
+          { to: '/console/commissions', label: 'Commissions', perm: ['finance.view'], keywords: 'revenue share' },
+          { to: '/console/payouts', label: 'Payouts', perm: ['payouts.manage'], count: 'payout_requests' },
         ],
       },
-      { to: '/console/reports', label: 'Reports', Icon: BarChart3, keywords: 'analytics' },
+      { to: '/console/reports', label: 'Reports', Icon: BarChart3, perm: ['finance.view'], keywords: 'analytics' },
     ],
   },
   {
     title: 'Support',
     entries: [
-      { to: '/console/communications', label: 'Communications', Icon: MessageSquare, count: 'tickets_open', keywords: 'tickets announcements emails templates' },
+      { to: '/console/communications', label: 'Communications', Icon: MessageSquare, perm: ['support.manage'], count: 'tickets_open', keywords: 'tickets announcements emails templates' },
       {
         to: '/console/inclusion/results',
         label: 'Inclusion',
@@ -115,8 +115,8 @@ export const consoleNav: NavGroup[] = [
         label: 'Settings',
         Icon: Settings,
         children: [
-          { to: '/console/settings', label: 'Settings', keywords: 'platform security branding' },
-          { to: '/console/audit', label: 'Audit log', keywords: 'history' },
+          { to: '/console/settings', label: 'Settings', perm: ['settings.manage'], keywords: 'platform security branding' },
+          { to: '/console/audit', label: 'Audit log', perm: ['settings.manage'], keywords: 'history' },
         ],
       },
     ],

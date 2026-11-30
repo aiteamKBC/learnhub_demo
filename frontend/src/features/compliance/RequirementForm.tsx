@@ -1,4 +1,4 @@
-import { BellRing, BookOpen, CalendarRange, Plus, Users, X } from 'lucide-react'
+import { Armchair, BellRing, BookOpen, CalendarRange, Plus, Users, X } from 'lucide-react'
 import { type FormEvent, type ReactNode, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -7,6 +7,7 @@ import { Field, Input, Label, NativeSelect, Textarea } from '@/components/ui/inp
 import { Skeleton } from '@/components/ui/skeleton'
 import { Checkbox, Switch } from '@/components/ui/switch'
 import { unitLevel, useJobRoles, useLibrary, useUnits } from '@/features/org/api'
+import { Link } from '@/lib/router'
 import { cn } from '@/lib/cn'
 import { radioKeyDown, radioTabIndex } from '@/lib/radio'
 
@@ -55,6 +56,7 @@ export function RequirementForm({ requirement, onDone }: { requirement?: Require
   const update = useUpdateRequirement()
 
   const [courseId, setCourseId] = useState(requirement?.course_id ?? '')
+  const chosen = library.data?.find((c) => c.id === courseId)
   const [name, setName] = useState(requirement?.name ?? '')
   const [description, setDescription] = useState(requirement?.description ?? '')
   const [dueDays, setDueDays] = useState(String(requirement?.due_days ?? 30))
@@ -146,12 +148,35 @@ export function RequirementForm({ requirement, onDone }: { requirement?: Require
                 {library.data?.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.title}
+                    {c.seats_free != null ? ` (${c.seats_free} ${c.seats_free === 1 ? 'seat' : 'seats'} left)` : ''}
                   </option>
                 ))}
               </NativeSelect>
             )}
           </Field>
         )}
+        {!editing && library.data && library.data.length === 0 ? (
+          <p className="text-sm text-muted">
+            No courses yet. Buy seats in the{' '}
+            <Link to="/business/marketplace" className="font-medium text-primary hover:underline">
+              Marketplace
+            </Link>
+            , or build your own course.
+          </p>
+        ) : null}
+        {!editing && chosen?.seats_free != null ? (
+          // bought courses: one seat per person; anyone left over waits for more seats
+          <p className="flex items-start gap-2 rounded-lg bg-surface-2/60 p-3 text-sm text-muted animate-reveal" role="status">
+            <Armchair className="mt-0.5 size-4 shrink-0 text-primary" />
+            <span>
+              Each person this applies to takes one seat ({chosen.seats_free} left). If seats run out, the rest wait and get one as soon as you buy more in the{' '}
+              <Link to="/business/marketplace" className="font-medium text-primary hover:underline">
+                Marketplace
+              </Link>
+              .
+            </span>
+          </p>
+        ) : null}
         <Field label="Name" error={errors.name} hint="What people and managers will see, for example “Fire safety”.">
           {(p) => <Input maxLength={160} value={name} onChange={(e) => setName(e.target.value)} {...p} />}
         </Field>

@@ -22,7 +22,8 @@ export function useWorkspace() {
       setCurrentOrgId(orgId)
       listeners.forEach((l) => l())
       // reset (not just remove): what is on screen loads again for the new space at once
-      void qc.resetQueries({ predicate: (q) => q.queryKey[0] !== 'me' && q.queryKey[0] !== 'auth-config' })
+      // (an invitation preview belongs to no company: refetching one just accepted would 404)
+      void qc.resetQueries({ predicate: (q) => q.queryKey[0] !== 'me' && q.queryKey[0] !== 'auth-config' && !(q.queryKey[0] === 'org' && q.queryKey[1] === 'invitation') })
     },
     [qc],
   )

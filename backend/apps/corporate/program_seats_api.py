@@ -9,6 +9,7 @@ Schema names start with `Seat` (unique across the API).
 from __future__ import annotations
 
 from datetime import date, datetime
+from typing import Literal
 from uuid import UUID
 
 from ninja import Router, Schema
@@ -19,20 +20,114 @@ from core.auth import session_auth
 from core.permissions import OrgRole, org_scope, require_org, require_org_role
 
 from . import program_seats as svc
+from . import setup_wizard as wizard
 from .models import ProgramSeatAllocation, ProgramSeatLine, ProgramSeatOrder, SeatSwapRequest
 
 router = Router(tags=["corporate"], auth=session_auth)
 
 
 # ---------------------------------------------------------------- schemas
+class SeatAddressIn(Schema):
+    line1: str = Field("", max_length=120)
+    line2: str = Field("", max_length=120)
+    city: str = Field("", max_length=120)
+    state: str = Field("", max_length=120)
+    postal_code: str = Field("", max_length=20)
+    country: str = Field("", max_length=2)
+
+
 class SeatSignupIn(Schema):
     name: str = Field(..., min_length=2, max_length=200)
     currency: str = Field("GBP", min_length=3, max_length=3)
+    # M24 (W10): all optional
+    legal_name: str = Field("", max_length=200)
+    vat_number: str = Field("", max_length=40)
+    billing_address: SeatAddressIn | None = None
+    size_band: str = Field("", max_length=16)
+    sector: str = Field("", max_length=80)
+    logo_url: str = Field("", max_length=500)
+    primary_color: str = Field("", max_length=7)
+    # M26: optional too - the company's sites (branches) and departments, and its Breathe HR key
+    sites: list[str] = Field(default_factory=list, max_length=50)
+    departments: list[str] = Field(default_factory=list, max_length=50)
+    hr_api_key: str = Field("", max_length=200)
+    hr_environment: Literal["production", "sandbox"] = "production"
+
+
+class SeatAddressOut(Schema):
+    line1: str = ""
+    line2: str = ""
+    city: str = ""
+    state: str = ""
+    postal_code: str = ""
+    country: str = ""
+
+
+class SeatCompanyProfileOut(Schema):
+    name: str
+    legal_name: str
+    vat_number: str
+    billing_address: SeatAddressOut
+    size_band: str
+    sector: str
+    email_domain: str
+    domain_join: bool
+
+
+class SeatCompanyProfileIn(Schema):
+    legal_name: str | None = Field(None, max_length=200)
+    vat_number: str | None = Field(None, max_length=40)
+    billing_address: SeatAddressIn | None = None
+    size_band: str | None = Field(None, max_length=16)
+    sector: str | None = Field(None, max_length=80)
+    domain_join: bool | None = None
+
+
+class SeatInviteRowIn(Schema):
+    email: str = Field(..., max_length=320)
+    line_id: UUID | None = None
+
+
+class SeatInviteTeamIn(Schema):
+    rows: list[SeatInviteRowIn] = Field(..., min_length=1, max_length=200)
+
+
+class SeatInviteResultOut(Schema):
+    email: str
+    result: str  # invited | seat_given | already_member
+
+
+class SeatInviteTeamOut(Schema):
+    results: list[SeatInviteResultOut]
+
+
+class SeatTopUpIn(Schema):
+    seats: int = Field(..., ge=1, le=500)
+    back: Literal["seats", "setup"] = "seats"
+
+
+class SeatChecklistItemOut(Schema):
+    key: str
+    done: bool
+    url: str
+
+
+class SeatChecklistOut(Schema):
+    org_name: str
+    done: bool
+    items: list[SeatChecklistItemOut]
 
 
 class SeatSignupOut(Schema):
     org_id: UUID
     name: str
+    onboarding_state: str
+    hr_connected: bool = False
+    hr_error: str | None = None  # the company is made even when the HR key is refused
+
+
+class SeatOpenOut(Schema):
+    org_id: UUID
     onboarding_state: str
 
 
@@ -52,11 +147,19 @@ class SeatIntakeOut(Schema):
     places_left: int | None
 
 
+class SeatModuleOut(Schema):
+    module_key: UUID
+    title: str
+    position: int
+    weeks: int
+
+
 class SeatProgramOut(Schema):
     id: UUID
     title: str
     slug: str
     min_seats: int
+    modules: list[SeatModuleOut]  # the programme's modules in order (M24 order page)
     offers: list[SeatOfferOut]
     intakes: list[SeatIntakeOut]
 
@@ -79,7 +182,8 @@ class SeatLineOut(Schema):
     cohort_name: str | None
     cohort_start: date | None
     seats: int
-    used: int
+    used: int  # given + held for open invites
+    held: int  # kept for people invited with a seat (M24)
     unit_minor: int
     total_minor: int
 
@@ -223,26 +327,67 @@ def _order_out(o: ProgramSeatOrder, lines: list) -> dict:
     return {
         "id": o.id, "status": o.status, "currency": o.currency, "total_minor": o.total_minor,
         "created_at": o.created_at, "paid_at": o.paid_at,
-        "lines": [_line_out(ln, title, used) for ln, title, used in lines],
+        "lines": [_line_out(ln, title, used, held) for ln, title, used, held in lines],
     }  # fmt: skip
 
 
-def _line_out(ln: ProgramSeatLine, module_title, used: int) -> dict:
+def _line_out(ln: ProgramSeatLine, module_title, used: int, held: int = 0) -> dict:
     o = ln.offer
     return {
         "id": ln.id, "offer_id": o.id, "program_id": o.program_id, "program_title": o.program.title,
         "module_key": o.module_key, "module_title": module_title, "mode": o.mode, "cohort_id": ln.cohort_id,
         "cohort_name": ln.cohort.name if ln.cohort_id else None,
         "cohort_start": ln.cohort.start_date if ln.cohort_id else None,
-        "seats": ln.seats, "used": used, "unit_minor": ln.unit_minor, "total_minor": ln.total_minor,
+        "seats": ln.seats, "used": used, "held": held, "unit_minor": ln.unit_minor, "total_minor": ln.total_minor,
     }  # fmt: skip
 
 
 # ---------------------------------------------------------------- signup and setup (D8, D9)
 @router.post("/signup", response=SeatSignupOut)
 def signup(request, body: SeatSignupIn):
-    org = svc.signup(user=request.user, name=body.name, currency=body.currency)
-    return {"org_id": org.id, "name": org.name, "onboarding_state": org.onboarding_state}
+    details = {k: getattr(body, k) for k in ("legal_name", "vat_number", "size_band", "sector")}
+    if body.billing_address is not None:
+        details["billing_address"] = body.billing_address.dict()
+    org = svc.signup(user=request.user, name=body.name, currency=body.currency, details=details,
+                     branding={"logo_url": body.logo_url, "primary_color": body.primary_color},
+                     units={"sites": body.sites, "departments": body.departments})  # fmt: skip
+    out = {"org_id": org.id, "name": org.name, "onboarding_state": org.onboarding_state}
+    if getattr(org, "repeated", False):  # the same form sent twice: the first request connects HR
+        return out
+    if body.hr_api_key.strip():
+        out.update(_connect_hr(request, org, body.hr_api_key, body.hr_environment))
+    return out
+
+
+def _connect_hr(request, org: Organization, api_key: str, environment: str) -> dict:
+    """M26: the Breathe HR key given at sign-up. Checked with Breathe after the company is saved,
+    so a refused key never loses the company; the owner fixes it on the HR system page."""
+    from apps.integrations import services as hr
+    from apps.platform.services import audit_request
+    from core.errors import ServiceError
+    from core.tenancy import tenant_context
+
+    try:
+        with tenant_context(org_id=org.id, user_id=request.user.id):
+            conn = hr.connect(org_id=org.id, api_key=api_key, environment=environment,
+                              features=list(hr.HrConnection.FEATURES), by=request.user)  # fmt: skip
+            audit_request(request, "hr.connect", "hr_connection", conn.id,
+                          {"account": conn.external_account_id, "environment": environment, "at": "signup"})  # fmt: skip
+    except ServiceError as e:
+        return {"hr_connected": False, "hr_error": e.message}
+    try:
+        with tenant_context(org_id=org.id, user_id=request.user.id):
+            hr.queue_sync(conn=conn, trigger="connect", by=request.user)  # the first import starts at once
+    except ServiceError:  # connected; the hourly sync or "Sync now" picks it up
+        pass
+    return {"hr_connected": True, "hr_error": None}
+
+
+@router.post("/open", response=SeatOpenOut)
+def open_setup(request):
+    """M26: a company stuck in the old setup (no first order paid) opens when its owner returns."""
+    org = svc.open_setup(org=_org(request, allow_setup=True), user=request.user)
+    return {"org_id": org.id, "onboarding_state": org.onboarding_state}
 
 
 @router.get("/setup", response=SeatSetupOut)
@@ -409,3 +554,43 @@ def team(request, cursor: UUID | None = None, limit: int = 25):
             "sessions_past": r["sessions_past"], "sessions_attended": r["sessions_attended"],
         })  # fmt: skip
     return {"items": items, "next_cursor": page["next"]}
+
+
+# ---------------------------------------------------------------- M24: the setup wizard
+def _profile_out(org: Organization) -> dict:
+    return {"name": org.name, "legal_name": org.legal_name, "vat_number": org.vat_number,
+            "billing_address": org.billing_address or {}, "size_band": org.size_band, "sector": org.sector,
+            "email_domain": org.email_domain, "domain_join": org.domain_join}  # fmt: skip
+
+
+@router.get("/profile", response=SeatCompanyProfileOut)
+def profile(request):
+    return _profile_out(_org(request, allow_setup=True))
+
+
+@router.patch("/profile", response=SeatCompanyProfileOut)
+def update_profile(request, body: SeatCompanyProfileIn):
+    _org(request, allow_setup=True)
+    data = body.dict(exclude_none=True)
+    return _profile_out(
+        wizard.update_profile(request=request, scope=org_scope(request, allow_setup=True), data=data)
+    )
+
+
+@router.post("/invite-team", response=SeatInviteTeamOut)
+def invite_team(request, body: SeatInviteTeamIn):
+    rows = [{"email": r.email, "line_id": r.line_id} for r in body.rows]
+    return {"results": wizard.invite_team(request=request, scope=org_scope(request), rows=rows)}
+
+
+@router.post("/lines/{line_id}/top-up", response=SeatCheckoutOut)
+def top_up(request, line_id: UUID, body: SeatTopUpIn):
+    return wizard.top_up(
+        request=request, scope=org_scope(request), line_id=line_id, seats_wanted=body.seats, back=body.back
+    )
+
+
+@router.get("/checklist", response=SeatChecklistOut)
+def checklist(request):
+    scope = org_scope(request, OrgRole.ADMIN)
+    return wizard.checklist(scope.org_id)

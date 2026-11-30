@@ -22,6 +22,7 @@ from apps.commerce.models import (
 )
 from apps.identity.models import User
 from core.tenancy import tenant_context
+from core.tests import factories as f
 from core.tests.base import SchemaTransactionTestCase
 
 API = "/api/v1/console"
@@ -42,7 +43,7 @@ class _Base(SchemaTransactionTestCase):
             pass
 
     def setUp(self):
-        self.staff = User.objects.create_user("staff-ctp@learnhub-demo.com", "x", is_staff=True)
+        self.staff = f.admin_role(User.objects.create_user("staff-ctp@learnhub-demo.com", "x", is_staff=True))
         self.learner = User.objects.create_user("learner-ctp@learnhub-demo.com", "x")
         with tenant_context(user_id=self.staff.id, staff=True):
             self.tier, _ = PriceTier.objects.get_or_create(name="Tier-CTP", defaults={"gbp_minor": 999})

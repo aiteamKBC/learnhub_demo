@@ -1,15 +1,57 @@
 {
-  "_source": "Provisional (docs/NEEDS-USER.md #2): real module titles and standard from LMS_v2; weeks follow LMS_v2's standard week until the real structure is exported.",
+  "_source": "Demo content written for LearnHub (user decision 2026-11-28). Module titles and the weekly rhythm are inspired by LMS_v2; the weeks, readings, tasks and KSB wording are our own. Not the provider's real course material.",
   "key": "ME",
   "slug": "marketing-executive-level-4",
   "title": "Marketing Executive (Level 4)",
-  "subtitle": "Plan and run campaigns across social media and marketing technology.",
+  "subtitle": "Plan and run campaigns across channels, and measure what works.",
   "level": "intermediate",
   "standard": {
     "code": "ST0596",
-    "version": "1.0",
+    "version": "demo",
     "title": "Marketing executive",
-    "level": 4
+    "level": 4,
+    "items": [
+      {
+        "code": "K1",
+        "kind": "knowledge",
+        "text": "The basics of marketing planning and the marketing mix."
+      },
+      {
+        "code": "K2",
+        "kind": "knowledge",
+        "text": "How social and digital channels work and who uses them."
+      },
+      {
+        "code": "K3",
+        "kind": "knowledge",
+        "text": "Marketing technology and how data moves between tools."
+      },
+      {
+        "code": "S1",
+        "kind": "skill",
+        "text": "Plans and runs a campaign to a brief and a budget."
+      },
+      {
+        "code": "S2",
+        "kind": "skill",
+        "text": "Creates content for social and digital channels."
+      },
+      {
+        "code": "S3",
+        "kind": "skill",
+        "text": "Reports campaign results and suggests improvements."
+      },
+      {
+        "code": "B1",
+        "kind": "behaviour",
+        "text": "Works well with colleagues, agencies and suppliers."
+      },
+      {
+        "code": "B2",
+        "kind": "behaviour",
+        "text": "Takes responsibility for the quality of their work."
+      }
+    ]
   },
   "otj": {
     "mode": "hours_per_week",
@@ -23,15 +65,621 @@
   "modules": [
     {
       "title": "Marketing Impact and Planning",
-      "weeks": 4
+      "weeks": [
+        {
+          "title": "What marketing does for a business",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: What marketing does for a business",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K1"
+              ],
+              "body": "<p>Your tutor leads a workshop on what marketing does for a business. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: What marketing does for a business",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K1"
+              ],
+              "body": "<p>Marketing connects what a business offers with the people who need it.</p><h3>Key ideas</h3><ul><li>Marketing and sales</li><li>Brand and reputation</li><li>The customer at the centre</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "Audiences and messages",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Audiences and messages",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K1",
+                "S2"
+              ],
+              "body": "<p>Your tutor leads a workshop on audiences and messages. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Audiences and messages",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K1"
+              ],
+              "body": "<p>Know who you are talking to before deciding what to say.</p><h3>Key ideas</h3><ul><li>Simple personas</li><li>Benefits over features</li><li>Tone of voice</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "Planning a campaign",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Planning a campaign",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "S1",
+                "B2"
+              ],
+              "body": "<p>Your tutor leads a workshop on planning a campaign. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Planning a campaign",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [],
+              "body": "<p>A campaign plan sets the goal, the audience, the channels and the timing.</p><h3>Key ideas</h3><ul><li>SMART objectives</li><li>Campaign timelines</li><li>Working to a budget</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "Measuring results",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Measuring results",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "S3"
+              ],
+              "body": "<p>Your tutor leads a workshop on measuring results. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Measuring results",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [],
+              "body": "<p>Decide how you will measure success before the campaign starts.</p><h3>Key ideas</h3><ul><li>Choosing KPIs</li><li>Simple reporting</li><li>Learning from results</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            },
+            {
+              "kind": "quiz",
+              "title": "Quiz: Marketing Impact and Planning",
+              "otj_min": 20,
+              "cpd_min": 20,
+              "pass_mark_pct": 70,
+              "ksbs": [
+                "K1"
+              ],
+              "questions": [
+                {
+                  "kind": "single_choice",
+                  "prompt": "What does SMART stand for in objectives?",
+                  "options": [
+                    {
+                      "body": "Specific, measurable, achievable, relevant, time-bound",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Simple, modern, active, rapid, targeted",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Sales, marketing, advertising, reach, traffic",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Short, memorable, accurate, real, timely",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "true_false",
+                  "prompt": "Benefits usually persuade customers more than features.",
+                  "options": [
+                    {
+                      "body": "True",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "False",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "multiple_choice",
+                  "prompt": "What belongs in a campaign plan?",
+                  "options": [
+                    {
+                      "body": "The goal",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "The audience",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "The channels and timing",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "The CEO's favourite colour",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "single_choice",
+                  "prompt": "When should you decide how to measure a campaign?",
+                  "options": [
+                    {
+                      "body": "Before it starts",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "After it ends",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Only if it fails",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Never",
+                      "is_correct": false
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "kind": "assignment",
+              "title": "Module task: Marketing Impact and Planning",
+              "otj_min": 180,
+              "cpd_min": 180,
+              "ksbs": [
+                "K1",
+                "S1"
+              ],
+              "instructions": "<p>Write a campaign brief for a real product: audience, message, channels, budget and how you will measure success.</p><p>Submit a short report (about 1,500 words) or a slide deck with speaker notes. Your tutor gives feedback within two weeks.</p>"
+            }
+          ]
+        }
+      ]
     },
     {
       "title": "Social Media",
-      "weeks": 4
+      "weeks": [
+        {
+          "title": "Choosing the right channels",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Choosing the right channels",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K2"
+              ],
+              "body": "<p>Your tutor leads a workshop on choosing the right channels. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Choosing the right channels",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K2"
+              ],
+              "body": "<p>Each platform has its own audience and style. Pick the ones your customers use.</p><h3>Key ideas</h3><ul><li>Platform audiences</li><li>Organic and paid reach</li><li>Channel goals</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "Creating social content",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Creating social content",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "S2"
+              ],
+              "body": "<p>Your tutor leads a workshop on creating social content. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Creating social content",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [],
+              "body": "<p>Good social content is useful, short and made for the platform.</p><h3>Key ideas</h3><ul><li>Content pillars</li><li>Writing for small screens</li><li>Images and short video</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "Community and engagement",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Community and engagement",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "S2",
+                "B1"
+              ],
+              "body": "<p>Your tutor leads a workshop on community and engagement. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Community and engagement",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [],
+              "body": "<p>Social media is a conversation. Reply, listen and handle complaints well.</p><h3>Key ideas</h3><ul><li>Community management</li><li>Handling negative comments</li><li>Social listening</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "Paid social and reporting",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Paid social and reporting",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "S1",
+                "S3"
+              ],
+              "body": "<p>Your tutor leads a workshop on paid social and reporting. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Paid social and reporting",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [],
+              "body": "<p>Paid social reaches the right people quickly. Track spend against results.</p><h3>Key ideas</h3><ul><li>Targeting options</li><li>Budgets and bids</li><li>Reporting social results</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            },
+            {
+              "kind": "quiz",
+              "title": "Quiz: Social Media",
+              "otj_min": 20,
+              "cpd_min": 20,
+              "pass_mark_pct": 70,
+              "ksbs": [
+                "K2"
+              ],
+              "questions": [
+                {
+                  "kind": "single_choice",
+                  "prompt": "How should you choose social media channels?",
+                  "options": [
+                    {
+                      "body": "Go where your customers already are",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Use every platform",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Pick the newest one",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Copy competitors exactly",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "true_false",
+                  "prompt": "It's best to ignore negative comments on social media.",
+                  "options": [
+                    {
+                      "body": "True",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "False",
+                      "is_correct": true
+                    }
+                  ]
+                },
+                {
+                  "kind": "multiple_choice",
+                  "prompt": "Which are good practice for social content?",
+                  "options": [
+                    {
+                      "body": "Made for the platform",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Short and useful",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "In line with the brand",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "The same long post everywhere",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "single_choice",
+                  "prompt": "What is paid social most useful for?",
+                  "options": [
+                    {
+                      "body": "Reaching specific audiences quickly",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Replacing customer service",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Avoiding reporting",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Getting free reach",
+                      "is_correct": false
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "kind": "assignment",
+              "title": "Module task: Social Media",
+              "otj_min": 180,
+              "cpd_min": 180,
+              "ksbs": [
+                "S2",
+                "S3"
+              ],
+              "instructions": "<p>Plan, post and report on a two-week social media campaign on one channel. Show what worked and what you would change.</p><p>Submit a short report (about 1,500 words) or a slide deck with speaker notes. Your tutor gives feedback within two weeks.</p>"
+            }
+          ]
+        }
+      ]
     },
     {
       "title": "Martech",
-      "weeks": 4
+      "weeks": [
+        {
+          "title": "The marketing technology stack",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: The marketing technology stack",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K3"
+              ],
+              "body": "<p>Your tutor leads a workshop on the marketing technology stack. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: The marketing technology stack",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K3"
+              ],
+              "body": "<p>Marketing tools work best when they share data cleanly.</p><h3>Key ideas</h3><ul><li>CRM, email and analytics tools</li><li>How tools connect</li><li>Choosing tools</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "Email marketing and automation",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Email marketing and automation",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K3",
+                "S2"
+              ],
+              "body": "<p>Your tutor leads a workshop on email marketing and automation. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Email marketing and automation",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K3"
+              ],
+              "body": "<p>Email is still one of the most effective channels when it is relevant and well timed.</p><h3>Key ideas</h3><ul><li>Lists and segments</li><li>Automated journeys</li><li>Deliverability basics</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "Web analytics",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Web analytics",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "S3"
+              ],
+              "body": "<p>Your tutor leads a workshop on web analytics. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Web analytics",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [],
+              "body": "<p>Analytics shows how people find and use your website.</p><h3>Key ideas</h3><ul><li>Sessions, sources and goals</li><li>Campaign tracking links</li><li>Simple dashboards</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "Data quality and privacy",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Data quality and privacy",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K3",
+                "B2"
+              ],
+              "body": "<p>Your tutor leads a workshop on data quality and privacy. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Data quality and privacy",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K3"
+              ],
+              "body": "<p>Bad data wastes money. Keep records clean and use them lawfully.</p><h3>Key ideas</h3><ul><li>Data hygiene</li><li>Consent records</li><li>Working with IT and suppliers</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            },
+            {
+              "kind": "quiz",
+              "title": "Quiz: Martech",
+              "otj_min": 20,
+              "cpd_min": 20,
+              "pass_mark_pct": 70,
+              "ksbs": [
+                "K3"
+              ],
+              "questions": [
+                {
+                  "kind": "single_choice",
+                  "prompt": "What is a CRM mainly used for?",
+                  "options": [
+                    {
+                      "body": "Keeping customer records and interactions",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Editing videos",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Designing logos",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Paying suppliers",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "true_false",
+                  "prompt": "Campaign tracking links help analytics show where visitors came from.",
+                  "options": [
+                    {
+                      "body": "True",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "False",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "multiple_choice",
+                  "prompt": "Which help emails reach the inbox?",
+                  "options": [
+                    {
+                      "body": "Sending only to people who opted in",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Removing old addresses",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Relevant content",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Buying email lists",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "single_choice",
+                  "prompt": "Why does data quality matter?",
+                  "options": [
+                    {
+                      "body": "Bad data wastes money and breaks trust",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "It only matters to IT",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "It makes emails longer",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "It doesn't",
+                      "is_correct": false
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "kind": "assignment",
+              "title": "Module task: Martech",
+              "otj_min": 180,
+              "cpd_min": 180,
+              "ksbs": [
+                "K3",
+                "S3"
+              ],
+              "instructions": "<p>Map the marketing tools your team uses and how data moves between them. Recommend one improvement.</p><p>Submit a short report (about 1,500 words) or a slide deck with speaker notes. Your tutor gives feedback within two weeks.</p>"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

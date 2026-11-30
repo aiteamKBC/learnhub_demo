@@ -401,7 +401,7 @@ No existing data was changed apart from that one approved role row.
 - [ ] End-to-end script `tools/harness/e2e_nav.js`, the phone overflow check, and light and dark screenshots next to mockups 10, 15, 16, 17, 19, 26, 37 and 41. These wait for `backend/.env.e2e` to point at learnhub's own e2e database branch.
 - [ ] Run migration `identity 0007` on the e2e and production branches.
 - [ ] A clean full backend test run (Neon was very slow on 28–30 Nov).
-- [ ] Open question: a studio "Profile" page, shown in mockup 15 but not built (`docs/NEEDS-USER.md` #4).
+- [ ] Open question: a studio "Profile" page, shown in mockup 15 but not built (`docs/NEEDS-USER.md` #5).
 
 ## 16. Where the code lives
 

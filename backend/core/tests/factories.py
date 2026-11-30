@@ -23,8 +23,27 @@ def priced_for_publish(course, *, tier=None):
             Lecture.objects.filter(version__course=course, is_preview=False).update(token_price=10)
 
 
+def admin_role(user):
+    """Give a staff user the Admin role (every console permission), as every staff account
+    holds on a real install. A test of narrower access builds its own role instead."""
+    from apps.identity.models import StaffRole, StaffRoleAssignment
+    from core.staff_perms import PERMISSIONS
+
+    with tenant_context(staff=True):
+        role, _ = StaffRole.objects.get_or_create(
+            name="Admin", defaults={"permissions": list(PERMISSIONS), "is_system": True}
+        )
+        if set(role.permissions) != set(PERMISSIONS):  # the seeded row may predate newer codes
+            role.permissions = list(PERMISSIONS)
+            role.save(update_fields=["permissions"])
+        StaffRoleAssignment.objects.get_or_create(user=user, role=role)
+    return user
+
+
 def users():
-    staff = User.objects.create_user("staff@learnhub.example.com", "x", is_staff=True, full_name="Staff")
+    staff = admin_role(
+        User.objects.create_user("staff@learnhub.example.com", "x", is_staff=True, full_name="Staff")
+    )
     teacher = User.objects.create_user("tom@learnhub.example.com", "x", full_name="Tom Teacher")
     learner = User.objects.create_user("sara@learnhub.example.com", "x", full_name="Sara Ahmed")
     other = User.objects.create_user("omar@learnhub.example.com", "x", full_name="Omar")

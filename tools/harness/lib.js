@@ -10,6 +10,9 @@ const PY =
   ['venv', '.venv'].flatMap((d) => [path.join(BACKEND, d, 'Scripts', 'python.exe'), path.join(BACKEND, d, 'bin', 'python')]).find((p) => fs.existsSync(p)) ||
   'python'
 
+// the harness's own Redis database (see serve.py): tasks never reach a dev worker
+const E2E_REDIS_URL = process.env.E2E_REDIS_URL || 'redis://localhost:6379/9'
+
 /** Load backend/.env.e2e (database URLs of the disposable e2e database) into this process. */
 function e2eEnv() {
   const file = path.join(BACKEND, '.env.e2e')
@@ -26,7 +29,7 @@ function e2eEnv() {
 function py(script, ...args) {
   return execFileSync(PY, [path.join(__dirname, script), ...args], {
     cwd: BACKEND,
-    env: { ...process.env, ...e2eEnv(), PYTHONPATH: BACKEND, MAIL_MODE: 'console' }, // never real email
+    env: { ...process.env, ...e2eEnv(), PYTHONPATH: BACKEND, MAIL_MODE: 'console', REDIS_URL: E2E_REDIS_URL }, // never real email
   }).toString().trim()
 }
 const lastLine = (s) => s.split(/\r?\n/).pop().trim()

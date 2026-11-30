@@ -58,7 +58,7 @@ class ConsoleWalletLedgerOut(Schema):
 
 @router.get("/wallet/user/{user_id}", response=ConsoleWalletDetailOut)
 def wallet_detail(request, user_id: UUID):
-    staff(request)
+    staff(request, "finance")
     user = get_object_or_404(User, pk=user_id)
     detail = wallet.get_balance_detail(user)
 
@@ -90,7 +90,7 @@ def wallet_detail(request, user_id: UUID):
 
 @router.post("/wallet/user/{user_id}/adjust", response=ConsoleOkOut)
 def wallet_adjust(request, user_id: UUID, body: ConsoleWalletAdjustIn):
-    staff(request)
+    staff(request, "finance")
     user = get_object_or_404(User, pk=user_id)
     if body.amount == 0:
         raise ServiceError("zero_adjust", "Amount must be non-zero.", status=400)
@@ -109,7 +109,7 @@ def wallet_adjust(request, user_id: UUID, body: ConsoleWalletAdjustIn):
 
 @router.get("/wallet/user/{user_id}/ledger", response=list[ConsoleWalletLedgerOut])
 def wallet_ledger(request, user_id: UUID, limit: int = 50):
-    staff(request)
+    staff(request, "finance")
     user = get_object_or_404(User, pk=user_id)
 
     from apps.commerce.models import TokenLedgerEntry

@@ -11,6 +11,7 @@ import { EmptyState, ErrorState, PageHeader } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, Td, Th, Tr } from '@/components/ui/table'
 import { type Invite, ROLE_LABEL, unitLabel, useAssignableRoles, useCompany, useCreateInvite, useInvites, useIsOrgAdmin, useJobRoles, useRefreshInvites, useRevokeInvite, useUnits } from '@/features/org/api'
+import { JoinRequests } from '@/features/org/JoinRequests'
 import { RoleBadge } from '@/features/org/ui'
 import { relativeDate, shortDate } from '@/lib/format'
 import { Link } from '@/lib/router'
@@ -242,7 +243,10 @@ export function InvitesPage() {
       {admin ? (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
           <InviteForm />
-          <Pending />
+          <div className="grid min-w-0 content-start gap-6">
+            <JoinRequests />
+            <Pending />
+          </div>
         </div>
       ) : (
         <Card>

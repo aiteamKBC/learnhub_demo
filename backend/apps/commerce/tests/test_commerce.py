@@ -32,6 +32,7 @@ from apps.identity.models import User
 from apps.learning.models import Enrollment
 from core.errors import ServiceError
 from core.tenancy import tenant_context
+from core.tests import factories as f
 from core.tests.base import SchemaTransactionTestCase
 
 ECB_XML = """<?xml version="1.0" encoding="UTF-8"?>
@@ -47,7 +48,7 @@ def fake_session(**kw):
 
 class CommerceBase(SchemaTransactionTestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("staff@learnhub-demo.com", "x", is_staff=True)
+        self.staff = f.admin_role(User.objects.create_user("staff@learnhub-demo.com", "x", is_staff=True))
         self.teacher = User.objects.create_user("teacher@learnhub-demo.com", "x", full_name="Tom Teacher")
         self.sara = User.objects.create_user("sara@demo.com", "x", full_name="Sara Ahmed")
         self.omar = User.objects.create_user("omar@demo.com", "x")

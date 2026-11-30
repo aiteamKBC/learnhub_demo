@@ -29,12 +29,14 @@ export function useWorkspaceTargets(): Target[] {
   if (!me) return []
   const area = pathname.startsWith('/console') ? 'console' : pathname.startsWith('/studio') ? 'studio' : pathname.startsWith('/business') && pathname !== '/business/start' ? 'business' : pathname.startsWith('/learn') || pathname.startsWith('/account') ? 'learn' : 'market'
   const manages = memberships.filter((m) => m.role in ROLE)
+  // M25: a company account has no shop and no personal space (until "Also learn for yourself")
+  const company = me.account_kind === 'company'
   const personal = (to: string) => () => {
-    if (org) switchTo(null)
+    if (org && !company) switchTo(null)
     navigate(to)
   }
   const targets: Target[] = [
-    { key: 'market', label: 'Marketplace', detail: 'Browse and buy courses', Icon: Store, current: area === 'market', go: personal('/') },
+    ...(company ? [] : [{ key: 'market', label: 'Marketplace', detail: 'Browse and buy courses', Icon: Store, current: area === 'market', go: personal('/') }]),
     { key: 'learn', label: 'My learning', detail: 'Your courses and progress', Icon: GraduationCap, current: area === 'learn', go: personal('/learn') },
   ]
   for (const m of manages) {
@@ -51,7 +53,7 @@ export function useWorkspaceTargets(): Target[] {
       },
     })
   }
-  if (!manages.length) targets.push({ key: 'start', label: 'Train your team', detail: 'Set up a company workspace', Icon: Building2, current: pathname === '/business/start', go: personal('/business/start') })
+  if (!manages.length) targets.push({ key: 'start', label: company ? 'Set up your company' : 'Train your team', detail: 'Set up a company workspace', Icon: Building2, current: pathname === '/business/start', go: personal('/business/start') })
   if (me.is_instructor)
     targets.push({ key: 'studio', label: 'Instructor studio', detail: org ? `Your courses · ${org.name} in use` : 'Your courses and earnings', Icon: PenTool, current: area === 'studio', go: () => navigate('/studio') })
   if (me.is_staff) targets.push({ key: 'console', label: 'Admin console', detail: 'Run the platform', Icon: Shield, current: area === 'console', go: personal('/console') })
@@ -64,7 +66,8 @@ function Items({ targets }: { targets: Target[] }) {
       <MenuLabel>Switch to</MenuLabel>
       {targets.map((t, i) => (
         <Fragment key={t.key}>
-          {i === 2 ? <MenuSeparator /> : null}
+          {/* a line between the learner's own places and the workspaces */}
+          {i > 0 && !['market', 'learn'].includes(t.key) && ['market', 'learn'].includes(targets[i - 1]!.key) ? <MenuSeparator /> : null}
           <MenuItem onSelect={t.go} aria-current={t.current ? 'page' : undefined}>
             <t.Icon />
             <span className="min-w-0 flex-1">

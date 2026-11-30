@@ -63,14 +63,14 @@ class ConsoleInstructorFeeOut(Schema):
 
 @router.get("/platform-fee", response=ConsoleFeeOut)
 def platform_fee(request):
-    staff(request)
+    staff(request, "finance")
     return {"default_fee_pct": pct(payouts.default_fee_bps())}
 
 
 @router.put("/platform-fee", response=ConsoleFeeOut)
 def set_platform_fee(request, body: ConsoleFeeIn):
     """The cut new instructors get on approval. Instructors already approved keep theirs."""
-    staff(request)
+    staff(request, "finance")
     payouts.set_default_fee(fee_bps=round(body.fee_pct * 100))
     audit_request(request, "payouts.default_fee", "revenue_share", "marketplace", {"fee_pct": body.fee_pct})
     return {"default_fee_pct": pct(payouts.default_fee_bps())}
@@ -78,7 +78,7 @@ def set_platform_fee(request, body: ConsoleFeeIn):
 
 @router.put("/instructors/{user_id}/fee", response=ConsoleInstructorFeeOut)
 def set_instructor_fee(request, user_id: str, body: ConsoleInstructorFeeIn):
-    staff(request)
+    staff(request, "finance")
     bps = None if body.fee_pct is None else round(body.fee_pct * 100)
     payouts.set_instructor_fee(user_id=user_id, fee_bps=bps)
     audit_request(request, "payouts.instructor_fee", "user", user_id, {"fee_pct": body.fee_pct})
@@ -113,7 +113,7 @@ def _month_start(d):
 
 @router.get("/commissions/overview", response=ConsoleCommissionOverviewOut)
 def commission_overview(request):
-    staff(request)
+    staff(request, "finance")
     now = timezone.now()
     month = _month_start(now)
     last = _month_start(month - timezone.timedelta(days=1))
@@ -144,7 +144,7 @@ def commission_overview(request):
 @router.put("/commissions/settings", response=ConsoleCommissionOverviewOut)
 def set_commission_settings(request, body: ConsoleCommissionSettingsIn):
     """Client questions 1 and 16. Instructors already approved keep their own rate."""
-    staff(request)
+    staff(request, "finance")
     changes = body.dict(exclude_none=True)
     if not changes:
         raise ServiceError("nothing_to_save", "Change something first.")
@@ -186,7 +186,7 @@ class ConsoleInstructorCommissionPageOut(Schema):
 def instructor_commissions(
     request, q: str = "", status: str = "", cursor: str | None = None, limit: int = 25
 ):
-    staff(request)
+    staff(request, "finance")
     limit = clamp(limit)
     qs = InstructorProfile.objects.select_related("user").exclude(status__in=["pending", "rejected"])
     if status:
@@ -361,7 +361,7 @@ def _rule_changed(rule: CommissionRule) -> None:
 
 @router.get("/commissions/rules", response=list[ConsoleCommissionRuleOut])
 def commission_rules(request, scope: str = "", active: str = ""):
-    staff(request)
+    staff(request, "finance")
     qs = CommissionRule.objects.all()
     if scope:
         qs = qs.filter(scope=scope)
@@ -372,7 +372,7 @@ def commission_rules(request, scope: str = "", active: str = ""):
 
 @router.post("/commissions/rules", response=ConsoleCommissionRuleOut)
 def create_rule(request, body: ConsoleCommissionRuleIn):
-    staff(request)
+    staff(request, "finance")
     rule = CommissionRule.objects.create(**_validate(body), created_by=request.user)
     audit_request(request, "commission_rule.create", "commission_rule", str(rule.id), body.dict() | {
         "target_id": str(body.target_id) if body.target_id else None})  # fmt: skip
@@ -383,7 +383,7 @@ def create_rule(request, body: ConsoleCommissionRuleIn):
 @router.put("/commissions/rules/{rule_id}", response=ConsoleCommissionRuleOut)
 def update_rule(request, rule_id: UUID, body: ConsoleCommissionRuleIn):
     """Edits apply to sales from now on; earnings already recorded keep their rate."""
-    staff(request)
+    staff(request, "finance")
     rule = get_object_or_404(CommissionRule, pk=rule_id)
     before = rule.instructor_bps
     for k, v in _validate(body).items():
@@ -411,7 +411,7 @@ class ConsoleCommissionPreviewOut(Schema):
 @router.get("/commissions/preview", response=ConsoleCommissionPreviewOut)
 def commission_preview(request, course_id: UUID):
     """Which rate a sale of this course would use right now, and why."""
-    staff(request)
+    staff(request, "finance")
     course = get_object_or_404(Course, pk=course_id, ownership="instructor")
     p = payouts.preview_rate(course_id=course.id)
     rule = p["rule"]

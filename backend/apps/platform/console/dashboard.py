@@ -159,7 +159,7 @@ def attention() -> list[dict]:
 
 @router.get("/overview", response=ConsoleOverviewOut)
 def overview(request, range: str = "30d", start: date | None = None, end: date | None = None):
-    staff(request)
+    staff(request, "finance")
     r = parse_range(range, start, end)
     s, e, ps, pe = r.start, r.end, r.previous_start, r.previous_end
 
@@ -200,7 +200,7 @@ def _gbp(minor: int) -> str:
 @router.get("/activity", response=ConsoleDashboardActivityListOut)
 def activity(request, limit: int = 10):
     """The latest things that happened on the platform, newest first, each with a link."""
-    staff(request)
+    staff(request, "finance")
     limit = max(1, min(limit, 30))
     items: list[dict] = []
     for v in (
@@ -240,7 +240,7 @@ def activity(request, limit: int = 10):
 @router.get("/health", response=ConsoleHealthOut)
 def health(request):
     """Background machinery and outside services: anything stuck or failing shows up here."""
-    staff(request)
+    staff(request, "finance")
     stuck = timezone.now() - timedelta(minutes=10)
     return {
         "tiles": healthchecks.tiles(),

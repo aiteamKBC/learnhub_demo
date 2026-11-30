@@ -80,7 +80,7 @@ class ConsoleSalesOverviewOut(Schema):
 
 @router.get("/sales/overview", response=ConsoleSalesOverviewOut)
 def sales_overview(request, range: str = "30d", start: date | None = None, end: date | None = None):
-    staff(request)
+    staff(request, "finance")
     r = parse_range(range, start, end)
     now, before = metrics.sales(r.start, r.end), metrics.sales(r.previous_start, r.previous_end)
     subs = metrics.subscription_revenue_gbp(r.start, r.end)
@@ -180,7 +180,7 @@ def orders(
     method: str | None = None, currency: str | None = None, user: UUID | None = None,
     start: date | None = None, end: date | None = None, cursor: str | None = None, limit: int = 25,
 ):  # fmt: skip
-    staff(request)
+    staff(request, "finance")
     limit = clamp(limit, 100)
     qs = _orders(q, status, product, method, currency, user, start, end).distinct()
     total = qs.count() if not cursor else -1
@@ -200,7 +200,7 @@ def orders_csv(
     request, q: str | None = None, status: str | None = None, product: UUID | None = None,
     method: str | None = None, currency: str | None = None, start: date | None = None, end: date | None = None,
 ):  # fmt: skip
-    staff(request)
+    staff(request, "finance")
     qs = _orders(q, status, product, method, currency, None, start, end).distinct()
     data = [
         _row(o)
@@ -248,7 +248,7 @@ class ConsoleOrderDetailOut(Schema):
 
 @router.get("/orders/{order_id}", response=ConsoleOrderDetailOut)
 def order_detail(request, order_id: UUID):
-    staff(request)
+    staff(request, "finance")
     from apps.platform.services import get_setting
 
     o = get_object_or_404(
@@ -296,7 +296,7 @@ def order_detail(request, order_id: UUID):
 @router.post("/orders/items/{item_id}/refund", response=ConsoleStatusOut)
 def refund(request, item_id: UUID, body: ConsoleReasonIn):
     """Staff refund (any time, reason required): money back, access removed, learner told."""
-    staff(request)
+    staff(request, "finance")
     item = get_object_or_404(OrderItem, pk=item_id)
     r = shop.request_refund(item=item, by=request.user, reason=body.reason)
     audit_request(request, "order.refund", "order_item", item_id,
@@ -329,7 +329,7 @@ class ConsoleRefundPageOut(Schema):
 
 @router.get("/refunds", response=ConsoleRefundPageOut)
 def refunds(request, q: str | None = None, cursor: str | None = None, limit: int = 25):
-    staff(request)
+    staff(request, "finance")
     limit = clamp(limit, 100)
     qs = Refund.objects.select_related("item__course", "item__order__currency", "user", "requested_by")
     if q:
@@ -379,7 +379,7 @@ def invoice_rows(qs) -> list[dict]:
 def invoices(
     request, q: str | None = None, kind: str | None = None, cursor: str | None = None, limit: int = 25
 ):
-    staff(request)
+    staff(request, "finance")
     limit = clamp(limit, 100)
     qs = Invoice.objects.select_related("user", "currency")
     if kind == "subscription":
@@ -408,7 +408,7 @@ class ConsoleSalesFacetsOut(Schema):
 @router.get("/sales/facets", response=ConsoleSalesFacetsOut)
 def sales_facets(request):
     """The values the order filters offer (only what really occurs)."""
-    staff(request)
+    staff(request, "finance")
     cur = Order.objects.values("currency_id").annotate(n=Count("id")).order_by("currency_id")
     methods = Order.objects.exclude(payment_method_type="").values("payment_method_type").distinct()
     return {"currencies": [c["currency_id"] for c in cur],

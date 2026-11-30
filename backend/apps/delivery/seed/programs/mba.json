@@ -1,0 +1,1171 @@
+{
+  "_source": "Demo content written for LearnHub (user decision 2026-11-28). Module titles and the weekly rhythm are inspired by LMS_v2; the weeks, readings, tasks and KSB wording are our own. Not the provider's real course material.",
+  "key": "MBA",
+  "slug": "executive-mba",
+  "title": "Executive MBA",
+  "subtitle": "Strategy, finance and leadership for experienced managers.",
+  "level": "advanced",
+  "standard": {
+    "code": "LH-MBA",
+    "version": "demo",
+    "title": "Executive MBA learning outcomes",
+    "level": 7,
+    "items": [
+      {
+        "code": "K1",
+        "kind": "knowledge",
+        "text": "How organisations create value and compete."
+      },
+      {
+        "code": "K2",
+        "kind": "knowledge",
+        "text": "Financial statements, investment appraisal and corporate finance."
+      },
+      {
+        "code": "K3",
+        "kind": "knowledge",
+        "text": "How people, culture and leadership shape performance."
+      },
+      {
+        "code": "S1",
+        "kind": "skill",
+        "text": "Analyses a strategic problem and recommends a course of action."
+      },
+      {
+        "code": "S2",
+        "kind": "skill",
+        "text": "Builds a business case with sound financial reasoning."
+      },
+      {
+        "code": "S3",
+        "kind": "skill",
+        "text": "Leads change and communicates it clearly."
+      },
+      {
+        "code": "B1",
+        "kind": "behaviour",
+        "text": "Reflects on their own leadership and acts on feedback."
+      },
+      {
+        "code": "B2",
+        "kind": "behaviour",
+        "text": "Makes ethical, responsible decisions."
+      }
+    ]
+  },
+  "otj": {
+    "mode": "hours_per_week",
+    "value": 8
+  },
+  "intake_months": [
+    1,
+    5,
+    9
+  ],
+  "modules": [
+    {
+      "title": "Strategic Management",
+      "weeks": [
+        {
+          "title": "What strategy is",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: What strategy is",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K1"
+              ],
+              "body": "<p>Your tutor leads a workshop on what strategy is. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: What strategy is",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K1"
+              ],
+              "body": "<p>Strategy is a set of choices about where to compete and how to win.</p><h3>Key ideas</h3><ul><li>Vision, mission and goals</li><li>Strategy versus plans</li><li>Levels of strategy</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "Analysing the environment",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Analysing the environment",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K1",
+                "S1"
+              ],
+              "body": "<p>Your tutor leads a workshop on analysing the environment. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Analysing the environment",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K1"
+              ],
+              "body": "<p>Look outside before deciding inside: markets, competitors and trends.</p><h3>Key ideas</h3><ul><li>Five forces</li><li>Scenario thinking</li><li>Industry life cycles</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "Competitive advantage",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Competitive advantage",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K1",
+                "S1"
+              ],
+              "body": "<p>Your tutor leads a workshop on competitive advantage. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Competitive advantage",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K1"
+              ],
+              "body": "<p>Lasting advantage comes from things competitors find hard to copy.</p><h3>Key ideas</h3><ul><li>Cost and differentiation</li><li>Resources and capabilities</li><li>Business model canvas</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            },
+            {
+              "kind": "quiz",
+              "title": "Quiz: Strategic Management",
+              "otj_min": 20,
+              "cpd_min": 20,
+              "pass_mark_pct": 70,
+              "ksbs": [
+                "K1"
+              ],
+              "questions": [
+                {
+                  "kind": "single_choice",
+                  "prompt": "Which best describes strategy?",
+                  "options": [
+                    {
+                      "body": "Choices about where to compete and how to win",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "A detailed project plan",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "The annual budget",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "A mission statement only",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "multiple_choice",
+                  "prompt": "Which are among Porter's five forces?",
+                  "options": [
+                    {
+                      "body": "Threat of new entrants",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Supplier power",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Buyer power",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Staff turnover",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "true_false",
+                  "prompt": "Lasting advantage comes from things competitors find hard to copy.",
+                  "options": [
+                    {
+                      "body": "True",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "False",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "single_choice",
+                  "prompt": "What are cost leadership and differentiation?",
+                  "options": [
+                    {
+                      "body": "Routes to competitive advantage",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Accounting methods",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Leadership styles",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Types of risk",
+                      "is_correct": false
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "kind": "assignment",
+              "title": "Module task: Strategic Management",
+              "otj_min": 180,
+              "cpd_min": 180,
+              "ksbs": [
+                "K1",
+                "S1"
+              ],
+              "instructions": "<p>Analyse your organisation's strategy and recommend one strategic choice for the next three years.</p><p>Submit a short report (about 1,500 words) or a slide deck with speaker notes. Your tutor gives feedback within two weeks.</p>"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Finance for Decision Makers",
+      "weeks": [
+        {
+          "title": "Reading financial statements",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Reading financial statements",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K2"
+              ],
+              "body": "<p>Your tutor leads a workshop on reading financial statements. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Reading financial statements",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K2"
+              ],
+              "body": "<p>The income statement, balance sheet and cash flow tell different parts of one story.</p><h3>Key ideas</h3><ul><li>Profit versus cash</li><li>Key ratios</li><li>Spotting warning signs</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "Investment appraisal",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Investment appraisal",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K2",
+                "S2"
+              ],
+              "body": "<p>Your tutor leads a workshop on investment appraisal. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Investment appraisal",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K2"
+              ],
+              "body": "<p>Good investment decisions weigh future cash against today's money.</p><h3>Key ideas</h3><ul><li>Payback and ROI</li><li>NPV and IRR</li><li>Sensitivity analysis</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "Budgeting and performance",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Budgeting and performance",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K2",
+                "S2"
+              ],
+              "body": "<p>Your tutor leads a workshop on budgeting and performance. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Budgeting and performance",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K2"
+              ],
+              "body": "<p>Budgets turn strategy into numbers that teams can manage.</p><h3>Key ideas</h3><ul><li>Budget approaches</li><li>Variance analysis</li><li>Balanced scorecard</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            },
+            {
+              "kind": "quiz",
+              "title": "Quiz: Finance for Decision Makers",
+              "otj_min": 20,
+              "cpd_min": 20,
+              "pass_mark_pct": 70,
+              "ksbs": [
+                "K2"
+              ],
+              "questions": [
+                {
+                  "kind": "true_false",
+                  "prompt": "A profitable company can still run out of cash.",
+                  "options": [
+                    {
+                      "body": "True",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "False",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "single_choice",
+                  "prompt": "A positive NPV means the investment:",
+                  "options": [
+                    {
+                      "body": "Is expected to create value at the chosen discount rate",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Pays back within a year",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Has no risk",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Costs less than planned",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "multiple_choice",
+                  "prompt": "Which are investment appraisal methods?",
+                  "options": [
+                    {
+                      "body": "Payback",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Net present value",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Internal rate of return",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "SWOT",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "single_choice",
+                  "prompt": "What does variance analysis compare?",
+                  "options": [
+                    {
+                      "body": "Actual results with the budget",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Two competitors",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Staff salaries",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Share prices",
+                      "is_correct": false
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "kind": "assignment",
+              "title": "Module task: Finance for Decision Makers",
+              "otj_min": 180,
+              "cpd_min": 180,
+              "ksbs": [
+                "K2",
+                "S2"
+              ],
+              "instructions": "<p>Build a business case for an investment at your organisation, with cash flows, NPV and the main risks.</p><p>Submit a short report (about 1,500 words) or a slide deck with speaker notes. Your tutor gives feedback within two weeks.</p>"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Leading People and Organisations",
+      "weeks": [
+        {
+          "title": "Leadership styles",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Leadership styles",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K3",
+                "B1"
+              ],
+              "body": "<p>Your tutor leads a workshop on leadership styles. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Leadership styles",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K3"
+              ],
+              "body": "<p>There is no single best style. Good leaders adapt to people and situations.</p><h3>Key ideas</h3><ul><li>Situational leadership</li><li>Transformational leadership</li><li>Authentic leadership</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "Teams and motivation",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Teams and motivation",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K3"
+              ],
+              "body": "<p>Your tutor leads a workshop on teams and motivation. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Teams and motivation",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K3"
+              ],
+              "body": "<p>High-performing teams have clear goals, trust and good conflict.</p><h3>Key ideas</h3><ul><li>Team development stages</li><li>Motivation theories</li><li>Psychological safety</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            },
+            {
+              "kind": "video",
+              "title": "Video: Stakeholders",
+              "video_file": "pm-3.mp4",
+              "ksbs": [
+                "K3"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Culture and ethics",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Culture and ethics",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K3",
+                "B2"
+              ],
+              "body": "<p>Your tutor leads a workshop on culture and ethics. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Culture and ethics",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K3"
+              ],
+              "body": "<p>Culture is how things are really done. Leaders shape it every day.</p><h3>Key ideas</h3><ul><li>Cultural models</li><li>Ethical decision-making</li><li>Inclusion at work</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            },
+            {
+              "kind": "quiz",
+              "title": "Quiz: Leading People and Organisations",
+              "otj_min": 20,
+              "cpd_min": 20,
+              "pass_mark_pct": 70,
+              "ksbs": [
+                "K3"
+              ],
+              "questions": [
+                {
+                  "kind": "single_choice",
+                  "prompt": "Situational leadership says leaders should:",
+                  "options": [
+                    {
+                      "body": "Adapt their style to the person and the task",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Always give direct instructions",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Never delegate",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Keep one fixed style",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "true_false",
+                  "prompt": "Psychological safety helps teams admit mistakes and learn.",
+                  "options": [
+                    {
+                      "body": "True",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "False",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "multiple_choice",
+                  "prompt": "Which are signs of a healthy team?",
+                  "options": [
+                    {
+                      "body": "Clear shared goals",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Trust",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Open, respectful disagreement",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Nobody ever disagrees",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "single_choice",
+                  "prompt": "What is organisational culture?",
+                  "options": [
+                    {
+                      "body": "How things are really done",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "The company logo",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "The organisation chart",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "The office location",
+                      "is_correct": false
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "kind": "assignment",
+              "title": "Module task: Leading People and Organisations",
+              "otj_min": 180,
+              "cpd_min": 180,
+              "ksbs": [
+                "K3",
+                "B1"
+              ],
+              "instructions": "<p>Write a reflective account of your leadership, using feedback from colleagues and one leadership model.</p><p>Submit a short report (about 1,500 words) or a slide deck with speaker notes. Your tutor gives feedback within two weeks.</p>"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Marketing and Customer Strategy",
+      "weeks": [
+        {
+          "title": "Customer value",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Customer value",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K1"
+              ],
+              "body": "<p>Your tutor leads a workshop on customer value. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Customer value",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K1"
+              ],
+              "body": "<p>Customers buy outcomes, not products. Understand the job they need done.</p><h3>Key ideas</h3><ul><li>Value propositions</li><li>Jobs to be done</li><li>Customer research</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "Brands and growth",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Brands and growth",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K1",
+                "S1"
+              ],
+              "body": "<p>Your tutor leads a workshop on brands and growth. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Brands and growth",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K1"
+              ],
+              "body": "<p>Strong brands make growth cheaper and protect margins.</p><h3>Key ideas</h3><ul><li>Brand equity</li><li>Ansoff growth options</li><li>Pricing strategy</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "Digital markets",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Digital markets",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "S1"
+              ],
+              "body": "<p>Your tutor leads a workshop on digital markets. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Digital markets",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [],
+              "body": "<p>Digital channels change how customers find, buy and talk about you.</p><h3>Key ideas</h3><ul><li>Platforms and ecosystems</li><li>Data-driven marketing</li><li>Customer experience</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            },
+            {
+              "kind": "quiz",
+              "title": "Quiz: Marketing and Customer Strategy",
+              "otj_min": 20,
+              "cpd_min": 20,
+              "pass_mark_pct": 70,
+              "ksbs": [
+                "K1"
+              ],
+              "questions": [
+                {
+                  "kind": "single_choice",
+                  "prompt": "What does 'jobs to be done' focus on?",
+                  "options": [
+                    {
+                      "body": "The outcome the customer wants",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "The product's features",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "The sales team",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "The price list",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "multiple_choice",
+                  "prompt": "Which are Ansoff growth options?",
+                  "options": [
+                    {
+                      "body": "Market penetration",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Product development",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Diversification",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Cost cutting",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "true_false",
+                  "prompt": "Strong brands can help protect margins.",
+                  "options": [
+                    {
+                      "body": "True",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "False",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "single_choice",
+                  "prompt": "What does a value proposition explain?",
+                  "options": [
+                    {
+                      "body": "Why a customer should choose you",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Your opening hours",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Your supply chain",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Your share structure",
+                      "is_correct": false
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "kind": "assignment",
+              "title": "Module task: Marketing and Customer Strategy",
+              "otj_min": 180,
+              "cpd_min": 180,
+              "ksbs": [
+                "K1",
+                "S1"
+              ],
+              "instructions": "<p>Recommend a customer strategy for one product line: segments, value proposition and growth route.</p><p>Submit a short report (about 1,500 words) or a slide deck with speaker notes. Your tutor gives feedback within two weeks.</p>"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Operations and Digital Transformation",
+      "weeks": [
+        {
+          "title": "Operations strategy",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Operations strategy",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K1"
+              ],
+              "body": "<p>Your tutor leads a workshop on operations strategy. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Operations strategy",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K1"
+              ],
+              "body": "<p>Operations turn strategy into products and services, at the right cost and quality.</p><h3>Key ideas</h3><ul><li>Process design</li><li>Lean thinking</li><li>Quality management</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "Digital transformation",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Digital transformation",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "S1",
+                "S3"
+              ],
+              "body": "<p>Your tutor leads a workshop on digital transformation. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Digital transformation",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [],
+              "body": "<p>Digital change is about new ways of working, not just new systems.</p><h3>Key ideas</h3><ul><li>Digital maturity</li><li>Data and AI in operations</li><li>Building a roadmap</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "Leading change",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Leading change",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "S3",
+                "B1"
+              ],
+              "body": "<p>Your tutor leads a workshop on leading change. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Leading change",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [],
+              "body": "<p>Most change fails on people, not plans. Lead it with purpose and care.</p><h3>Key ideas</h3><ul><li>Change models</li><li>Resistance and engagement</li><li>Sustaining change</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            },
+            {
+              "kind": "quiz",
+              "title": "Quiz: Operations and Digital Transformation",
+              "otj_min": 20,
+              "cpd_min": 20,
+              "pass_mark_pct": 70,
+              "ksbs": [
+                "K1"
+              ],
+              "questions": [
+                {
+                  "kind": "single_choice",
+                  "prompt": "What does lean thinking aim to do?",
+                  "options": [
+                    {
+                      "body": "Remove waste from processes",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Add more approval steps",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Hold more stock",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Hire more managers",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "true_false",
+                  "prompt": "Digital transformation is mainly about buying new systems.",
+                  "options": [
+                    {
+                      "body": "True",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "False",
+                      "is_correct": true
+                    }
+                  ]
+                },
+                {
+                  "kind": "multiple_choice",
+                  "prompt": "Which help a change stick?",
+                  "options": [
+                    {
+                      "body": "A clear purpose",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Involving people early",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Reinforcing new habits",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Announcing it once by email",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "single_choice",
+                  "prompt": "Why do most change efforts fail?",
+                  "options": [
+                    {
+                      "body": "People aren't engaged",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "The slides look wrong",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "There is too much communication",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "The weather",
+                      "is_correct": false
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "kind": "assignment",
+              "title": "Module task: Operations and Digital Transformation",
+              "otj_min": 180,
+              "cpd_min": 180,
+              "ksbs": [
+                "S1",
+                "S3"
+              ],
+              "instructions": "<p>Propose a digital or process improvement for your organisation, with a plan for leading the change.</p><p>Submit a short report (about 1,500 words) or a slide deck with speaker notes. Your tutor gives feedback within two weeks.</p>"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Business Project",
+      "weeks": [
+        {
+          "title": "Choosing your project",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Choosing your project",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "S1",
+                "B2"
+              ],
+              "body": "<p>Your tutor leads a workshop on choosing your project. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Choosing your project",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [],
+              "body": "<p>A good project solves a real problem your organisation cares about.</p><h3>Key ideas</h3><ul><li>Framing the question</li><li>Agreeing scope with a sponsor</li><li>Research ethics</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "Research and analysis",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Research and analysis",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "S1"
+              ],
+              "body": "<p>Your tutor leads a workshop on research and analysis. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Research and analysis",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [],
+              "body": "<p>Mix data and interviews to build a strong, honest picture.</p><h3>Key ideas</h3><ul><li>Research methods</li><li>Analysing evidence</li><li>Drawing conclusions</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "Recommendations and presentation",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Recommendations and presentation",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "S2",
+                "S3"
+              ],
+              "body": "<p>Your tutor leads a workshop on recommendations and presentation. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Recommendations and presentation",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [],
+              "body": "<p>A recommendation is only useful if people understand and act on it.</p><h3>Key ideas</h3><ul><li>Structuring the argument</li><li>Presenting to executives</li><li>Implementation plans</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            },
+            {
+              "kind": "quiz",
+              "title": "Quiz: Business Project",
+              "otj_min": 20,
+              "cpd_min": 20,
+              "pass_mark_pct": 70,
+              "ksbs": [],
+              "questions": [
+                {
+                  "kind": "single_choice",
+                  "prompt": "What should a good business project start with?",
+                  "options": [
+                    {
+                      "body": "A clear question the organisation cares about",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "A long reading list",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "A finished answer",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "A large budget",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "multiple_choice",
+                  "prompt": "Which make research findings stronger?",
+                  "options": [
+                    {
+                      "body": "Mixing data and interviews",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Checking for bias",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Being honest about limits",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Using only evidence that agrees",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "true_false",
+                  "prompt": "A recommendation should say how it will be put into practice.",
+                  "options": [
+                    {
+                      "body": "True",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "False",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "single_choice",
+                  "prompt": "When presenting to executives, what should you lead with?",
+                  "options": [
+                    {
+                      "body": "The recommendation and why",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "The full method",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Every data table",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "A timeline of your work",
+                      "is_correct": false
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "kind": "assignment",
+              "title": "Module task: Business Project",
+              "otj_min": 180,
+              "cpd_min": 180,
+              "ksbs": [
+                "S1",
+                "S2",
+                "S3"
+              ],
+              "instructions": "<p>Present your business project: the problem, your analysis, the recommendation and the implementation plan.</p><p>Submit a short report (about 1,500 words) or a slide deck with speaker notes. Your tutor gives feedback within two weeks.</p>"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

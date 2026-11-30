@@ -60,15 +60,13 @@ def _create_live_checkout(request, cohort_company_id) -> dict:
     if cohort.status not in (LiveCohort.Status.CONFIRMED, LiveCohort.Status.PENDING_PAY):
         raise ServiceError("cohort_not_confirmed", "Cohort schedule is not confirmed yet.", status=400)
 
-    from .models import CorporateOffering
+    from .selling import sellable_offerings
 
-    offering = CorporateOffering.objects.filter(
-        course=cohort.course,
-        delivery_type="live",
-        is_active=True,
-    ).first()
-    if offering is None:
-        raise ServiceError("no_offering", "No active live offering for this course.", status=404)
+    offering = sellable_offerings().filter(course=cohort.course, delivery_type="live").first()
+    if offering is None:  # M27: also when the course stopped being sold to companies
+        raise ServiceError(
+            "no_offering", "Live training on this course is not on sale at the moment.", status=404
+        )
 
     # A retry (the buyer closed Stripe and pressed Pay again) replaces the earlier
     # unpaid attempt instead of leaving two pending purchases for one booking.

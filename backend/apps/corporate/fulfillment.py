@@ -33,6 +33,13 @@ def fulfil_recorded_purchase(session: dict, meta: dict) -> None:
     purchase.payment_intent = session.get("payment_intent") or ""
     purchase.paid_at = timezone.now()
     purchase.save(update_fields=["status", "payment_intent", "paid_at", "updated_at"])
+    from .library import seats_bought
+
+    seats_bought(purchase.org_id)  # people waiting for a seat (requirements) get one
+    if purchase.payment_plan == SeatPurchase.PaymentPlan.FULL:  # instalments earn as each one is paid
+        from apps.payouts.services import record_company_sale
+
+        record_company_sale(purchase.id)  # M27 (B): the instructor's share, if it's their course
 
 
 def expire_purchase(session: dict, meta: dict) -> None:

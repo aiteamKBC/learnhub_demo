@@ -8,6 +8,7 @@ import { Field, Input, Label } from '@/components/ui/input'
 import { ErrorState, PageHeader } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
 import { CompanyMark } from '@/components/layout/BusinessLayout'
+import { CompanyProfileCard } from '@/features/corporate/CompanyProfileCard'
 import { type Company, useCompany, useIsOrgAdmin, useSaveBranding } from '@/features/org/api'
 import { brandStyle, contrast, HEX } from '@/features/org/branding'
 import { SavedTick } from '@/features/org/ui'
@@ -174,6 +175,7 @@ export function CompanySettingsPage() {
         </div>
       ) : (
         <div className="stagger grid gap-6">
+          <CompanyProfileCard />
           <Card>
             <CardHeader title="Company" />
             <CardBody className="grid gap-4 sm:grid-cols-2">

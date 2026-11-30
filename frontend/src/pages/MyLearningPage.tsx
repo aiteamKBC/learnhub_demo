@@ -12,6 +12,7 @@ import { CountUp } from '@/components/ui/count-up'
 import { useMyRequirementsAll } from '@/features/compliance/api'
 import { useMe } from '@/features/identity/auth'
 import { certificatePdfUrl, useMyCertificates, useMyCourses } from '@/features/learning/api'
+import { JoinCompanyBanner } from '@/features/org/JoinRequests'
 import { relativeDate, shortDate } from '@/lib/format'
 import { Link } from '@/lib/router'
 import { dayRange } from '@/lib/schedule'
@@ -157,6 +158,9 @@ export function MyLearningPage() {
         {greeting()}, {me?.full_name?.split(' ')[0] || 'there'}
       </p>
       <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-[26px]">Continue your learning</h1>
+      <div className="mt-4 empty:hidden">
+        <JoinCompanyBanner />
+      </div>
 
       {error ? (
         <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />

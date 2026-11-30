@@ -14,6 +14,7 @@ from apps.corporate.models import (
     SeatAllocation,
     SeatPurchase,
 )
+from apps.corporate.selling import check_offering, check_sellable, is_sellable, why_not_sellable
 from apps.corporate.services import allocate_seat, reassign_seat, release_seat
 
 from ..services import audit_request
@@ -53,6 +54,22 @@ class ConsoleOfferingOut(Schema):
     description: str
     access_months: int | None = None
     created_at: datetime
+    # M27 (A): who made the course, and whether it can be sold to companies at all
+    course_status: str = ""
+    course_owner: str = ""  # "LearnHub" (the provider) or the instructor's name
+    on_sale: bool = True  # published; an instructor's course also needs their go-ahead
+    off_sale_reason: str = ""  # why not, in plain words
+
+
+class ConsoleCompanySuggestionOut(Schema):
+    """M27 (C): an instructor's published course they let companies buy, with no package yet."""
+
+    course_id: UUID
+    course_title: str
+    instructor: str
+    suggested_gbp_minor: int | None = None
+    list_gbp_minor: int = 0  # what a learner pays for it
+    instructor_bps: int  # their share of a sale, as for a marketplace sale
 
 
 class ConsoleSeatPurchaseOut(Schema):
@@ -150,16 +167,21 @@ class ConsoleQuoteOut(Schema):
 
 @router.get("/corporate/offerings", response=list[ConsoleOfferingOut])
 def list_offerings(request, active_only: bool = False, limit: int = 50, offset: int = 0):
-    staff(request)
+    staff(request, "companies")
     qs = CorporateOffering.objects.select_related("course", "price_tier").order_by("-created_at")
     if active_only:
         qs = qs.filter(is_active=True)
-    items = qs[offset : offset + clamp(limit)]
+    items = list(qs[offset : offset + clamp(limit)])
+    owners = _owners([o.course for o in items])
     return [
         {
             "id": o.id,
             "course_id": o.course_id,
             "course_title": o.course.title,
+            "course_status": o.course.status,
+            "course_owner": owners.get(o.course_id, ""),
+            "on_sale": is_sellable(o.course),
+            "off_sale_reason": (why_not_sellable(o.course) or ("", ""))[1],
             "delivery_type": o.delivery_type,
             "price_tier_id": o.price_tier_id,
             "tier_name": o.price_tier.name,
@@ -172,6 +194,23 @@ def list_offerings(request, active_only: bool = False, limit: int = 50, offset: 
         }
         for o in items
     ]
+
+
+def _owners(courses) -> dict:
+    """{course_id: "LearnHub" or the instructor names}. One query."""
+    from apps.catalog.models import Course, CourseInstructor
+
+    names: dict = {}
+    for cid, full, email in CourseInstructor.objects.filter(
+        course_id__in=[c.id for c in courses]
+    ).values_list("course_id", "user__full_name", "user__email"):
+        names.setdefault(cid, []).append(full or email)
+    return {
+        c.id: ", ".join(names.get(c.id, [])) or "Instructor"
+        if c.ownership == Course.Ownership.INSTRUCTOR
+        else "LearnHub"
+        for c in courses
+    }
 
 
 def _check_price(tier):
@@ -199,13 +238,14 @@ def _check_single_active(course_id, delivery_type):
 
 @router.post("/corporate/offerings", response=ConsoleIdOut)
 def create_offering(request, body: ConsoleOfferingIn):
-    staff(request)
+    staff(request, "companies")
     from apps.catalog.models import Course
     from apps.commerce.models import PriceTier
 
     course = get_object_or_404(Course, pk=body.course_id)
     tier = get_object_or_404(PriceTier, pk=body.price_tier_id)
     _check_price(tier)
+    check_sellable(course)
     if body.is_active:
         _check_single_active(course.id, body.delivery_type)
     offering = CorporateOffering.objects.create(
@@ -232,7 +272,7 @@ def create_offering(request, body: ConsoleOfferingIn):
 
 @router.patch("/corporate/offerings/{offering_id}", response=ConsoleOkOut)
 def update_offering(request, offering_id: UUID, body: ConsoleOfferingPatch):
-    staff(request)
+    staff(request, "companies")
     offering = get_object_or_404(CorporateOffering, pk=offering_id)
     changes = {}
     if body.price_tier_id is not None:
@@ -244,6 +284,7 @@ def update_offering(request, offering_id: UUID, body: ConsoleOfferingPatch):
         changes["price_tier_id"] = str(tier.id)
     if body.is_active is not None:
         if body.is_active and not offering.is_active:
+            check_sellable(offering.course)
             _check_single_active(offering.course_id, offering.delivery_type)
         offering.is_active = body.is_active
         changes["is_active"] = body.is_active
@@ -260,6 +301,41 @@ def update_offering(request, offering_id: UUID, body: ConsoleOfferingPatch):
     return {"ok": True}
 
 
+@router.get("/corporate/suggestions", response=list[ConsoleCompanySuggestionOut])
+def company_suggestions(request):
+    """M27 (C): instructors' published courses they let companies buy, still without an active
+    recorded package: staff turn them into packages (and set the real price)."""
+    staff(request, "companies")
+    from apps.catalog.models import Course
+    from apps.commerce.models import CoursePrice
+    from apps.payouts.services import preview_rates
+
+    courses = list(
+        Course.objects.filter(
+            ownership=Course.Ownership.INSTRUCTOR, company_sales=True, status=Course.Status.PUBLISHED,
+            deleted_at__isnull=True,
+        ).exclude(id__in=CorporateOffering.objects.filter(delivery_type="recorded", is_active=True).values("course_id"))
+        .order_by("title")[:100]
+    )  # fmt: skip
+    owners = _owners(courses)
+    prices = {
+        cp.course_id: (cp.tier.gbp_minor if cp.tier and not cp.is_free else 0)
+        for cp in CoursePrice.objects.filter(course__in=courses).select_related("tier")
+    }
+    rates = preview_rates(courses)  # a fixed number of queries, however many courses
+    return [
+        {
+            "course_id": c.id,
+            "course_title": c.title,
+            "instructor": owners.get(c.id, ""),
+            "suggested_gbp_minor": c.company_price_gbp_minor,
+            "list_gbp_minor": prices.get(c.id, 0),
+            "instructor_bps": rates[c.id],
+        }
+        for c in courses
+    ]
+
+
 # ---- Seat Purchases ----
 
 
@@ -267,7 +343,7 @@ def update_offering(request, offering_id: UUID, body: ConsoleOfferingPatch):
 def list_purchases(
     request, org_id: UUID | None = None, status: str | None = None, limit: int = 50, offset: int = 0
 ):
-    staff(request)
+    staff(request, "companies")
     qs = (
         SeatPurchase.objects.select_related("org", "offering__course", "buyer")
         .annotate(
@@ -321,7 +397,7 @@ def list_allocations(
     limit: int = 50,
     offset: int = 0,
 ):
-    staff(request)
+    staff(request, "companies")
     qs = SeatAllocation.objects.select_related("user").order_by("-allocated_at")
     if purchase_id:
         qs = qs.filter(seat_purchase_id=purchase_id)
@@ -349,21 +425,21 @@ def list_allocations(
 
 @router.post("/corporate/allocations", response=ConsoleIdOut)
 def create_allocation(request, body: ConsoleAllocateIn):
-    staff(request)
+    staff(request, "companies")
     alloc = allocate_seat(request, body.seat_purchase_id, body.user_id)
     return {"id": alloc.id}
 
 
 @router.post("/corporate/allocations/{allocation_id}/release", response=ConsoleOkOut)
 def release_allocation(request, allocation_id: UUID, body: ConsoleReleaseIn):
-    staff(request)
+    staff(request, "companies")
     release_seat(request, allocation_id, reason=body.reason)
     return {"ok": True}
 
 
 @router.post("/corporate/allocations/{allocation_id}/reassign", response=ConsoleIdOut)
 def reassign_allocation(request, allocation_id: UUID, body: ConsoleReassignIn):
-    staff(request)
+    staff(request, "companies")
     new_alloc = reassign_seat(request, allocation_id, body.new_user_id, reason=body.reason)
     return {"id": new_alloc.id}
 
@@ -409,7 +485,7 @@ def _quote_out(q, items=None):
 def list_quotes(
     request, org_id: UUID | None = None, status: str | None = None, limit: int = 50, offset: int = 0
 ):
-    staff(request)
+    staff(request, "companies")
     qs = CorporateQuote.objects.select_related("org", "buyer").order_by("-created_at")
     if org_id:
         qs = qs.filter(org_id=org_id)
@@ -425,14 +501,18 @@ def list_quotes(
 
 @router.post("/corporate/quotes", response=ConsoleQuoteOut)
 def create_quote(request, body: ConsoleQuoteIn):
-    staff(request)
+    staff(request, "companies")
     from django.db import transaction
 
+    from apps.corporate.fx import gbp_total
     from apps.identity.models import User
     from apps.org.models import Organization
 
     org = get_object_or_404(Organization, pk=body.org_id)
     buyer = get_object_or_404(User, pk=body.buyer_id)
+    # a currency we sell in, with an exchange rate (paid seats are valued in GBP); the rate is kept
+    # on the quote in case none is found on the day it is paid
+    _, rate = gbp_total(1, body.currency)
     with transaction.atomic():
         total = sum(i.unit_price_minor * i.quantity for i in body.items)
         quote = CorporateQuote.objects.create(
@@ -443,10 +523,14 @@ def create_quote(request, body: ConsoleQuoteIn):
             valid_until=body.valid_until,
             notes=body.notes,
             created_by_staff=request.auth,
+            fx_rate=rate,
         )
         items = []
         for item_in in body.items:
-            offering = get_object_or_404(CorporateOffering, pk=item_in.offering_id)
+            offering = get_object_or_404(
+                CorporateOffering.objects.select_related("course"), pk=item_in.offering_id
+            )
+            check_offering(offering)  # M27: no quote for a package that isn't on sale
             qi = QuoteItem.objects.create(
                 org=org,
                 quote=quote,
@@ -473,7 +557,7 @@ def create_quote(request, body: ConsoleQuoteIn):
 
 @router.post("/corporate/quotes/{quote_id}/send", response=ConsoleQuoteOut)
 def send_quote(request, quote_id: UUID):
-    staff(request)
+    staff(request, "companies")
     from apps.corporate.quotes import send_quote as _send_quote
 
     quote = _send_quote(request, quote_id)
@@ -483,7 +567,7 @@ def send_quote(request, quote_id: UUID):
 
 @router.post("/corporate/quotes/{quote_id}/void", response=ConsoleOkOut)
 def void_quote(request, quote_id: UUID):
-    staff(request)
+    staff(request, "companies")
     from apps.corporate.quotes import void_quote as _void_quote
 
     _void_quote(request, quote_id)

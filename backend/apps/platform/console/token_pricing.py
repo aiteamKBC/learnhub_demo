@@ -345,7 +345,7 @@ def _resolve_course_patch(payload) -> dict:
 # ============================================================================
 @router.get("/pricing/token/courses", response=ConsoleCourseTokenPage)
 def list_token_courses(request, search: str = "", page: int = 1, page_size: int = 25):
-    staff(request)
+    staff(request, "finance")
     page = max(1, page)
     page_size = clamp(page_size, 200)
     qs = Course.objects.filter(owner_org_id__isnull=True, deleted_at__isnull=True)
@@ -375,7 +375,7 @@ def list_token_courses(request, search: str = "", page: int = 1, page_size: int 
 
 @router.get("/pricing/token/courses/{course_id}", response=ConsoleCourseTokenDetail)
 def get_token_course(request, course_id: UUID):
-    staff(request)
+    staff(request, "finance")
     c = get_object_or_404(Course, pk=course_id)
     sections: list[dict] = []
     if c.live_version_id:
@@ -432,7 +432,7 @@ def get_token_course(request, course_id: UUID):
 
 @router.patch("/pricing/token/courses/{course_id}", response=ConsoleOkOut)
 def patch_token_course(request, course_id: UUID, payload: ConsoleCourseTokenPatch):
-    staff(request)
+    staff(request, "finance")
     c = get_object_or_404(Course, pk=course_id)
     try:
         pricing_service.set_course_price(
@@ -451,7 +451,7 @@ def patch_token_course(request, course_id: UUID, payload: ConsoleCourseTokenPatc
 # the returned allocation is computed on the server from the weights_config.
 @router.post("/pricing/token/courses/{course_id}/distribute-tokens", response=ConsoleDistributePreviewOut)
 def distribute_tokens(request, course_id: UUID, payload: ConsoleDistributeIn):
-    staff(request)
+    staff(request, "finance")
     c = get_object_or_404(Course, pk=course_id)
     weights = payload.weights_config.dict() if payload.weights_config else None
     try:
@@ -492,7 +492,7 @@ def distribute_tokens(request, course_id: UUID, payload: ConsoleDistributeIn):
 # ============================================================================
 @router.patch("/pricing/token/lectures/{lecture_id}", response=ConsoleOkOut)
 def patch_token_lecture(request, lecture_id: UUID, payload: ConsoleLectureTokenPatch):
-    staff(request)
+    staff(request, "finance")
     lec = get_object_or_404(Lecture, pk=lecture_id)
     sent = payload.dict(exclude_unset=True)
     try:
@@ -520,7 +520,7 @@ def patch_token_lecture(request, lecture_id: UUID, payload: ConsoleLectureTokenP
 
 @router.patch("/pricing/token/materials/{material_id}", response=ConsoleOkOut)
 def patch_token_material(request, material_id: UUID, payload: ConsoleMaterialTokenPatch):
-    staff(request)
+    staff(request, "finance")
     mat = get_object_or_404(LectureResource, pk=material_id)
     sent = payload.dict(exclude_unset=True)
     try:
@@ -551,7 +551,7 @@ def patch_token_material(request, material_id: UUID, payload: ConsoleMaterialTok
 # ============================================================================
 @router.post("/pricing/token/courses-bulk", response=ConsoleBulkCourseResult)
 def bulk_patch_courses(request, payload: ConsoleBulkCourseIn):
-    staff(request)
+    staff(request, "finance")
     # Pull once at the outer scope so the sentinel semantics match the per-course PATCH.
     patch_sent = payload.patch.dict(exclude_unset=True)
     tier = None
@@ -625,7 +625,7 @@ def _pack_out(p: TokenPack) -> dict:
 
 @router.get("/pricing/token/packs", response=list[ConsoleTokenPackOut])
 def list_token_packs(request, include_inactive: bool = False):
-    staff(request)
+    staff(request, "finance")
     qs = TokenPack.objects.select_related("price_tier").all()
     if not include_inactive:
         qs = qs.filter(is_active=True)
@@ -634,7 +634,7 @@ def list_token_packs(request, include_inactive: bool = False):
 
 @router.post("/pricing/token/packs", response=ConsoleTokenPackOut)
 def create_token_pack(request, payload: ConsoleTokenPackIn):
-    staff(request)
+    staff(request, "finance")
     try:
         with transaction.atomic():
             tier = _token_pack_price_tier(payload.price_gbp_minor)
@@ -655,7 +655,7 @@ def create_token_pack(request, payload: ConsoleTokenPackIn):
 
 @router.patch("/pricing/token/packs/{pack_id}", response=ConsoleTokenPackOut)
 def update_token_pack(request, pack_id: UUID, payload: ConsoleTokenPackIn):
-    staff(request)
+    staff(request, "finance")
     try:
         with transaction.atomic():
             tier = _token_pack_price_tier(payload.price_gbp_minor)
@@ -681,7 +681,7 @@ class ConsoleDeleteBody(Schema):
 
 @router.delete("/pricing/token/packs/{pack_id}", response=ConsoleOkOut)
 def delete_token_pack(request, pack_id: UUID):
-    staff(request)
+    staff(request, "finance")
     pack = get_object_or_404(TokenPack, pk=pack_id)
     try:
         pricing_service.upsert_token_pack(
@@ -705,7 +705,7 @@ def delete_token_pack(request, pack_id: UUID):
 # ============================================================================
 @router.get("/pricing/token/rates", response=list[ConsoleTokenRateOut])
 def list_token_rates(request):
-    staff(request)
+    staff(request, "finance")
     current = TokenRate.current()
     cur_id = current.id if current else None
     return [
@@ -723,7 +723,7 @@ def list_token_rates(request):
 
 @router.post("/pricing/token/rates", response=ConsoleTokenRateOut)
 def create_token_rate(request, payload: ConsoleTokenRateIn):
-    staff(request)
+    staff(request, "finance")
     try:
         r = pricing_service.upsert_token_rate(
             tokens_per_gbp_minor=payload.tokens_per_gbp_minor,
@@ -761,7 +761,7 @@ def _policy_out(p: TopUpPolicy) -> dict:
 
 @router.get("/pricing/token/topup-policies", response=list[ConsoleTopUpPolicyOut])
 def list_topup_policies(request):
-    staff(request)
+    staff(request, "finance")
     latest_by_currency = {}
     for policy in TopUpPolicy.objects.order_by("currency", "-created_at"):
         latest_by_currency.setdefault(policy.currency, policy)
@@ -770,7 +770,7 @@ def list_topup_policies(request):
 
 @router.put("/pricing/token/topup-policies/{currency}", response=ConsoleTopUpPolicyOut)
 def upsert_topup_policy(request, currency: str, payload: ConsoleTopUpPolicyIn):
-    staff(request)
+    staff(request, "finance")
     code = currency.upper()[:3]
     # Idempotent short-circuit: identical active row → no new audit, no new row.
     existing = TopUpPolicy.objects.filter(
@@ -816,7 +816,7 @@ def _camp_out(c: BonusCampaign) -> dict:
 
 @router.get("/pricing/token/bonus-campaigns", response=list[ConsoleBonusCampaignOut])
 def list_bonus_campaigns(request, include_inactive: bool = True):
-    staff(request)
+    staff(request, "finance")
     qs = BonusCampaign.objects.all()
     if not include_inactive:
         qs = qs.filter(is_active=True)
@@ -825,7 +825,7 @@ def list_bonus_campaigns(request, include_inactive: bool = True):
 
 @router.post("/pricing/token/bonus-campaigns", response=ConsoleBonusCampaignOut)
 def create_bonus_campaign(request, payload: ConsoleBonusCampaignIn):
-    staff(request)
+    staff(request, "finance")
     try:
         camp = pricing_service.upsert_bonus_campaign(
             name=payload.name,
@@ -848,7 +848,7 @@ def create_bonus_campaign(request, payload: ConsoleBonusCampaignIn):
 
 @router.patch("/pricing/token/bonus-campaigns/{campaign_id}", response=ConsoleBonusCampaignOut)
 def update_bonus_campaign(request, campaign_id: UUID, payload: ConsoleBonusCampaignIn):
-    staff(request)
+    staff(request, "finance")
     try:
         camp = pricing_service.upsert_bonus_campaign(
             campaign_id=campaign_id,
@@ -883,7 +883,7 @@ def token_audit(
     page: int = 1,
     page_size: int = 50,
 ):
-    staff(request)
+    staff(request, "finance")
     page = max(1, page)
     page_size = clamp(page_size, 200)
     where = ["a.target_type = ANY(%s)"]

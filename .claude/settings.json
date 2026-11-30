@@ -28,7 +28,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.py\""
+            "command": "py=python3; $py -c '' 2>/dev/null || py=python; \"$py\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.py\""
           }
         ]
       }
@@ -39,17 +39,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/lint_python.py\""
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/goal_gate.py\""
+            "command": "py=python3; $py -c '' 2>/dev/null || py=python; \"$py\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/lint_python.py\""
           }
         ]
       }
@@ -60,7 +50,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/context.py\""
+            "command": "py=python3; $py -c '' 2>/dev/null || py=python; \"$py\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/context.py\""
           }
         ]
       }

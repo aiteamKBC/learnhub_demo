@@ -22,8 +22,8 @@ export const studioNav: NavGroup[] = [
   {
     title: 'Money',
     entries: [
-      { to: '/studio/revenue', label: 'Sales and earnings', Icon: DollarSign, keywords: 'revenue' },
-      { to: '/studio/payouts', label: 'Payouts', Icon: Wallet },
+      { to: '/studio/revenue', label: 'Sales and earnings', Icon: DollarSign, instructor: true, keywords: 'revenue' },
+      { to: '/studio/payouts', label: 'Payouts', Icon: Wallet, instructor: true },
     ],
   },
 ]

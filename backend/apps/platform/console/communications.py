@@ -23,7 +23,7 @@ from core import html
 from core.errors import ServiceError
 
 from ..services import audit_request
-from .common import ConsoleIdOut, ConsoleKpiOut, ConsoleOkOut, clamp, kpi, router, staff
+from .common import ConsoleIdOut, ConsoleKpiOut, ConsoleOkOut, clamp, kpi, router, staff, staff_any
 
 
 # ---------------------------------------------------------------- schemas
@@ -250,7 +250,7 @@ def _first_response_minutes(start, end) -> int | None:
 
 @router.get("/tickets/kpis", response=ConsoleTicketKpisOut)
 def ticket_kpis(request):
-    staff(request)
+    staff(request, "support")
     now = timezone.now()
     month = _month_start(now)
     prev = _month_start(month - timedelta(days=1))
@@ -273,7 +273,7 @@ def tickets(request, status: str | None = None, category: str | None = None, pri
             q: str | None = None, mine: bool = False, cursor: str | None = None, limit: int = 25):  # fmt: skip
     """The queue, newest activity first (keyset). `status=active` is open + in progress +
     waiting; search matches the reference, subject or the requester's name or email."""
-    staff(request)
+    staff(request, "support")
     qs = Ticket.objects.select_related("user", "assigned_to")
     if status == "active":
         qs = qs.filter(status__in=("open", "progress", "waiting"))
@@ -307,7 +307,7 @@ def tickets(request, status: str | None = None, category: str | None = None, pri
 @router.post("/tickets", response=ConsoleIdOut)
 def create_ticket(request, body: ConsoleTicketCreateIn):
     """Open a ticket on someone's behalf (they are told, and can reply from Help)."""
-    staff(request)
+    staff(request, "support")
     user = User.objects.filter(email__iexact=body.user_email.strip(), is_active=True).first()
     if user is None:
         raise ServiceError("no_user", "No active account uses that email.")
@@ -319,7 +319,7 @@ def create_ticket(request, body: ConsoleTicketCreateIn):
 
 @router.get("/tickets/{ticket_id}", response=ConsoleTicketOut)
 def ticket(request, ticket_id: UUID):
-    staff(request)
+    staff(request, "support")
     t = get_object_or_404(Ticket.objects.select_related("user", "assigned_to"), pk=ticket_id)
     msgs = (
         TicketMessage.objects.filter(ticket=t).select_related("author", "attachment").order_by("created_at")
@@ -336,7 +336,7 @@ def ticket(request, ticket_id: UUID):
 
 @router.post("/tickets/{ticket_id}/uploads", response=ConsoleUploadOut)
 def ticket_upload(request, ticket_id: UUID, body: ConsoleUploadIn):
-    staff(request)
+    staff(request, "support")
     t = get_object_or_404(Ticket, pk=ticket_id)
     return ticket_files.start_attachment(ticket=t, user=request.user, filename=body.filename,
                                          size_bytes=body.size_bytes)  # fmt: skip
@@ -344,7 +344,7 @@ def ticket_upload(request, ticket_id: UUID, body: ConsoleUploadIn):
 
 @router.get("/tickets/{ticket_id}/messages/{message_id}/file", response=ConsoleFileUrlOut)
 def ticket_file(request, ticket_id: UUID, message_id: UUID):
-    staff(request)
+    staff(request, "support")
     m = get_object_or_404(
         TicketMessage.objects.select_related("attachment"), pk=message_id, ticket_id=ticket_id
     )
@@ -354,7 +354,7 @@ def ticket_file(request, ticket_id: UUID, message_id: UUID):
 @router.post("/tickets/{ticket_id}/messages", response=ConsoleIdOut)
 def staff_reply(request, ticket_id: UUID, body: ConsoleStaffReplyIn):
     """A reply (the requester is told) or an internal note (staff only)."""
-    staff(request)
+    staff(request, "support")
     t = get_object_or_404(Ticket, pk=ticket_id)
     m = social.reply(ticket=t, author=request.user, body=body.body, internal=body.internal,
                      attachment_id=body.attachment_id)  # fmt: skip
@@ -365,7 +365,7 @@ def staff_reply(request, ticket_id: UUID, body: ConsoleStaffReplyIn):
 
 @router.patch("/tickets/{ticket_id}", response=ConsoleOkOut)
 def update_ticket(request, ticket_id: UUID, body: ConsoleTicketPatch):
-    staff(request)
+    staff(request, "support")
     t = get_object_or_404(Ticket, pk=ticket_id)
     changes: dict = {}
     if body.status and body.status != t.status:
@@ -387,7 +387,7 @@ def update_ticket(request, ticket_id: UUID, body: ConsoleTicketPatch):
 # ---------------------------------------------------------------- notifications log
 @router.get("/notifications/stats", response=ConsoleNotificationStatOut)
 def notification_stats(request):
-    staff(request)
+    staff(request, "support")
     since = timezone.now() - timedelta(days=30)
     agg = Notification.objects.filter(created_at__gte=since).aggregate(
         n=Count("id"), read=Count("id", filter=Q(read_at__isnull=False)),
@@ -404,7 +404,7 @@ def notification_stats(request):
 def notification_log(request, kind: str | None = None, q: str | None = None, cursor: str | None = None,
                      limit: int = 50):  # fmt: skip
     """Every notification sent, newest first: what, to whom, read or not, emailed or not."""
-    staff(request)
+    staff(request, "support")
     qs = Notification.objects.select_related("user")
     if kind:
         qs = qs.filter(kind=kind)
@@ -439,7 +439,7 @@ def _broadcast_out(b: Broadcast, reads: dict) -> dict:
 
 @router.get("/broadcasts", response=list[ConsoleBroadcastOut])
 def broadcast_list(request, kind: str = "broadcast"):
-    staff(request)
+    staff(request, "settings")  # announcements and templates: Admin (user decision)
     rows = list(
         Broadcast.objects.filter(kind=kind).select_related("org", "sent_by").order_by("-created_at")[:100]
     )
@@ -454,13 +454,13 @@ def broadcast_list(request, kind: str = "broadcast"):
 @router.get("/broadcasts/audience", response=ConsoleAudienceOut)
 def audience_count(request, audience: str, org_id: UUID | None = None):
     """How many people a broadcast would reach (shown in the confirmation)."""
-    staff(request)
+    staff(request, "settings")  # announcements and templates: Admin (user decision)
     return {"audience": audience, "count": len(broadcasts.audience_ids(audience, org_id))}
 
 
 @router.post("/broadcasts", response=ConsoleBroadcastOut)
 def send_broadcast(request, body: ConsoleBroadcastIn):
-    staff(request)
+    staff(request, "settings")  # announcements and templates: Admin (user decision)
     b = broadcasts.send(by=request.user, **body.dict())
     audit_request(request, f"{b.kind}.send", "broadcast", b.id,
                   {"title": b.title, "audience": b.audience, "recipients": b.recipient_count,
@@ -471,7 +471,7 @@ def send_broadcast(request, body: ConsoleBroadcastIn):
 
 @router.post("/broadcasts/{broadcast_id}/end-banner", response=ConsoleOkOut)
 def end_banner(request, broadcast_id: UUID):
-    staff(request)
+    staff(request, "settings")  # announcements and templates: Admin (user decision)
     b = get_object_or_404(Broadcast, pk=broadcast_id)
     broadcasts.end_banner(broadcast=b, by=request.user)
     audit_request(request, "announcement.end_banner", "broadcast", b.id, {"title": b.title})
@@ -490,14 +490,14 @@ def _template_out(t: NotificationTemplate) -> dict:
 
 @router.get("/templates", response=list[ConsoleTemplateOut])
 def templates(request):
-    staff(request)
+    staff(request, "settings")  # announcements and templates: Admin (user decision)
     return [_template_out(t) for t in NotificationTemplate.objects.order_by("code")]
 
 
 @router.post("/templates/{code}/preview", response=ConsoleTemplatePreviewOut)
 def preview_template(request, code: str, body: ConsoleTemplatePreviewIn):
     """The wording filled in with sample values (nothing is saved or sent)."""
-    staff(request)
+    staff(request, "settings")  # announcements and templates: Admin (user decision)
     get_object_or_404(NotificationTemplate, code=code)
     wording.check(code, body.title, body.body)
     d = wording.DEFAULTS.get(code)
@@ -511,7 +511,7 @@ def preview_template(request, code: str, body: ConsoleTemplatePreviewIn):
 @router.put("/templates/{code}", response=ConsoleTemplateOut)
 def set_template(request, code: str, body: ConsoleTemplateIn):
     """Refuses wording that drops a placeholder the code fills in or adds an unknown one."""
-    staff(request)
+    staff(request, "settings")  # announcements and templates: Admin (user decision)
     tpl = get_object_or_404(NotificationTemplate, code=code)
     title, text = html.plain(body.title, 200).strip(), html.plain(body.body, 5000).strip()
     wording.check(code, title, text)
@@ -527,7 +527,7 @@ def set_template(request, code: str, body: ConsoleTemplateIn):
 @router.post("/templates/{code}/reset", response=ConsoleTemplateOut)
 def reset_template(request, code: str):
     """Back to the default wording."""
-    staff(request)
+    staff(request, "settings")  # announcements and templates: Admin (user decision)
     tpl = get_object_or_404(NotificationTemplate, code=code)
     d = wording.DEFAULTS.get(code)
     if d is None:
@@ -546,5 +546,5 @@ class ConsoleCompanyOptionOut(Schema):
 
 @router.get("/broadcasts/companies", response=list[ConsoleCompanyOptionOut])
 def broadcast_companies(request):
-    staff(request)
+    staff_any(request, "support.manage", "settings.manage")  # also the audit log company filter
     return list(Organization.objects.order_by("name").values("id", "name")[:1000])

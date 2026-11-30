@@ -63,4 +63,3 @@ export const programsConsoleRoutes: RouteObject[] = [
     handle: { title: 'Staff roles · Console', art: 'orgchart' },
   },
 ]
-

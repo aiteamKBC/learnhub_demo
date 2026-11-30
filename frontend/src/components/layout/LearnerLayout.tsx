@@ -42,7 +42,7 @@ export function LearnerLayout() {
   return (
     <div className="relative isolate">
       <Backdrop key={art} variant={art} height={420} className="animate-fade-in" />
-      <div className="relative mx-auto flex max-w-7xl gap-8 px-4 py-6 sm:px-6 lg:py-8">
+      <div className="page-width relative flex gap-8 px-4 py-6 sm:px-6 lg:py-8">
         <aside className="hidden w-56 shrink-0 md:block">
           <nav aria-label="My learning" className="sticky top-24 grid gap-4">
             <ContinueCard />

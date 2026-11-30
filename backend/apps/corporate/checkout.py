@@ -14,7 +14,7 @@ from apps.platform.services import audit_request
 from core.errors import ServiceError
 from core.permissions import ROLE_RANK, OrgRole
 
-from .models import CorporateOffering, SeatPurchase
+from .models import SeatPurchase
 
 
 def create_recorded_checkout(request, offering_id, quantity: int) -> dict:
@@ -26,9 +26,12 @@ def create_recorded_checkout(request, offering_id, quantity: int) -> dict:
     if member is None or ROLE_RANK.get(OrgRole(member.role), -1) < ROLE_RANK[OrgRole.ADMIN]:
         raise ServiceError("forbidden", "Only company admins or owners may purchase.", status=403)
 
+    from .selling import sellable_offerings
+
     offering = (
-        CorporateOffering.objects.select_related("price_tier", "course")
-        .filter(pk=offering_id, is_active=True, delivery_type="recorded")
+        sellable_offerings()
+        .select_related("price_tier", "course")
+        .filter(pk=offering_id, delivery_type="recorded")
         .first()
     )
     if offering is None:

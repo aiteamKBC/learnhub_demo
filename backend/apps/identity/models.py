@@ -35,6 +35,12 @@ class UserManager(BaseUserManager):
 
 
 class User(BaseModel, AbstractBaseUser, PermissionsMixin):
+    class Kind(models.TextChoices):
+        # M25: "company" accounts were made for running a company (organisation sign-up, or a
+        # new account from a staff invite): no shopping until they choose "Also learn for yourself"
+        PERSONAL = "personal"
+        COMPANY = "company"
+
     email = models.EmailField(max_length=320, unique=True)  # stored lowercased, see save()
     full_name = models.CharField(max_length=200, blank=True)
     avatar_url = models.URLField(blank=True)
@@ -46,6 +52,9 @@ class User(BaseModel, AbstractBaseUser, PermissionsMixin):
     is_staff = models.BooleanField(default=False)  # platform staff (console)
     stripe_customer_id = models.CharField(max_length=64, blank=True)
     anonymized_at = models.DateTimeField(null=True, blank=True)
+    account_kind = models.CharField(
+        max_length=10, choices=Kind.choices, default=Kind.PERSONAL, db_default=Kind.PERSONAL
+    )
 
     objects = UserManager()
 

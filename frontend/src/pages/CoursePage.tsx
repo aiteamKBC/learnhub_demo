@@ -17,6 +17,8 @@ import { useCategories, useCourse, usePreview, useReviews } from '@/features/cat
 import { useAddToCart, useCheckout, usePlanEnroll, useToggleWishlist } from '@/features/commerce/api'
 import { useAccess, useEnrolWithAccess } from '@/features/b2c/api'
 import { UnlockButton } from '@/features/b2c/UnlockButton'
+import { CompanyShopNotice } from '@/features/identity/LearnForYourself'
+import { useVisibility } from '@/features/identity/visibility'
 import { Price } from '@/features/catalog/CourseCard'
 import { ProgramBuy, ProgramIntakes } from '@/features/catalog/ProgramBuy'
 import { TeamBuy } from '@/features/corporate/TeamBuy'
@@ -272,6 +274,9 @@ function BuyBox({ course, onPreview }: { course: Detail; onPreview?: () => void 
   // full access without an enrolment yet (bought before enrolment was automatic): enrol first, then play
   const enrolWithAccess = useEnrolWithAccess()
   const needsEnrol = alreadyHasAccess && FULL_ACCESS_SOURCES.includes(access.data!.source)
+  // M25: a company account learns what its company gives it, but buys nothing for itself here
+  const { shop } = useVisibility()
+  const companyOnly = !shop && !v.enrollment_id && !v.is_instructor && !v.plan_access && !alreadyHasAccess && !course.program_access
 
   const fail = (e: unknown) => toast.error((e as Error).message)
   const add = () => addToCart.mutate(course.id, { onSuccess: () => toast.success('Added to your cart', { action: { label: 'View cart', onClick: () => navigate('/cart') } }), onError: fail })
@@ -305,7 +310,9 @@ function BuyBox({ course, onPreview }: { course: Detail; onPreview?: () => void 
         ) : null}
       </div>
       <div className="p-5">
-        {course.kind === 'program' && (course.program_access || !v.enrollment_id) ? (
+        {companyOnly ? (
+          <CompanyShopNotice what={course.kind === 'program' ? 'this programme' : 'this course'} />
+        ) : course.kind === 'program' && (course.program_access || !v.enrollment_id) ? (
           // programs (M21): offers, intakes and monthly payments; a company place shows "enrolled" below
           <ProgramBuy course={course} progress={v.progress_pct ?? null} />
         ) : v.enrollment_id ? (
@@ -416,7 +423,7 @@ function BuyBox({ course, onPreview }: { course: Detail; onPreview?: () => void 
 
 function CourseSkeleton() {
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+    <div className="page-width px-4 py-10 sm:px-6">
       <Skeleton className="h-4 w-40" />
       <Skeleton className="mt-4 h-10 w-2/3" />
       <Skeleton className="mt-3 h-5 w-1/2" />
@@ -440,7 +447,7 @@ export function CoursePage() {
     <>
       <section className="relative isolate overflow-hidden border-b border-border bg-surface">
         <Backdrop variant="waves" height="100%" fade={false} {...coverColors(c.category)} />
-        <div className="relative mx-auto grid max-w-7xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1fr_360px] lg:py-12">
+        <div className="relative grid page-width gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1fr_360px] lg:py-12">
           <div>
             <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[13px] text-muted">
               <Link to="/courses" className="hover:text-primary">Courses</Link>
@@ -482,7 +489,7 @@ export function CoursePage() {
         </div>
       </section>
 
-      <div className="mx-auto grid max-w-7xl animate-reveal gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1fr_360px]">
+      <div className="grid page-width animate-reveal gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1fr_360px]">
         <div className="order-2 grid min-w-0 gap-10 lg:order-1">
           {c.topics.length ? (
             <section className="rounded-lg border border-border bg-surface p-6">

@@ -17,6 +17,7 @@ from apps.catalog.models import Category, Course, CourseInstructor, CourseVersio
 from core import cursor as keyset
 from core import html
 from core.errors import ServiceError
+from core.staff_perms import require_perm
 
 from ..services import audit_request
 from .common import ConsoleIdOut, ConsoleOkOut, clamp, router, staff
@@ -262,7 +263,7 @@ def _rows(courses: list[Course]) -> list[dict]:
 @router.get("/courses", response=ConsoleCoursePageOut)
 def courses(request, tab: str = "all", status: str = "", category: UUID | None = None, q: str = "",
             cursor: str | None = None, limit: int = 25):  # fmt: skip
-    staff(request)
+    staff(request, "courses")
     if tab not in TABS or (status and status not in STATUSES):
         raise ServiceError("bad_filter", "Unknown filter.")
     limit = clamp(limit, 100)
@@ -290,7 +291,7 @@ def _course(course_id) -> Course:
 
 @router.get("/courses/{uuid:course_id}", response=ConsoleCourseDetailOut)
 def course_detail(request, course_id: UUID):
-    staff(request)
+    staff(request, "courses")
     from apps.commerce.models import CoursePrice, OrderItem, Plan, PlanCourse, PriceTier
     from apps.learning.models import Enrollment
 
@@ -347,7 +348,7 @@ def course_detail(request, course_id: UUID):
 @router.patch("/courses/{uuid:course_id}", response=ConsoleOkOut)
 def update_course(request, course_id: UUID, body: ConsoleCoursePatch):
     """Pricing & access and listing details (category, language, access, inclusion)."""
-    staff(request)
+    staff(request, "courses")
     c = _course(course_id)
     changes = body.dict(exclude_unset=True)
     if changes.pop("lifetime_access", None):
@@ -361,7 +362,8 @@ def update_course(request, course_id: UUID, body: ConsoleCoursePatch):
 
 @router.put("/courses/{course_id}/price", response=ConsoleOkOut)
 def set_price(request, course_id: UUID, body: ConsoleCoursePriceIn):
-    staff(request)
+    staff(request, "courses")
+    require_perm(request, "finance.manage")  # a price is money: Curriculum designers can't change it
     from apps.commerce.models import CoursePrice, PriceTier
 
     c = _course(course_id)
@@ -409,7 +411,7 @@ def _copy_price(src: Course, dst: Course) -> None:
 @router.post("/courses/{course_id}/status", response=ConsoleOkOut)
 def set_status(request, course_id: UUID, body: ConsoleCourseStatusIn):
     """Publish, unpublish (reason required), archive or relist one course."""
-    staff(request)
+    staff(request, "courses")
     _apply(request, _course(course_id), body.action, body.reason)
     return {"ok": True}
 
@@ -417,21 +419,21 @@ def set_status(request, course_id: UUID, body: ConsoleCourseStatusIn):
 @router.post("/courses/{course_id}/unpublish", response=ConsoleOkOut)
 def unpublish(request, course_id: UUID, body: ConsoleCourseStatusIn):
     """Kept for older screens: the same as status action "unpublish" (reason required)."""
-    staff(request)
+    staff(request, "courses")
     _apply(request, _course(course_id), "unpublish", body.reason)
     return {"ok": True}
 
 
 @router.post("/courses/{course_id}/duplicate", response=ConsoleIdOut)
 def duplicate(request, course_id: UUID):
-    staff(request)
+    staff(request, "courses")
     return {"id": _apply(request, _course(course_id), "duplicate")}
 
 
 @router.post("/courses/{course_id}/delete", response=ConsoleOkOut)
 def delete(request, course_id: UUID):
     """Soft delete (refused while learners are enrolled)."""
-    staff(request)
+    staff(request, "courses")
     _apply(request, _course(course_id), "delete")
     return {"ok": True}
 
@@ -440,7 +442,7 @@ def delete(request, course_id: UUID):
 def bulk(request, body: ConsoleBulkIn):
     """One action on many courses. Each course succeeds or fails on its own; failures are
     returned with the reason (e.g. a draft can't be published before review)."""
-    staff(request)
+    staff(request, "courses")
     if body.action == "unpublish" and len(body.reason.strip()) < 3:
         raise ServiceError("reason_required", "Give a reason for unpublishing.")
     if body.action == "category":
@@ -465,7 +467,7 @@ def create_company_course(request, body: ConsoleCompanyCourseIn):
 
     from django.utils.text import slugify
 
-    staff(request)
+    staff(request, "courses")
     title = html.plain(body.title, 160).strip()
     if len(title) < 3:
         raise ServiceError("title_short", "The title needs at least 3 characters.")
@@ -481,7 +483,7 @@ def create_company_course(request, body: ConsoleCompanyCourseIn):
 # ---------------------------------------------------------------- categories
 @router.get("/categories", response=list[ConsoleCategoryOut])
 def categories(request):
-    staff(request)
+    staff(request, "courses")
     return list(
         Category.objects.annotate(course_count=Count("courses", filter=Q(courses__deleted_at__isnull=True)))
         .order_by("parent_id", "sort_order", "name")
@@ -491,7 +493,7 @@ def categories(request):
 
 @router.post("/categories", response=ConsoleIdOut)
 def create_category(request, body: ConsoleCategoryIn):
-    staff(request)
+    staff(request, "courses")
     if body.parent_id:
         get_object_or_404(Category, pk=body.parent_id)
     cat = catalog.create_category(name=body.name, icon=body.icon, parent_id=body.parent_id)
@@ -501,7 +503,7 @@ def create_category(request, body: ConsoleCategoryIn):
 
 @router.patch("/categories/{uuid:category_id}", response=ConsoleOkOut)
 def update_category(request, category_id: UUID, body: ConsoleCategoryPatch):
-    staff(request)
+    staff(request, "courses")
     cat = catalog.update_category(
         category=get_object_or_404(Category, pk=category_id), **body.dict(exclude_unset=True)
     )
@@ -511,7 +513,7 @@ def update_category(request, category_id: UUID, body: ConsoleCategoryPatch):
 
 @router.post("/categories/reorder", response=ConsoleOkOut)
 def reorder_categories(request, body: ConsoleCategoryOrderIn):
-    staff(request)
+    staff(request, "courses")
     catalog.reorder_categories(ids=body.ids)
     audit_request(request, "category.reorder", "category", body.ids[0], {"count": len(body.ids)})
     return {"ok": True}

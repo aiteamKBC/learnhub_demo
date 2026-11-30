@@ -169,12 +169,31 @@ def create_coupon(*, percent_off: int, name: str, idempotency_key: str) -> str:
 # ---------------------------------------------------------------- Stripe Invoicing (B2B quotes)
 
 
-def create_customer(*, email: str, name: str, metadata: dict, idempotency_key: str) -> str:
+def create_customer(
+    *, email: str, name: str, metadata: dict, idempotency_key: str, address: dict | None = None
+) -> str:
+    params = {"email": email, "name": name[:250], "metadata": metadata}
+    if address and any(address.values()):
+        params["address"] = {k: v for k, v in address.items() if v}
     c = _client().v1.customers.create(
-        params={"email": email, "name": name[:250], "metadata": metadata},
+        params=params,
         options={"idempotency_key": idempotency_key},
     )
     return c.id
+
+
+def update_customer(*, customer: str, name: str, address: dict | None = None, vat_number: str = "") -> None:
+    """M24 (W11): keep the company's billing details on its one Stripe customer. The VAT number
+    goes in the invoice custom fields, which Stripe prints on invoices and receipts."""
+    params: dict = {
+        "name": name[:250],
+        "invoice_settings": {
+            "custom_fields": [{"name": "VAT number", "value": vat_number[:30]}] if vat_number else ""
+        },
+    }
+    if address and any(address.values()):
+        params["address"] = {k: v for k, v in address.items() if v}
+    _client().v1.customers.update(customer, params=params)
 
 
 def create_invoice(

@@ -72,7 +72,7 @@ def _settings() -> dict:
 
 @router.get("/payouts/overview", response=ConsolePayoutOverviewOut)
 def payouts_overview(request):
-    staff(request)
+    staff(request, "payouts")
     now = timezone.now()
     month = _month_start(now)
     last_month = _month_start(month - timezone.timedelta(days=1))
@@ -122,14 +122,14 @@ def payouts_overview(request):
 
 @router.get("/payouts/settings", response=ConsolePayoutSettingsOut)
 def payout_settings(request):
-    staff(request)
+    staff(request, "payouts")
     return _settings()
 
 
 @router.put("/payouts/settings", response=ConsolePayoutSettingsOut)
 def set_payout_settings(request, body: ConsolePayoutSettingsIn):
     """Client question 2: schedule, minimum and hold are data, never constants."""
-    staff(request)
+    staff(request, "payouts")
     for key, value in body.dict().items():
         platform.set_setting(key=f"payouts.{key}", value=value, by=request.user)
     audit_request(request, "payouts.settings", "setting", "payouts", body.dict())
@@ -143,7 +143,7 @@ class ConsolePayoutRunOut(Schema):
 @router.post("/payouts/run", response=ConsolePayoutRunOut)
 def run_payouts(request):
     """Bundle every available balance (at or above the minimum) now, as the schedule would."""
-    staff(request)
+    staff(request, "payouts")
     made = payouts.create_payouts(period_end=timezone.now().date())
     audit_request(request, "payouts.run", "payout", "manual", {"payouts": len(made)})
     return {"payouts": len(made)}
@@ -202,7 +202,7 @@ def _request_rows(reqs: list[PayoutRequest]) -> list[dict]:
 
 @router.get("/payout-requests", response=ConsolePayoutRequestPageOut)
 def payout_requests(request, status: str = "", q: str = "", cursor: str | None = None, limit: int = 25):
-    staff(request)
+    staff(request, "payouts")
     limit = clamp(limit)
     qs = PayoutRequest.objects.select_related("user", "decided_by")
     if status:
@@ -227,7 +227,7 @@ def payout_requests(request, status: str = "", q: str = "", cursor: str | None =
 
 @router.get("/payout-requests/{request_id}", response=ConsolePayoutRequestOut)
 def payout_request(request, request_id: UUID):
-    staff(request)
+    staff(request, "payouts")
     return _request_rows([get_object_or_404(PayoutRequest.objects.select_related("user", "decided_by"),
                                             pk=request_id)])[0]  # fmt: skip
 
@@ -248,35 +248,35 @@ def _after(request, action: str, req: PayoutRequest, data=None):
 
 @router.post("/payout-requests/{request_id}/approve", response=ConsolePayoutRequestOut)
 def approve_request(request, request_id: UUID):
-    staff(request)
+    staff(request, "payouts")
     req = payouts.approve_request(req=_one(request_id), by=request.user)
     return _after(request, "approve", req)
 
 
 @router.post("/payout-requests/{request_id}/mark-paid", response=ConsolePayoutRequestOut)
 def mark_request_paid(request, request_id: UUID, body: ConsolePaidIn):
-    staff(request)
+    staff(request, "payouts")
     req = payouts.mark_request_paid(req=_one(request_id), by=request.user, provider_ref=body.provider_ref)
     return _after(request, "paid", req, {"provider_ref": body.provider_ref.strip()})
 
 
 @router.post("/payout-requests/{request_id}/reject", response=ConsolePayoutRequestOut)
 def reject_request(request, request_id: UUID, body: ConsoleReasonIn):
-    staff(request)
+    staff(request, "payouts")
     req = payouts.reject_request(req=_one(request_id), by=request.user, reason=body.reason.strip())
     return _after(request, "reject", req, {"reason": body.reason})
 
 
 @router.post("/payout-requests/{request_id}/dispute", response=ConsolePayoutRequestOut)
 def dispute_request(request, request_id: UUID, body: ConsoleReasonIn):
-    staff(request)
+    staff(request, "payouts")
     req = payouts.dispute_request(req=_one(request_id), by=request.user, reason=body.reason.strip())
     return _after(request, "dispute", req, {"reason": body.reason})
 
 
 @router.post("/payout-requests/{request_id}/fail", response=ConsolePayoutRequestOut)
 def fail_request(request, request_id: UUID, body: ConsoleReasonIn):
-    staff(request)
+    staff(request, "payouts")
     req = payouts.fail_request(req=_one(request_id), by=request.user, reason=body.reason.strip())
     return _after(request, "fail", req, {"reason": body.reason})
 
@@ -297,7 +297,7 @@ class ConsoleBalanceOut(Schema):
 
 @router.get("/payouts/balances", response=list[ConsoleBalanceOut])
 def payout_balances(request, q: str = ""):
-    staff(request)
+    staff(request, "payouts")
     rows = ledger.balances(q=q.strip()[:100])
     accounts = {a.user_id: a for a in PayoutAccount.objects.filter(user_id__in=[r["user_id"] for r in rows])}
     return [{"user_id": r["user_id"], "name": r["user__full_name"], "email": r["user__email"],
@@ -347,7 +347,7 @@ class ConsolePayoutApprovedOut(Schema):
 
 @router.get("/payouts", response=list[ConsolePayoutRowOut])
 def payout_queue(request, status: str = "pending"):
-    staff(request)
+    staff(request, "payouts")
     rows = list(
         Payout.objects.filter(status=status)
         .select_related("user")
@@ -358,7 +358,7 @@ def payout_queue(request, status: str = "pending"):
 
 @router.get("/payouts/history", response=ConsolePayoutPageOut)
 def payout_history(request, status: str = "", q: str = "", cursor: str | None = None, limit: int = 25):
-    staff(request)
+    staff(request, "payouts")
     limit = clamp(limit)
     qs = Payout.objects.select_related("user")
     if status:
@@ -382,7 +382,7 @@ def payout_history(request, status: str = "", q: str = "", cursor: str | None = 
 def approve_payout(request, payout_id: str, body: ConsoleApproveIn):
     from apps.engagement.notify import notify
 
-    staff(request)
+    staff(request, "payouts")
     p = payouts.approve_payout(payout=get_object_or_404(Payout, pk=payout_id), by=request.user,
                                provider_ref=body.provider_ref.strip())  # fmt: skip
     audit_request(request, "payout.approve", "payout", payout_id, {"amount": p.amount_gbp_minor})
@@ -393,7 +393,7 @@ def approve_payout(request, payout_id: str, body: ConsoleApproveIn):
 
 @router.post("/payouts/{payout_id}/fail", response=ConsoleOkOut)
 def fail_payout(request, payout_id: str, body: ConsoleReasonIn):
-    staff(request)
+    staff(request, "payouts")
     payouts.fail_payout(payout=get_object_or_404(Payout, pk=payout_id), reason=body.reason)
     audit_request(request, "payout.fail", "payout", payout_id, {"reason": body.reason})
     return {"ok": True}
@@ -422,7 +422,7 @@ class ConsolePayoutAccountOut(Schema):
 
 @router.get("/payout-accounts", response=list[ConsolePayoutAccountOut])
 def payout_accounts(request, unverified: bool = True, method: str = ""):
-    staff(request)
+    staff(request, "payouts")
     qs = PayoutAccount.objects.select_related("user")
     if unverified:
         qs = qs.filter(verified_at__isnull=True)
@@ -436,7 +436,7 @@ def payout_accounts(request, unverified: bool = True, method: str = ""):
 
 @router.post("/payout-accounts/{user_id}/verify", response=ConsoleOkOut)
 def verify_account(request, user_id: str):
-    staff(request)
+    staff(request, "payouts")
     payouts.verify_and_notify(account=get_object_or_404(PayoutAccount, user_id=user_id))
     audit_request(request, "payout_account.verify", "user", user_id)
     return {"ok": True}

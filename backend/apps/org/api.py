@@ -9,6 +9,7 @@ Changes are written to the company's audit trail.
 """
 
 import json
+from uuid import UUID
 
 from django.db import connection, transaction
 from django.db.models import Count, Prefetch, Q
@@ -16,17 +17,16 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from ninja import Router
 
-from apps.catalog.models import Course
 from apps.identity.schemas import OkOut
 from apps.learning import services as learning
 from apps.learning.models import Enrollment
-from apps.platform.services import audit_request, has_feature
+from apps.platform.services import audit_request
 from core import cursor as keyset
 from core.auth import session_auth
 from core.errors import ServiceError
-from core.permissions import OrgRole, org_scope
+from core.permissions import OrgRole, org_scope, require_org, require_org_role
 
-from . import services
+from . import joins, services
 from .models import Invite, JobRole, MemberJobRole, MemberUnit, Organization, OrgBranding, OrgMember, OrgUnit
 from .schemas import (
     AssignIn,
@@ -40,6 +40,11 @@ from .schemas import (
     InviteOut,
     JobRoleIn,
     JobRoleOut,
+    JoinAskIn,
+    JoinAskOut,
+    JoinDecideIn,
+    JoinOptionOut,
+    JoinRequestOut,
     LibraryCourse,
     ManagersIn,
     MemberPatch,
@@ -57,12 +62,13 @@ router = Router(tags=["business"], auth=session_auth)
 # ---------------------------------------------------------------- company
 @router.get("/company", response=OrgOut)
 def company(request):
-    scope = org_scope(request, OrgRole.MANAGER)
-    org = Organization.objects.get(pk=scope.org_id)
+    # the role, not managed units: a manager nobody has given a team yet still sees the company
+    role = require_org_role(request, OrgRole.MANAGER)
+    org = Organization.objects.get(pk=require_org(request))
     brand = OrgBranding.objects.filter(org=org).first()
     used = OrgMember.objects.filter(org=org, removed_at__isnull=True).count()
     return {"id": org.id, "name": org.name, "slug": org.slug, "status": org.status, "seat_limit": org.seat_limit,
-            "seats_used": used, "retention_months": org.retention_months, "my_role": scope.role.value,
+            "seats_used": used, "retention_months": org.retention_months, "my_role": role.value,
             "logo_url": brand.logo_url if brand else "", "primary_color": brand.primary_color if brand else "",
             "accent_color": brand.accent_color if brand else ""}  # fmt: skip
 
@@ -287,7 +293,7 @@ def remove_person(request, member_id: str):
     member = get_object_or_404(OrgMember, pk=member_id, org_id=scope.org_id, removed_at__isnull=True)
     if member.user_id == request.user.id:
         raise ServiceError("self", "You cannot remove yourself.")
-    services.remove_member(member=member, by_role=scope.role.value)
+    services.remove_member(member=member, by_role=scope.role.value, by=request.user)
     audit_request(request, "member.remove", "member", member.id)
     return {"ok": True}
 
@@ -377,18 +383,43 @@ def accept(request, token: str):
     return {"org_id": member.org_id}
 
 
+# ---------------------------------------------------------------- M24: asking to join by email domain (W7)
+@router.get("/join-options", response=list[JoinOptionOut])
+def join_options(request):
+    """Companies on the signed-in person's verified email domain that they may ask to join."""
+    return joins.options(request.user)
+
+
+@router.post("/join-requests", response=JoinAskOut)
+def ask_to_join(request, body: JoinAskIn):
+    req = joins.ask(user=request.user, org_id=body.org_id)
+    return {"id": req.id, "status": req.status}
+
+
+@router.get("/join-requests", response=list[JoinRequestOut])
+def join_requests(request):
+    scope = org_scope(request, OrgRole.ADMIN)
+    return [{"id": r.id, "user_id": r.user_id, "name": r.user.full_name or r.email, "email": r.email,
+             "created_at": r.created_at} for r in joins.pending(scope)]  # fmt: skip
+
+
+@router.post("/join-requests/{request_id}/decide", response=OkOut)
+def decide_join(request, request_id: UUID, body: JoinDecideIn):
+    scope = org_scope(request, OrgRole.ADMIN)
+    req = joins.decide(scope=scope, request_id=request_id, approve=body.approve, by=request.user)
+    audit_request(
+        request, "company.join_" + ("approved" if body.approve else "declined"), "join_request", req.id
+    )
+    return {"ok": True}
+
+
 # ---------------------------------------------------------------- library & assigning training
 def _library(org_id):
-    """Courses this company can assign: its own, the platform library, and marketplace
-    courses included in business plans when the company has one."""
-    business = has_feature("business", org_id=org_id)
-    rule = Q(owner_org_id=org_id) | Q(owner_org_id__isnull=True, ownership="platform")
-    if business:
-        rule |= Q(owner_org_id__isnull=True, in_business=True)
-    return Course.objects.filter(
-        rule, status="published", live_version__isnull=False, deleted_at__isnull=True,
-        kind__in=Course.SELLABLE_KINDS,
-    )  # fmt: skip
+    """Courses this company can assign: its own, those in its business plan, and those it bought
+    seats on (apps.corporate.library; option A, 2026-11-30)."""
+    from apps.corporate.library import company_library  # late: corporate sits above org
+
+    return company_library(org_id)
 
 
 @router.get("/library", response=list[LibraryCourse])
@@ -406,10 +437,21 @@ def library(request, q: str | None = None, source: str | None = None):
         completed=Count("enrollments", filter=Q(enrollments__org_id=scope.org_id, enrollments__status="completed"),
                         distinct=True),
     ).order_by("-owner_org_id", "title")[:300]  # fmt: skip
+    rows = list(qs)
+    from apps.catalog.models import Course
+    from apps.corporate.library import free_rule, free_seats_by_course  # late: corporate sits above org
+
+    free_ids = set(
+        Course.objects.filter(free_rule(scope.org_id), pk__in=[c.id for c in rows]).values_list(
+            "id", flat=True
+        )
+    )
+    seats = free_seats_by_course(scope.org_id, [c.id for c in rows if c.id not in free_ids])
     return [{"id": c.id, "slug": c.slug, "title": c.title, "subtitle": c.subtitle, "thumbnail_url": c.thumbnail_url,
              "ownership": c.ownership, "cpd_hours": float(c.cpd_hours) if c.cpd_hours else None,
              "lecture_count": c.lecture_count, "total_duration_sec": c.total_duration_sec,
-             "assigned": c.assigned, "completed": c.completed} for c in qs]  # fmt: skip
+             "assigned": c.assigned, "completed": c.completed,
+             "seats_free": None if c.id in free_ids else seats.get(c.id, 0)} for c in rows]  # fmt: skip
 
 
 @router.post("/assign", response=AssignOut)

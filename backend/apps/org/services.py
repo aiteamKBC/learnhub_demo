@@ -154,7 +154,7 @@ def change_role(*, member: OrgMember, role: str, by_role: str) -> OrgMember:
 
 
 @transaction.atomic
-def remove_member(*, member: OrgMember, by_role: str) -> None:
+def remove_member(*, member: OrgMember, by_role: str, by=None) -> None:
     """Never deleted (training history is evidence); marked removed. Their compliance
     rows drop out of the matrix, records stay for audits."""
     if member.role in ("admin", "owner") and by_role != "owner":
@@ -165,6 +165,9 @@ def remove_member(*, member: OrgMember, by_role: str) -> None:
         removed_at=timezone.now(), updated_at=timezone.now()
     )
     UnitManager.objects.filter(member=member).delete()
+    from apps.corporate import setup_wizard  # M24 (W8): unstarted program seats go back to the pool
+
+    setup_wizard.leaver(member, by)
     notify_structure_changed(member.org_id, [member.id])
 
 
@@ -214,14 +217,20 @@ def invite(
         and OrgMember.objects.filter(org_id=org_id, removed_at__isnull=True).count() >= org.seat_limit
     ):
         raise ServiceError("no_seats", "All seats are in use. Add seats to invite more people.")
-    Invite.objects.filter(
+    pending = Invite.objects.filter(
         org_id=org_id, email__iexact=email, accepted_at__isnull=True, revoked_at__isnull=True
-    ).update(revoked_at=timezone.now())  # a new invite replaces any pending one
+    )
+    replaced = list(pending.values_list("id", flat=True))
+    pending.update(revoked_at=timezone.now())  # a new invite replaces any pending one
     token = secrets.token_urlsafe(32)
     inv = Invite.objects.create(
         org_id=org_id, email=email, role=role, unit=unit, job_role=job_role, token_hash=_hash(token),
         invited_by=invited_by, expires_at=timezone.now() + timedelta(days=INVITE_DAYS),
     )  # fmt: skip
+    if replaced:
+        from apps.corporate.setup_wizard import carry_holds  # M24: seats held for them move along
+
+        carry_holds(replaced, inv)
     return inv, token
 
 
@@ -267,8 +276,31 @@ def accept_invite(*, token: str, user) -> OrgMember:
         if inv.job_role_id:
             MemberJobRole.objects.get_or_create(org_id=inv.org_id, member=member, job_role_id=inv.job_role_id)
         Invite.objects.filter(pk=inv.pk).update(accepted_at=timezone.now(), updated_at=timezone.now())
+        _company_kind_for_new_manager(inv, user)
+        from apps.corporate import setup_wizard  # M24: seats held for this invite become real ones
+
+        setup_wizard.claim_holds(inv, member)
     notify_structure_changed(member.org_id, [member.id])
     return member
+
+
+MANAGING_ROLES = ("owner", "admin", "manager")
+
+
+def _company_kind_for_new_manager(inv: Invite, user) -> None:
+    """M25 (V5): an owner, admin or manager invite accepted by an account made for it (signed up
+    after the invite was sent, within the last day) makes a company account, even if the sign-up
+    cookie was lost (another browser, cleared cookies). Older accounts never change kind."""
+    if inv.role not in MANAGING_ROLES or user.account_kind != user.Kind.PERSONAL:
+        return
+    from apps.identity.models import User
+
+    # read back: the database sets created_at
+    joined = User.objects.filter(pk=user.pk).values_list("created_at", flat=True).first()
+    if joined is None or joined < inv.created_at or joined < timezone.now() - timedelta(days=1):
+        return
+    user.account_kind = user.Kind.COMPANY
+    user.save(update_fields=["account_kind"])
 
 
 def revoke_invite(*, invite: Invite) -> None:

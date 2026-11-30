@@ -72,9 +72,11 @@ type Seats = components['schemas']['AssignSeatsOut']
 export function SeatNotice({ seats }: { seats: Seats }) {
   const admin = useIsOrgAdmin()
   const checkout = useRecordedCheckout()
+  const offeringId = seats.offering_id // null: the course is no longer on sale, so no more seats
   const buy = () =>
+    offeringId &&
     checkout.mutate(
-      { offeringId: seats.offering_id, quantity: seats.short },
+      { offeringId, quantity: seats.short },
       { onSuccess: (r) => leavePage(r.checkout_url), onError: (e) => toast.error((e as Error).message) },
     )
   if (!seats.short)
@@ -89,7 +91,9 @@ export function SeatNotice({ seats }: { seats: Seats }) {
         This course is sold per seat ({gbp(seats.price_minor)} each). You have <span className="font-semibold tabular">{seats.free}</span> free{' '}
         {seats.free === 1 ? 'seat' : 'seats'} and need <span className="font-semibold tabular">{seats.short}</span> more.
       </p>
-      {admin ? (
+      {!offeringId ? (
+        <p>This course is no longer on sale, so no more seats can be bought.</p>
+      ) : admin ? (
         <Button size="sm" className="justify-self-start" loading={checkout.isPending} onClick={buy}>
           <CreditCard /> Buy {seats.short} {seats.short === 1 ? 'seat' : 'seats'} ({gbp(seats.price_minor * seats.short)})
         </Button>

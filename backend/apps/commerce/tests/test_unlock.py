@@ -185,3 +185,60 @@ class UnlockTestCase(UnlockFixture, SchemaTransactionTestCase):
             ent = unlock_lecture(user=self.user, lecture_id=self.lecture.id)
         self.assertIsNotNone(ent.source_ref)
         self.assertEqual(ent.source_ref_kind, "token_spend")
+
+
+class UnlockHttpTest(UnlockFixture, SchemaTransactionTestCase):
+    """The real endpoint, as the learner, with NO staff context around it: the service
+    tests above wrap every call in one, which hid that a learner's own request could never
+    write the entitlement (FORCE RLS, staff-write only) and answered 500 (2026-11-28)."""
+
+    URL = "/api/v1/commerce/tokens/unlock"
+
+    def post(self, scope, target_id):
+        self.client.force_login(self.user)
+        return self.client.post(self.URL, data={"scope": scope, "target_id": str(target_id)},
+                                content_type="application/json")  # fmt: skip
+
+    def test_learner_unlocks_a_course(self):
+        self._grant(200)
+        r = self.post("course", self.course.id)
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual((r.json()["scope"], r.json()["tokens_spent"]), ("course", 100))
+        with tenant_context(user_id=str(self.user.id), staff=True):
+            self.assertEqual(wallet.get_balance(self.user), 100)
+            self.assertTrue(
+                ContentEntitlement.objects.filter(user=self.user, target_id=self.course.id).exists()
+            )
+        # the enrolment is what lets the player open straight after the unlock
+        from apps.learning.models import Enrollment
+
+        with tenant_context(user_id=str(self.user.id), staff=True):
+            self.assertTrue(Enrollment.objects.filter(user=self.user, course=self.course).exists())
+
+    def test_a_second_grant_for_the_same_spend_is_already_unlocked(self):
+        # two unlocks at once both pass the "already unlocked?" check; the unique constraint
+        # catches the second, which must be a 409 (AlreadyUnlocked), never a 500
+        from apps.commerce.unlock import _grant
+
+        fields = {"scope": "course", "target_id": self.course.id,
+                  "source": ContentEntitlement.Source.FULL_COURSE_TOKEN_UNLOCK,
+                  "source_ref": uuid.uuid4(), "source_ref_kind": "token_spend"}  # fmt: skip
+        _grant(self.user, **fields)
+        with self.assertRaises(AlreadyUnlocked):
+            _grant(self.user, **fields)
+
+    def test_learner_unlocks_a_lecture(self):
+        self._grant(50)
+        r = self.post("lecture", self.lecture.id)
+        self.assertEqual(r.status_code, 200, r.content)
+        with tenant_context(user_id=str(self.user.id), staff=True):
+            self.assertEqual(wallet.get_balance(self.user), 40)
+
+    def test_not_enough_tokens_is_refused_and_nothing_is_granted(self):
+        self._grant(50)
+        r = self.post("course", self.course.id)
+        self.assertGreaterEqual(r.status_code, 400)
+        self.assertLess(r.status_code, 500)
+        with tenant_context(user_id=str(self.user.id), staff=True):
+            self.assertFalse(ContentEntitlement.objects.filter(user=self.user).exists())
+            self.assertEqual(wallet.get_balance(self.user), 50)

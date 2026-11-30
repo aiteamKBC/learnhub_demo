@@ -19,4 +19,3 @@ export const inclusionConsoleRoutes: RouteObject[] = [
   { path: 'inclusion/results', element: page(<ResultsPage />), handle: { title: 'Inclusion results · Console', art: 'spectrum' } },
   { path: 'inclusion/questions', element: page(<QuestionsPage />), handle: { title: 'Inclusion questions · Console', art: 'spectrum' } },
 ]
-

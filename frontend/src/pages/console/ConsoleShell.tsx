@@ -1,16 +1,19 @@
-import { ShieldCheck } from 'lucide-react'
-import { useMemo } from 'react'
+import { Lock, ShieldCheck } from 'lucide-react'
+import { type ReactNode, useMemo } from 'react'
 
 import { ApiError } from '@/api/client'
 import { Backdrop } from '@/components/art/backdrops'
 import { WorkspaceLayout } from '@/components/layout/WorkspaceLayout'
+import { EmptyState } from '@/components/ui/misc'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { Navigate, useLocation } from 'react-router-dom'
 import { useNavCounts } from '@/features/console/api'
 import { ConsoleSearch } from '@/features/console/ConsoleSearch'
 import { consoleCountLabels, consoleNav } from '@/features/console/nav'
+import { useMe } from '@/features/identity/auth'
 import { useNavWho } from '@/features/identity/nav-access'
-import { visibleNav } from '@/lib/nav'
+import { findActive, type NavLeaf, visibleNav } from '@/lib/nav'
 import { Link } from '@/lib/router'
 
 /** The admin console frame: navy sidebar (drawer on phones), circuit artwork by default,
@@ -18,11 +21,22 @@ import { Link } from '@/lib/router'
  * features/console/nav.ts. */
 export function ConsoleShell() {
   const { data, error } = useNavCounts()
+  const { data: me } = useMe()
   const who = useNavWho()
+  const { pathname } = useLocation()
   // only what this staff member's roles let them open (the API checks again)
   const groups = useMemo(() => visibleNav(consoleNav, who), [who])
   const counts = useMemo(() => ({ values: (data ?? {}) as Record<string, number | undefined>, labels: consoleCountLabels }), [data])
   if (error instanceof ApiError && error.code === 'mfa_required') return <MfaRequired />
+  // every console area has its own permission: a page this person can't open says so
+  const page = findActive(consoleNav, pathname)
+  let content: ReactNode | undefined
+  if (me && page && !canOpen(who.perms, page.leaf, page.entry)) {
+    const first = groups[0]?.entries[0]
+    // the dashboard is the default page: send people without it to the first page they can open
+    if (page.leaf.to === '/console' && first) return <Navigate to={first.to} replace />
+    content = <NoAccess first={first} />
+  }
   return (
     <WorkspaceLayout
       area="Admin"
@@ -32,6 +46,21 @@ export function ConsoleShell() {
       switcher={{ label: 'Admin console', detail: 'Run the platform' }}
       art="circuit"
       search={(p) => <ConsoleSearch {...p} />}
+      content={content}
+    />
+  )
+}
+
+const canOpen = (perms: ReadonlySet<string> | undefined, ...leaves: NavLeaf[]) =>
+  leaves.every((l) => !l.perm || l.perm.some((p) => perms?.has(p)))
+
+function NoAccess({ first }: { first?: NavLeaf }) {
+  return (
+    <EmptyState
+      icon={<Lock aria-hidden />}
+      title="You don't have access to this page"
+      body="Your staff role doesn't include it. Ask an admin if you need it."
+      action={first ? <Button asChild><Link to={first.to}>Go to {first.label}</Link></Button> : undefined}
     />
   )
 }

@@ -2,6 +2,390 @@
 
 Maintained by Claude Code (`/status`) and read by the planner session. Newest milestone first.
 
+## Merge of main (navigation upgrade) into company-signup (2026-11-30)
+
+Every conflict was resolved by keeping both sides:
+- **Kept from main:** the navigation structure (one menu list per area, tabs, Switch to, search and jump, leave-without-saving, live badges).
+- **Your rules, added to the new menus** in `lib/nav.ts` (`shop` and `instructor` flags) and `nav-access.ts`:
+  - company accounts see no shop links in the learner sidebar, avatar menu, phone drawer and bottom bar;
+  - only instructors see the studio Money pages;
+  - every console entry carries its area permission (`features/console/nav.ts`), matching the server since `identity 0007_console_area_permissions`. A page someone can't open shows "No access", and staff without the dashboard are sent to the first page they can open;
+  - Marketplace is in the business menu;
+  - the Switch to menu keeps company accounts in their company.
+- **Console search and badges:** main's new groups and counts, each behind its permission.
+- **`MeOut.staff_permissions`:** was declared twice after the merge. Now one typed list with all 15 codes, as `test_me_permissions` requires.
+- **Migrations:** `identity 0009_merge_admin_seat_swaps` joins the two `0007`s. It has no operations, because both only add codes after checking first.
+  - Dev already has both `0007`s; only `0009` (one row in `django_migrations`) is waiting.
+  - e2e and production still need main's `0007_admin_role_seat_swaps`.
+- **`NEEDS-USER.md`:** main's question is now #5.
+- **Checks:** ruff, the format check, `makemigrations --check`, `tsc -b` and `vite build` pass (entry 207.8 kB: main's 202 kB plus M24–M27). The end-to-end scripts haven't been re-run since the merge.
+
+## Company library: only own, plan and bought courses (2026-11-30, user decision "option A")
+
+**Decision.** This replaces the old rule that every company could assign the whole LearnHub library for free. A company's library now has three kinds of course:
+- its own courses;
+- the courses in its business plan, if it has one;
+- the courses it bought seats on in the Marketplace.
+
+Bought courses use one seat per person. When seats run out, everyone else waits. They get a seat automatically when more are bought.
+
+**Backend**
+- New `apps/corporate/library.py`:
+  - `free_rule`, `company_library`, `is_free`;
+  - `free_seats` and `free_seats_by_course`;
+  - `take_seat` uses the oldest purchase that still has a seat;
+  - `fill_seats` gives seats to the people requirements are waiting on;
+  - `waiting_for_seat`;
+  - `seats_bought` runs the compliance refresh after the commit.
+- `org/api` library: built from `company_library`, and each course has a new `seats_free` field (null means free).
+- `corporate/assign.seat_check`: no seat check for free courses. Seats already bought stay usable after the package is switched off (`offering_id` is then null).
+- `compliance/engine`:
+  - `_enrol` only enrols on free courses directly;
+  - `sync_assignments` ends with `fill_seats`.
+- `RequirementOut.waiting_for_seat` added.
+- `seats_bought` is called when a purchase is paid: checkout fulfilment, an instalment plan paid in full, and an accepted quote.
+- `corporate/services.allocate_seat`:
+  - takes `actor_id` when a requirement gives the seat. The history and audit lines name the person who made the requirement, because the audit table's RLS needs a user.
+- No migrations.
+
+**Frontend**
+- Library page:
+  - each bought course shows how many seats are left;
+  - the description is new;
+  - the empty state links to the Marketplace.
+- Requirement form: shows seats left for each course, a seat notice, and a "no courses yet" link.
+- Requirements page: "Waiting for a seat" with a link to buy more.
+- The Assign seat notice handles a course that is no longer on sale.
+- Refreshing compliance also refreshes the library.
+
+**Tests**
+- `core.tests.test_api_business`:
+  - the library starts empty;
+  - a requirement on a course the company hasn't bought gives `not_in_library`;
+  - new `test_a_requirement_on_a_bought_course_uses_seats_and_waits_for_more`: 2 seats for 5 people means 2 enrolled and 3 waiting; buying 5 more gives 5 enrolled, 0 waiting and 2 seats free.
+- `apps.corporate.tests.test_company_http`:
+  - the per-seat assign test is rewritten;
+  - new `test_seats_bought_stay_usable_after_the_package_is_switched_off`.
+- The targeted reruns pass, as do the type check and the build.
+
+**Dev data (read only)**
+- Brightwater, KBC and Northwind are unaffected. They have no requirements on courses they haven't bought, and nobody is waiting.
+- New test companies now start with an empty library, as intended.
+
+## M24 Organisation setup wizard (2026-11-29, built)
+
+Brief: `docs/milestones/M24-org-setup-wizard.md` (decisions W1–W14). `/business/start` is now one guided flow in
+five steps: Your company → Your order → Payment → Invite your team → Ready.
+
+**Built**
+- **Company step (W10, W12):**
+  - optional folding sections: billing details (legal name, address, VAT number), about your company (size,
+    sector) and brand (logo, colour);
+  - the company's domain is the owner's email domain. Webmail never becomes a domain: the setting
+    `companies.webmail_domains` lists about 50 UK, EU and global providers and can be edited in the console.
+- **Seats (W1–W3, W14):** the minimum seats per line applies only the first time a company buys that item. Payment
+  is one-off by card, as in M22.
+- **Invite your team (W5, W6, W13):**
+  - paste email addresses or upload a CSV, and choose what each person gets: a seat or "join only";
+  - every row is checked before anything is sent;
+  - someone already in the company gets the seat at once; a new person's seat is **held** for their invite
+    (`ProgramSeatHold`) and becomes theirs when they accept;
+  - a revoked or expired invite frees the seat (worked out live, with no job);
+  - inviting the same person again moves the held seat to the new invite;
+  - the step can be skipped. Owners and admins only.
+- **Top-ups (W4, W14):** "Add seats" in the wizard and on the Seats page. Any number from 1, at today's price, paid
+  by card. From the wizard, Stripe returns to "Invite your team" with the list as it was (kept in this browser tab).
+  People chosen for the full item move to the new seats.
+- **Leavers (W8):** removing a person returns each seat they haven't started to the pool. A started seat stays used.
+- **Asking to join (W7):**
+  - a person with a verified email on the company's domain sees a "Your company uses LearnHub" banner on My
+    learning and can ask to join;
+  - admins approve or decline on the Invitations page; approving makes a free learner membership in the top unit;
+  - both sides are notified (two new wording rows);
+  - the company's member limit applies, as it does for invites;
+  - after a "no", asking again within 7 days returns that answer without notifying the admins again;
+  - Settings has a switch to turn asking to join off.
+- **Ready step and checklist:** a list read from the company's data (invite, give seats, brand, departments,
+  required training). It shows on the wizard's last step and as a card on the company overview (admins only; can be
+  hidden on this device). "Give seats" appears only once the company has bought seats.
+- **Receipts (W11):**
+  - the company keeps ONE Stripe customer, shared with the Team plan, quotes and the billing portal;
+  - each checkout updates it with the current legal name and address;
+  - the VAT number goes in the customer's invoice custom field.
+
+**Changed from M22 (by W13):** only owners and admins give seats. Managers could before, inside their own units; the
+"Give a seat" button is now hidden from them. Swap requests are unchanged.
+
+**Not done / differences from the brief (for the planner)**
+- **W4:** after a top-up is paid, the waiting person is not placed automatically. The admin is brought back to their
+  kept list and sends it. This avoids storing invitations on an unpaid order.
+- A top-up is a new order line, so the item shows as two lines. They are told apart by "N left" in the menus.
+- **W8:** a seat goes back to the pool only if it is "not started" (as brief §6 says). The program's swap cut-off is
+  not used for leavers. Confirm which rule is wanted.
+- If a held seat can't be given when the person accepts (for example, the intake is full), it goes back to the pool
+  and the server logs it. The admin isn't told yet.
+- **Team plan (W9):** unchanged. Its member limit and the program seats remain two separate things.
+
+**Bugs found and fixed (screenshots and the reviewer agent)**
+- **Billing details:**
+  - editing them cleared the company's Stripe customer, which cut off the Team plan and the billing portal;
+  - a company that already had a customer never sent its details.
+  - Fixed: keep the one customer and update it.
+- **Holds:**
+  - inviting someone again revoked their invite, and the held seat went with it;
+  - inviting them again with the same item counted the seat twice.
+  - Fixed: the hold carries over.
+- **Locks:** two admins inviting at once could deadlock. The lines are now locked in a fixed order.
+- **Join requests:**
+  - approving ignored the member limit;
+  - each new request after a "no" emailed every admin again.
+- **Webmail list:** too short for UK providers (BT, Sky, Virgin Media and others).
+- **Stale data:**
+  - removing a person, inviting and approving a join request now refresh seats and the checklist;
+  - the join banner refreshes after 30 s instead of 5 minutes.
+- **Error state:** the checklist now shows one instead of disappearing.
+- **Types:**
+  - the billing address in the API response is now a typed `SeatAddressOut`;
+  - "X of Y given" now says "taken", because held seats count.
+- **Screens:**
+  - the seats artwork sat behind the page title and the stepper;
+  - the seat menu on each invite row cut off long names (each row now stacks).
+- **E2E timing:**
+  - M3 sign-in now waits for the CSRF cookie;
+  - the roles script waits for the console menu to load.
+
+**Verified**
+- Backend, after the reviewer fixes, 134 tests OK in 42 min. The run covered:
+  - `apps.org`, `apps.corporate` (including the 13 `test_setup_wizard` tests) and `apps.engagement`;
+  - `core.tests.test_rls`, `core.tests.test_api_contract` and `core.tests.test_query_budgets`.
+- Ruff check and format are clean, and `makemigrations --check` is clean.
+- Frontend: `tsc -b` passes. `vite build` main chunk 147.7 kB (was 146.4).
+- `e2e_m24.js`, 6 steps, no console errors and no 5xx:
+  1. signup with details;
+  2. order and pay;
+  3. invite with held seats;
+  4. top-up of one seat;
+  5. the invited person accepts and gets the seat;
+  6. ask to join and approval; then settings, checklist, phone and dark mode.
+- Earlier E2E: M6 and demo pass. M3 and roles failed on timing first; after the wait fixes, M24, M3 and roles all
+  pass again on the final build.
+- e2e branch migrated: org 0004–0005, corporate 0019–0021, engagement 0014.
+
+**Migrations for the user (dev and production, `python manage.py migrate --database owner`; all additive)**
+- `org 0004_setup_wizard`: new company columns, with defaults.
+- `org 0005_join_requests_security`: new table `org.join_requests` and its RLS.
+- `corporate 0019_program_seat_holds` and `0020_program_seat_holds_security`: new table and its RLS.
+- `corporate 0021_program_seat_event_held`: a new choice only, no SQL change.
+- `engagement 0014_company_join_templates`: inserts two notification wordings.
+
+## Company courses from "Personal" (NEEDS-USER #4, option A) (2026-11-29, user decision)
+
+A learner's assigned company course now shows on My learning and works in the player and Q&A from the "Personal"
+workspace, without choosing the company under "Learning as" first.
+- **Database:** two migrations that only ADD read policies. Nothing is dropped or rewritten, and writes are unchanged
+  (learner progress writes already allowed active members).
+  - `catalog 0015_member_read`, via the new `core.rls.member_read`:
+    - courses: readable by an active member of the owning company, only for the courses they are enrolled on;
+    - course content tables (versions, sections, lectures, modules, quizzes, media, …): readable by active members.
+      That's what they already read after switching to the company, so nothing new is exposed.
+  - `engagement 0013_member_qa`: active members read Q&A and announcements on their company's courses, and write
+    their own questions, answers and votes.
+- **Tests:** new `apps.learning.tests.test_company_course_personal` (3/3 pass):
+  - My learning, the player, completing a lesson and asking a question all work from Personal;
+  - a company course she isn't enrolled on stays hidden, and nothing is in the public catalogue;
+  - a non-member sees nothing, and a leaver loses the course.
+- **e2e branch:** both migrations applied. `e2e_m6.js` step 4 no longer switches company.
+- **Checked after the user migrated dev (2026-11-29):**
+  - The new rules cost almost nothing: on dev, the lecture query with them runs in 0.3 ms inside Postgres, and the
+    membership lookup runs once per query (an InitPlan). Each query takes ~65 ms in total, which is the network
+    round trip to Neon, the same as before.
+  - The 20 s request and the stuck course page earlier came from a test suite loading the shared harness at the
+    same time, not from the policies.
+  - M6 rerun passes 13/13. Step 4 now passes in "Personal": the company course and its upcoming deadline both show.
+  - Still not run: the full RLS, query-budget, learner, catalog and engagement suites (user said to leave them).
+- **Migrations:** dev is done (the user ran `migrate --database owner`: catalog 0015, engagement 0013).
+  Production still needs them, plus identity 0007.
+
+## Test round for the 2026-11-28 work (roles, seeded programs, page width) (2026-11-28, user request)
+
+**Backend.** The new tests (`core.tests.test_console_role_access`, `apps.catalog.tests.test_studio_shared_video`,
+`apps.delivery.tests.test_seed_programs`): 15/15 pass. One test failed once on leftover rows in a reused test
+database and passed alone.
+- **Full suite, first run** (`test_lms_full`, ~3.3 h, started before the unlock fix): 542 tests, 9 failures and
+  31 errors, all from test setup after the roles change, none in app code:
+  - 31 `staff_roles_name_key` duplicates: `ProgramBase` (`test_programs`, reused by seats, buying, live, records)
+    and `InclusionBase` created the "Admin" role again after `f.users()` had already created and assigned it.
+    They now reuse it (the Tutor role is still made there). `factories.admin_role` creates it as a system role.
+  - 9 console tests answered 403: `CommerceBase`'s staff account had no role (a staff account with no role sees no
+    console area since the roles change). It now holds Admin.
+  - Then `test_records` failed only on weekends: a teaching week ends on its Friday, so on a Saturday the current
+    week is already owed (180 expected minutes, not 120). The test now works out the expected value the same way.
+    The app's behaviour is correct.
+  - The 13 affected modules rerun: 81 tests, all pass (records 3/3 after the date fix).
+- **Full suite, final run** (2026-11-29, on the final code including the unlock fix): `Ran 546 tests … OK
+  (skipped=1)`, ~3.4 h. Ruff and `makemigrations --check` clean.
+- Why the earlier runs deadlocked: another process was running tests on the shared `test_lms` database at the same
+  time, opening a connection every few seconds. Each run also closes the other sessions on its database when it
+  starts, so the two runs broke each other. Our runs now use their own databases through the existing
+  `TEST_DB_NAME` setting (`test_lms_programs`, `test_lms_full`). The other run was left alone.
+
+**e2e branch** (the disposable one; never dev or production):
+- The 44 pending migrations applied there (user request "run the e2e tests", NEEDS-USER #3 option A), including
+  `identity 0007`. `showmigrations`: 0 pending.
+- `seed_programs` run there: PCP, MM, ME and MBA seeded.
+- One existing row changed: a leftover test video library (`vz.test`) was a second "default" library, so some
+  test videos got thumbnails at an address that doesn't exist. Its `is_default` is now false. Nothing deleted.
+
+**Harness fixes** (`tools/harness/`):
+- `e2e_staff.py`: the staff account holds the Admin role (a staff account with no role now sees no console area).
+  Role names after the password add one staff member per role.
+- The harness uses its own Redis database (`redis://localhost:6379/9`, `E2E_REDIS_URL` overrides it) in `serve.py`,
+  `lib.js` and `on_e2e.py`. A dev Celery worker on the same Redis was taking half the e2e tasks and running them
+  against the dev database (they found nothing and did nothing), so M3's compliance statuses never appeared.
+- `e2e_course.py`: the course title carries the run's timestamp (`Every Lecture Type (E2E) <stamp>`). Earlier runs
+  left many courses with the same name, so the M6 and demo search steps matched several.
+- `e2e_m4.js`: "Next" waits for the address to change, and the loop waits up to 5 s for the quiz or assignment
+  before moving on. It was reading the previous lesson's page and skipping past the quiz. Failed requests are
+  listed by address.
+- `e2e_m6.js`: the footer now has a real privacy policy (Q29, 2026-11-16), so the check is "the link opens
+  /privacy", not "no Privacy link". Applying to teach needs an account, so a visitor clicking "Teach on LearnHub"
+  goes to sign-in and back to /teach. The script was written before both changes; neither is a regression.
+- New `e2e_roles.js`, 6 steps:
+  1. Curriculum designer: only programs and courses, "no access" on money pages, no studio Money.
+  2. The four seeded programs: module 1 has a video, a quiz and the module task, and no reflection.
+  3. Support: no announcements, templates or earnings.
+  4. Finance: dashboard and payouts, not courses.
+  5. Admin: every area.
+  6. Page width: 90% on a wide screen, no sideways scroll on a phone.
+
+**Real bugs the E2E runs found and fixed** (both older than today's work, in the B2C token flow):
+1. **Unlocking with tokens answered 500 on every real request.** `platform.content_entitlements` is staff-write
+   only (FORCE RLS), and a learner's own request has no staff key. The service tests wrapped every call in a staff
+   context, which hid it. Fix (`apps/commerce/unlock.py`): after the service's own checks (price, balance, the
+   spend), only the grant (entitlement, its link on the spend, the enrolment) runs as a narrow elevated write, for
+   that user only. New `UnlockHttpTest` calls the real endpoint as the learner. Without the fix 2 of its tests fail
+   with the same RLS error.
+   - Reviewer round: only the entitlement insert is elevated now (`_grant`). The spend link and the enrolment
+     don't need the staff key, so they run as the learner.
+   - Two unlocks at the same time (two tabs) used to give a 500 on the unique constraint. The second is now refused
+     as "already unlocked" (409, which the page treats as success) and its spend rolls back. Tested, as is the
+     enrolment that opens the player.
+   - Unlock and course-access tests: 24/24 pass. M6 re-run on the final code passes.
+2. **After an unlock, the learner wasn't taken to the player.** The unlock hook refreshes the course, which removes
+   the Unlock button, and React Query skips per-call `mutate(…, { onSuccess })` callbacks of an unmounted component.
+   `features/b2c/UnlockButton.tsx` now awaits `mutateAsync`. M6 step 5a checks it.
+
+**Harness bugs, not app bugs** (each one hid a real result):
+- `e2e_m4.js` deleted the handout file before the browser finished uploading it. The upload step passed anyway (it
+  waited for the word "handout", which the lesson title already contains), so a lecture file was never attached in
+  23 harness runs. The step now waits for the file's "Download <name>" button. The file really attaches (checked in
+  the database). Bunny's embedded-player probes and telemetry (`*.bunnyinfra.net`, `rum-metrics.bunny.net`) and
+  cancelled requests no longer fail the run; any other failed request still does, with its address.
+- `e2e_b2c.py`: a paid course needs its token price before it can be submitted (B2C publish checklist), so the
+  fixture sets it first.
+- M6 and demo: several checks matched more than one element after later screens added similar wording (the
+  footer's "Verify a certificate", "Pricing tools", "No pending invitations", the course subtitle, and the header
+  "Courses" link). Headings are matched exactly now, and the stats checks look only in the side column. The plans
+  page heading is "Choose how you want to learn." since the B2C redesign.
+
+**Open, for the user (not changed):** a learner's assigned company courses show on My learning only while that
+company is chosen under "Learning as" in the account menu. Signed in as "Personal", company-owned courses aren't
+readable (catalog RLS reads a company's private courses only in that company's context), so a learner who never
+switches sees "No courses yet". The M6 learner now switches first, as designed. Changing it means widening a
+database policy, which needs the user's decision.
+
+**E2E results:** every script passes: `e2e_roles.js` (6/6), M1, M2, M3, M4 (32 steps), M5, M6 and demo. The final
+clean run of the whole set is recorded below.
+
+## Staff roles: every console area has a permission (2026-11-28, user request)
+
+Problem: only the Programs pages and inclusion checked permissions. Every other console area (sales, payouts,
+commissions, pricing, people, companies, settings, audit) was open to any staff account, and the Studio showed
+"Sales & earnings" and "Payouts" to staff building programs. User decisions: the role matrix below as proposed;
+Curriculum designers get programs **and** courses; the existing Admin role may be updated on Neon.
+
+- **Permissions** (`core/staff_perms.py`): new `courses.manage`, `people.view`, `people.manage`, `finance.view`,
+  `finance.manage`, `payouts.manage`, `support.manage`, `companies.manage`, `settings.manage`. `AREAS` maps a console
+  area to (read code, change code); `console.common.staff(request, area)` checks the read code for GET and the
+  change code otherwise. 25 console modules now name their area (courses, people, finance, payouts, support,
+  companies, settings). `people.manage` was added so Support can view people but not suspend or approve them.
+- **Mixed pages:** the dashboard needs `finance.view` (others land on their first allowed page); header search
+  shows only result groups the person may open; sidebar badges are 0 for areas they can't open; the price-tier
+  list is readable with `finance.view` or `companies.manage` (company packages need it).
+- **Default roles:** Admin (all), Curriculum designer (programs.build, courses.manage, reports.view), Cohort manager
+  (cohorts.manage, seats.approve_swap, reports.view), Tutor (groups.teach), new Finance (finance.view/manage,
+  payouts.manage), new Support (support.manage, people.view), new Company accounts (companies.manage).
+- **`/api/v1/identity/me`** returns `staff_permissions`; types regenerated.
+- **Frontend:** console menu items carry `perm`; ConsoleShell hides what the person can't open, sends `/console`
+  to the first allowed page without `finance.view`, and shows "You don't have access to this page" for a blocked
+  menu path. Studio hides the Money section, and `/studio/revenue` and `/studio/payouts` redirect, for anyone who
+  isn't an approved instructor.
+- **Migration `identity 0007_console_area_permissions`** (adds only): Admin gains all new codes, Curriculum designer
+  `courses.manage`, Cohort manager `seats.approve_swap`; inserts Finance, Support, Company accounts; staff with no
+  role get Admin. Writes use queryset updates on the owner connection with the staff key (FORCE RLS).
+  **Applied on dev 2026-11-28** (user approved). Still to run on e2e and production.
+- **Reviewer findings fixed:**
+  - `people.manage` could change an Admin's sign-in email (account takeover): editing a **staff** account now needs
+    `roles.manage` (403 `staff_account`).
+  - A course price is money: `PUT /console/courses/{id}/price` also needs `finance.manage`; the Courses sheet
+    hides the price picker without it. The Instructors page hides "keeps %" without `finance.manage`.
+  - Cross-area lists a page needs (new `common.staff_any`): the student lookup (`people.view`, `finance.view` or
+    `companies.manage`: token wallets, company pages), course prices (`finance.view` or `companies.manage`:
+    company package picker), the broadcast company list (`support.manage` or `settings.manage`: audit filter);
+    the Pricing and Promotions switches save through settings with `finance.manage` (those keys only); search
+    shows courses and instructors to `finance.view` (commission rule picker).
+  - Migration 0007: also adds the new codes to any role holding `roles.manage` (an admin role renamed by the
+    provider); staff with no role get a narrow "Console (legacy access)" role (the 9 area codes, no roles or
+    programs) instead of Admin. On dev nobody was without a role, so dev is unaffected.
+  - Changing roles refreshes `me`, so the menu updates at once.
+- **User decisions after the review (same day):**
+  - Announcements (broadcasts) and notification templates moved from Support to Settings (`settings.manage`);
+    Communications hides those two tabs without it. Support keeps tickets, notifications and reviews.
+  - Instructor money only with `finance.view`: the people endpoints blank earnings, the instructor's share,
+    commission rules, balance, monthly earnings, payouts and a student's spend for anyone else, and the
+    Instructors page hides those columns, tabs and the CSV money columns.
+- **Tests:** new `core.tests.test_console_role_access`; factory staff (`f.users()`) and two console test files now
+  hold the Admin role (`f.admin_role`).
+
+## M23 seed: our own demo programs (2026-11-28, user decision)
+
+The user chose not to export or import anything from LMS_v2 (closes NEEDS-USER #2). `seed_programs` now ships
+four programs written by us, inspired by LMS_v2's module titles and weekly rhythm:
+- **PCP** Project Controls Professional L6 (6 modules, 18 weeks), **MM** Marketing Manager L6 (4 modules, 16 weeks),
+  **ME** Marketing Executive L4 (3 modules, 12 weeks) and, new, **MBA** Executive MBA (6 modules, 18 weeks).
+- Every week has its own title: a live session and a reading (summary and key ideas). The last week of each module
+  adds a module task (assignment). **No weekly reflection** (user decision, same day): removed from the files and
+  from the command's standard week; on dev each program got version 2 without them (draft, delete, publish, the
+  builder's own path; version 1 is retired, nothing deleted from it). OTJ and CPD minutes are set per component.
+- **Each module also has one video and one quiz** (user request, same day). The quiz (4 questions: single choice,
+  multiple response, true or false; pass mark 70%) sits in the module's last week before the module task. The video
+  is an existing finished Bunny upload chosen by topic (e.g. `pm-5.mp4` "Scheduling and the critical path" for
+  the scheduling module), shared, never copied. The seed finds it by file name; on an install without it the video
+  is left out and the command says so (never a fake video). Command: new `finished_video()`, quiz questions,
+  skipped-video note. On dev each program got **version 3** with them (draft, add, reorder, publish).
+- **Bug fixed: a shared video showed "Couldn't load this / Course not found" in the builder.** `studio._video` only
+  checked the first course that used the video (here an instructor's "Brand Identity Design"), so the program's
+  editor got a 404 from `/studio/media/{id}` and `/details`. Now: seeing a video needs edit rights on ANY course
+  that uses it (or being its uploader); changing it (parts, thumbnail, captions) needs ALL of them, else 403
+  `video_shared`. Test: `apps.catalog.tests.test_studio_shared_video` (written, not yet run: the test database was
+  held by another session).
+- **Placeholder videos removed (user decision, same day).** Many "ready" videos on dev are demo placeholders from
+  the old seed (no Bunny video behind them), and the first pick used 11 of them, so the builder showed "This video
+  isn't on the video service" (409). `finished_video()` now requires a Bunny GUID and library. Dev got **version 4**
+  of MBA, ME and MM without the 11 (PCP unchanged). Videos left: PCP 6 (`pm-1..6`), MM 1 (AI in marketing), MBA 1
+  (`pm-3` Stakeholders), ME none. The seed files match. Real marketing and business videos are for the user to upload.
+- Each program carries its KSBs inline (version `demo`, our own short wording), so it seeds offline with components
+  mapped to KSBs. MBA uses a custom outcome set `LH-MBA`. If a standard with the same code is already imported,
+  the seed uses that one instead.
+- Files: `backend/apps/delivery/seed/programs/{pcp,mm,me,mba}.json`, made by a one-off generator (not in the repo).
+  The command code is unchanged apart from comments.
+- New test `test_shipped_programs_seed` seeds all four files; the file check now expects exactly the four.
+- **Run on dev 2026-11-28** (user request): `seed_programs --offline --by admin@learnhub.example.com`, all four seeded.
+  Dev has no superuser, hence `--by`. Local Redis wasn't running, so it ran with `REDIS_URL=` (in-memory cache,
+  inline tasks) for that one command. Not run on e2e or production.
+- The seed tests were cut off by Neon dropping the connection ("terminating connection due to administrator
+  command"); the file checks passed. Re-run `apps.delivery.tests.test_seed_programs` when Neon is quiet.
+
 ## Navigation upgrade (2026-11-28, user request)
 
 Plan: `/home/kent/.claude/plans/lovely-leaping-starlight.md`.
@@ -1356,3 +1740,149 @@ BLOCKED items (still open — PR 2 cannot close):
 - **T03** default grant expiry duration.
 - **F02** bonus-campaign activation funding model.
 - Default TopUp bounds per currency.
+
+## Seat order: whole programme or chosen modules (2026-11-29)
+- **Backend:** the seat catalogue (`corporate/program_seats.py`, `SeatProgramOut.modules`) now lists each programme's modules (key, title, position, weeks) in one query. `test_program_seats` asserts the modules.
+- **Frontend:** `SeatOrderBuilder.tsx` is rebuilt. Each programme card has:
+  - a module rail (bars sized by weeks that fill to show what the choice covers);
+  - "How they learn" (only when recorded and live both exist);
+  - "Whole programme" or "Choose modules" (a ticked list; "Not sold alone" when a module has no offer);
+  - the saving against buying every module, plus a nudge to switch when every module is ticked;
+  - an intake picker for live, one seat stepper (at least the minimum), and "Add to order", which adds one line per item.
+- **The order** is grouped by programme, with per-line steppers and prices, and a warning when the whole programme and single modules are both in it. Saving, Stripe checkout and `prices_changed` work as before. Native radios and checkboxes keep it keyboard-accessible.
+- **Verified:**
+  - `tsc` and `vite build` pass; the main chunk is unchanged;
+  - `e2e_m24` passes: it now ticks a module, then the whole programme, 2 seats each, and pays;
+  - `/business/program-seats/buy` is added to the phone and dark checks. No overflow, no console errors, no 5xx;
+  - light, dark and phone screenshots checked.
+- **Data:** no migration. A module with no active offer of its own shows "Not sold alone"; admins add module offers in the console.
+
+## M26: one-step company sign-up, then the Marketplace (2026-11-29)
+User decisions (2026-11-29):
+- "franchises" are the existing **Site** level, shown as "Sites or branches";
+- buying happens in a **Marketplace in the workspace**;
+- a Breathe HR key given at sign-up **connects and starts the first import**;
+- companies stuck in the old setup **open on the owner's next visit** (no bulk update).
+
+This replaces M22 D8/D9's "workspace opens once the first order is paid".
+
+- **Backend**
+  - `program_seats.signup`: the company is created **active**. New optional `sites` and `departments` (up to 50 each; trimmed, plain text, no repeats; at most 160 characters) become units under the company root.
+  - The signup API also takes an optional `hr_api_key` and `hr_environment`. After the company is saved it calls `integrations.services.connect` and then `queue_sync`. A refused key returns `hr_error`, and the company is kept.
+  - New `POST /corporate/program-seats/open`: opens a company left in `ordering` or `awaiting_payment`. It is safe to repeat and admin-only (`open_setup`, audited).
+  - The checklist gains `buy` (any paid programme-seat order or course-seat purchase), pointing to `/business/marketplace`.
+- **Frontend**
+  - `/business/start` is one form. Every section except the name is optional: billing, about, **Sites and departments** (add-a-name lists), **HR system** (Breathe key and Live or Sandbox), and brand.
+  - Saving goes straight to `/business`, with a toast, or a warning if Breathe refused the key. An owner of a stuck company is opened and sent to `/business`.
+  - New **Marketplace** (`/business/marketplace`, first in the Company training nav):
+    - tab "Programmes and modules": the seat order builder, which stays mounted when you switch tabs, so the order isn't lost;
+    - tab "Courses": the course package catalogue with a search box. `PackagesPage` now exports `PackageCatalogue`.
+  - Program seats has an **"Invite people with a seat"** section (the old wizard's invite step), placed below the seat cards. "Buy more seats" goes to the Marketplace.
+- **Bug found by E2E and fixed:** switching Marketplace tabs used to wipe the order being built.
+- **Verified**
+  - `tsc` and `vite build` pass; the main chunk grew by under 1 kB.
+  - `e2e_m24` (rewritten) passes all steps: form with a site and a department, then the dashboard with "Buy training", then the Marketplace order and payment, then invite with seats, then top-up, accept, ask to join, and settings. There are no console errors and no 5xx.
+  - The phone and dark checks now include `/business/marketplace` and `?tab=courses`; no overflow; screenshots checked.
+  - New tests in `test_setup_wizard.OpenSignupTest` (signup opens with units, HR key connected or refused, old setup opens). `test_program_seats` is updated for the open-at-signup flow.
+- **No migration.** `/business/program-seats/buy` and `BuySeatsPage` still work (old links).
+
+## M27: instructors' courses sold to companies (2026-11-29)
+User decision (2026-11-29): do A, B and C; company sales pay the **same revenue share** as a marketplace sale.
+
+- **A: what can be a company package.**
+  - Console `create_offering`, and switching a package back on, need a **published** course. An instructor's course also needs the instructor's go-ahead (`_check_sellable`).
+  - The company package list and recorded checkout hide packages on courses that are not published, or that the instructor has withdrawn.
+  - The console package list shows who made each course ("LearnHub" or "By <instructor>") and flags packages companies can't see.
+- **B: instructor earnings.**
+  - `payouts.services.record_company_sale` creates one earning per instructor at the marketplace rate (a matching rule, else their own rate, else the default), on what the company paid in GBP, with the normal hold.
+  - It is called on a full card payment (`fulfillment`), on each paid instalment (`instalments`) and on a paid quote (`quotes`). It is idempotent, using unique constraints per purchase and per instalment.
+  - Live training (provider-delivered) and LearnHub's own courses earn no instructor share.
+  - `record_company_refund` takes back the refunded part when a company refund is processed (`cancellations`), never more than is left.
+- **C: opt-in.**
+  - New `PUT /studio/courses/{id}/company-sales` (allowed, suggested price a seat). The studio course detail now includes `company_sales`.
+  - The Pricing tab has a **"Sell to companies"** card. Turning it off switches the course's company packages off; seats already bought stay.
+  - New `GET /console/corporate/suggestions` and a **"Suggested by instructors"** card in Console › Company packages, with learner price, suggested price, instructor share and "Make a package", which opens the form with the course chosen.
+- **Migrations (additive only):**
+  - `catalog 0016_m27_company_sales`: `courses.company_sales` and `company_price_gbp_minor`;
+  - `payouts 0007_m27_company_sales`: `earnings.seat_purchase` and `seat_instalment`, plus 2 partial unique constraints.
+  - Applied on **e2e** and, with the user's OK (2026-11-29), on **dev**.
+- **Bug found by tests and fixed:** a second refund on the same purchase could take back more than was earned. Refunds are now capped by what's left.
+- **Verified**
+  - `apps.payouts` (including the new `test_company_sales`, 7 tests), `corporate test_checkout`, `test_cancellations` and the API contract test pass: 45 tests, then the 7 again after the fix. ruff is clean, and `makemigrations --check` is clean.
+  - `tsc` and `vite build` pass.
+  - New `tools/harness/e2e_m27.js` passes, with no console errors or 5xx: instructor opts in at £35, staff make the package from the suggestion, and the instructor sees "On sale to companies now". Phone and dark checks show no overflow.
+- **Knock-on effect:** "Python for Absolute Beginners" on dev is an instructor's course (Daniel Reeve) that was never opted in. Under rule A, companies no longer see its packages until that instructor turns on "Sell to companies".
+- **Non-GBP quotes and instalment plans fixed** (user asked, 2026-11-29). They used to store the foreign amount as if it were pence.
+  - New `corporate/fx.gbp_total` converts at today's rate, the same way learner orders do. Purchases now store the real `gbp_total_minor` and `fx_rate`.
+  - Quotes are valued when paid. If no rate exists then, the paid seats are still given and an error is logged.
+  - Instalment plans are valued when staff create them.
+  - Console quote creation refuses a currency we don't sell in, or one with no exchange rate.
+  - Tests: `NonGbpCompanySalesTest`. A €250 quote at 1.25 is £200, and the instructor earns £140 at 70%. A EUR instalment plan is valued in pounds. A currency with no rate is refused.
+  - Existing rows are not rewritten. Earlier non-GBP purchases (if any) keep their old pound value; rewriting them would change data, so it needs the user's OK.
+
+## M25: who sees what, reviewer findings fixed (2026-11-29)
+The reviewer's 9 findings on M25 (company accounts vs personal accounts) are fixed:
+1. **Logging in while another account is signed in** no longer swaps accounts silently. The login page now says "You're signed in as X on this browser" and offers "Log out and continue" or "Stay signed in". Logging out also clears the remembered invite, the chosen company and every cached list (`forgetSession`).
+2. **After confirming their email,** an organisation account goes to "Set up your company" (or "Open your workspace" if it already runs one), not to "Start learning". `e2e_m25` now follows that button instead of logging in again.
+3. **No shop controls for company accounts:**
+   - course and programme pages show "Buy seats for your team" (for managers) and "Also learn for yourself" in place of cart, buy, wishlist, unlock and subscribe (`CompanyShopNotice`);
+   - the home page hides the plan offers;
+   - `/plans` is a shop path (it redirects to the workspace);
+   - the footer hides Plans and Teach, and "Training for teams" goes to the Marketplace.
+4. **Server:** `POST /commerce/programs/unlock-module` now refuses company accounts. `POST /commerce/tokens/access/course/{id}/enrol` allows them, because it only opens access the person already has (for example, a staff grant). Tests are in `test_account_kind`.
+5. **Server rule:** an owner, admin or manager invite accepted by an account made for it (signed up after the invite was sent, within a day) makes a company account, even if the sign-up cookie was lost. Learner invites and older accounts keep their kind (`org.services._company_kind_for_new_manager`, `NewManagerInviteTest`).
+6. **The `signup_as` cookie** is cleared on logout, once the account is made, and whenever someone is signed in.
+7. **On `/business/start`,** a manager (not owner or admin) whose company isn't open yet sees "Your company is still being set up" instead of the create form.
+8. **"For organisations"** now also shows to signed-in learners who run no company (it goes to `/business/start`), as the brief's table says. *Note:* the brief mentions a "compliance" role, but `core/permissions.py` has none (owner, admin, manager, learner), so there is nothing to add for it.
+9. **The `e2e_m25` console filter** no longer ignores every 401/403/404/409. It lists exactly the expected ones by URL. The 409 retry is gone.
+
+**Bugs the stricter filter found, and fixed:**
+- Accepting an invitation fetched the used invitation again (404), because switching workspace reset every query. Invitation previews are now left out of that reset.
+- A newly invited manager with no team got "Couldn't load this" on the dashboard and no company name in the header. The dashboard now says "You don't manage a team yet". `GET /org/company` checks the role only, not managed teams. Test: `test_a_new_manager_with_no_team_still_sees_the_company`.
+
+**Verified:**
+- Backend: `apps.identity`, `apps.commerce` and `apps.org` (107 tests). Then `test_account_kind` (5 tests), the business API test and the API contract test pass again after the last fixes.
+- ruff is clean.
+- `tsc` and `vite build` pass. The entry chunk is 152.9 kB, the same as before.
+- E2E: `e2e_m25`, `e2e_m24`, `e2e_m27`, `e2e_m3` and `e2e_m6` all pass with no console errors or 5xx.
+  - `e2e_m25` also checks that a company account sees no buy buttons on a course page and is sent away from `/plans`.
+
+No migrations.
+
+## M26 and M27: reviewer findings fixed (2026-11-30)
+The reviewer ran on M26 and M27. The user asked for all 7 findings and the nits to be fixed:
+1. **One "can it be sold" rule for every way a company buys.**
+   - New `apps/corporate/selling.py` (`sellable_offerings`, `why_not_sellable`, `check_offering`) is used by the package list, card checkout, console quotes (on creation and again before sending), instalment plans, live training requests and live checkout.
+   - A course is sold only while published, not removed, and (for an instructor's course) opted in.
+   - Quotes already sent while the course was on sale stay payable, and the instructor earns on them.
+   - Old packages on dev were **not** switched off in bulk (that would change data). The rule now hides them instead.
+2. **Sending the company sign-up twice** (double click or retry) within 2 minutes, with the same name, hands back the company the first request made. It doesn't connect Breathe HR again. Test: `test_the_same_signup_sent_twice_makes_one_company`.
+3. **Refunds on invoice payments (quotes, instalment plans).**
+   - The console's Refund dialog now says "Refund it in Stripe first, then record it here", with an optional Stripe refund ID.
+   - Recording it takes the instructors' share back, like a card refund.
+   - Amounts are typed and shown in the currency the company paid in, and can't exceed what was paid.
+   - New fields: `ConsoleRefundIn.manual` and `reference`; `ConsoleCancellationOut.purchase_currency`, `purchase_exponent`, `purchase_total_minor` and `paid_by_invoice`.
+4. **"Suggested by instructors"** works out instructor rates in one batch (`payouts.preview_rates`). Query-count test: same queries for 1 or 4 courses.
+5. **A paid foreign-currency quote with no rate on the day** now uses the rate kept when the quote was made (new column `corporate_quotes.fx_rate`), instead of valuing the sale at £0.
+6. **Two refunds at once on one purchase** can no longer take back more than was earned: the purchase row is locked while it is worked out.
+7. **Managers on the Marketplace** see "Only company admins can buy programme seats" instead of an error, and can still browse the courses.
+
+**Nits fixed:**
+- Sign-up uses the generated `SeatSignupOut` type.
+- The Pricing tab's company-sales line now fits the course's real state.
+- The suggestions card shows an error state.
+- The console shows the server's reason a package is off sale ("removed", "not published", "the instructor hasn't agreed").
+- A search with no results says so.
+- The stale top-up return path now points to the Marketplace.
+- Instalment earnings now add up exactly to the purchase's pound value (test: `test_instalments_add_up_to_the_purchase_in_pounds`).
+
+**Business questions added:** `docs/client-questions.md` rows 54 (co-instructor consent) and 55 (instructor share on live training).
+
+**Migration (additive only):** `corporate 0022_m27_quote_fx_rate`, which adds the nullable `corporate_quotes.fx_rate` column. It is applied on **e2e** and, with the user's OK (2026-11-30), on **dev**.
+
+**Verified:**
+- 33 targeted backend tests pass: `test_company_sales` (with 5 new tests), `OpenSignupTest`, `test_cancellations` and the API contract test.
+- ruff is clean. `makemigrations --check` is clean apart from the new migration listed above.
+- `tsc` and `vite build` pass. The entry chunk is 152.9 kB, unchanged.
+- E2E `e2e_m24` and `e2e_m27` pass with no console errors or 5xx, including phone and dark mode.
+- **Not run this time** (the user asked to save time): the full corporate backend suite.

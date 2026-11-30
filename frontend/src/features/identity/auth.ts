@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { ApiError, api, csrfToken, unwrap } from '@/api/client'
 import { forgetInvite } from '@/lib/next'
+import { setCurrentOrgId } from '@/lib/workspace'
 import { leavePage } from '@/lib/unsaved'
 import { forgetVisits } from '@/lib/visits'
 
@@ -29,6 +30,13 @@ async function call(method: string, path: string, body?: unknown, headers: Recor
 
 export type Me = Awaited<ReturnType<typeof fetchMe>>
 const fetchMe = () => unwrap(api.GET('/api/v1/identity/me'))
+
+/** Does the signed-in staff member hold this permission (core/staff_perms.py)? The server
+ * checks it anyway: this only hides controls that would be refused. */
+export function useStaffPerm(code: Me['staff_permissions'][number]) {
+  const { data: me } = useMe()
+  return !!me?.staff_permissions.includes(code)
+}
 
 /** The signed-in person (with their company memberships), or null for visitors. */
 export function useMe() {
@@ -77,11 +85,35 @@ function raise(r: AllauthResponse): never {
   )
 }
 
+/** The browser is already signed in as someone else: the page asks before switching. */
+export class SignedInAsOther extends Error {
+  email: string
+  constructor(email: string) {
+    super(`You're signed in as ${email}.`)
+    this.email = email
+  }
+}
+
+/** Forget everything that belonged to whoever was signed in on this browser (as logging out does). */
+function forgetSession(qc: ReturnType<typeof useQueryClient>) {
+  forgetInvite()
+  setCurrentOrgId(null)
+  qc.clear()
+}
+
 export function useLogin() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async (v: { email: string; password: string }): Promise<'signed-in' | 'mfa'> => {
       const r = await call('POST', '/auth/login', v)
+      // 409: this browser is already signed in (confirming an email signs you in, perhaps in
+      // another tab). The same person carries on; someone else is never signed out unasked.
+      if (r.status === 409) {
+        const who = await call('GET', '/auth/session')
+        const email = (who.data?.user as { email?: string } | undefined)?.email ?? ''
+        if (email && email.toLowerCase() === v.email.trim().toLowerCase()) return 'signed-in'
+        throw new SignedInAsOther(email || 'someone else')
+      }
       // 2-step sign-in: the password was right, now the code from the authenticator app
       if (r.status === 401 && r.data?.flows?.some((f) => f.id === 'mfa_authenticate' && f.is_pending)) return 'mfa'
       if (r.status !== 200) raise(r)
@@ -89,6 +121,23 @@ export function useLogin() {
     },
     // refetch even when no screen is showing the user yet (the sign-in page), so the
     // next page already knows who is signed in
+    onSuccess: (r) => (r === 'signed-in' ? qc.refetchQueries({ queryKey: ['me'], type: 'all' }) : undefined),
+  })
+}
+
+/** "Log out and sign in as me": ends the other person's session, forgets their data in this tab,
+ * then signs in. A wrong password now leaves nobody signed in (the person chose to switch). */
+export function useSwitchAccount() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (v: { email: string; password: string }): Promise<'signed-in' | 'mfa'> => {
+      await call('DELETE', '/auth/session')
+      forgetSession(qc)
+      const r = await call('POST', '/auth/login', v)
+      if (r.status === 401 && r.data?.flows?.some((f) => f.id === 'mfa_authenticate' && f.is_pending)) return 'mfa'
+      if (r.status !== 200) raise(r)
+      return 'signed-in'
+    },
     onSuccess: (r) => (r === 'signed-in' ? qc.refetchQueries({ queryKey: ['me'], type: 'all' }) : undefined),
   })
 }
@@ -173,12 +222,21 @@ export async function recoveryCodes(regenerate = false): Promise<string[]> {
   return ((r.data as { unused_codes?: string[] } | undefined)?.unused_codes ?? []) as string[]
 }
 
+/** M25: the Organisation side of sign-up makes a company account (no shop). The server reads this
+ * short-lived cookie only while it creates a NEW account; the Learner side clears it. */
+export function setSignupAudience(audience: 'learner' | 'org') {
+  document.cookie = audience === 'org' ? 'signup_as=org; Max-Age=900; Path=/; SameSite=Lax' : 'signup_as=; Max-Age=0; Path=/; SameSite=Lax'
+}
+
 export function useSignup() {
   return useMutation({
-    mutationFn: async (v: { email: string; password: string }) => {
+    mutationFn: async ({ audience = 'learner', ...v }: { email: string; password: string; audience?: 'learner' | 'org' }) => {
+      setSignupAudience(audience)
       const r = await call('POST', '/auth/signup', v)
+      const made = r.status === 200 || (r.status === 401 && r.data?.flows?.some((f) => f.id === 'verify_email'))
+      if (made) setSignupAudience('learner') // the account exists: the choice is used up
       if (r.status === 200) return 'signed-in'
-      if (r.status === 401 && r.data?.flows?.some((f) => f.id === 'verify_email')) return 'verify-email'
+      if (made) return 'verify-email'
       raise(r)
     },
   })
@@ -239,11 +297,11 @@ export function useLogout() {
   return useMutation({
     mutationFn: () => call('DELETE', '/auth/session'),
     onSettled: () => {
-      // an invitation waiting in this browser belongs to whoever was signed in
-      forgetInvite()
+      // an invitation, the chosen company and cached lists belong to whoever was signed in
+      forgetSession(qc)
+      setSignupAudience('learner') // a half-finished organisation sign-up never carries over
       // recent pages and Back labels name people and records
       forgetVisits()
-      qc.clear()
       // A full reload to the home page guarantees a clean logged-out state with no stale,
       // user-scoped cache lingering (a client-side navigate can leave the UI showing the
       // old session until the next manual refresh).
@@ -253,7 +311,8 @@ export function useLogout() {
 }
 
 /** Google / Microsoft: allauth expects a real form POST so the browser follows the redirect. */
-export function providerRedirect(provider: string, next = '/') {
+export function providerRedirect(provider: string, next = '/', audience: 'learner' | 'org' = 'learner') {
+  setSignupAudience(audience) // a first Google / Microsoft sign-in creates the account
   const form = document.createElement('form')
   form.method = 'POST'
   form.action = `${BASE}/auth/provider/redirect`

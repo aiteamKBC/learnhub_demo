@@ -25,6 +25,12 @@ export function useCompanySignup() {
   return useMutation({ mutationFn: (body: S['SeatSignupIn']) => unwrap(api.POST('/api/v1/corporate/program-seats/signup', { body })) })
 }
 
+/** M26: a company left in the old setup (nothing paid yet) opens when its owner comes back.
+ * The caller refetches `me`, so the workspace guard sees the open company. */
+export function useOpenSetup() {
+  return useMutation({ mutationFn: () => unwrap(api.POST('/api/v1/corporate/program-seats/open')) })
+}
+
 /** The company being set up: its state and the order being built. While a payment is on its
  * way back from Stripe (`poll`), it asks again every few seconds until the webhook has landed. */
 export function useSeatSetup(poll = false, enabled = true) {
@@ -138,4 +144,49 @@ export function useConsoleDecideSwap() {
       unwrap(api.POST('/api/v1/console/seat-swaps/{swap_id}/decide', { params: { path: { swap_id: id } }, body })),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['console', 'seat-swaps'] }),
   })
+}
+
+// ---------------------------------------------------------------- M24: the setup wizard
+export type CompanyProfile = S['SeatCompanyProfileOut']
+export type InviteResult = S['SeatInviteResultOut']
+export type ChecklistItem = S['SeatChecklistItemOut']
+
+export function useCompanyProfile(enabled = true) {
+  return useQuery({ queryKey: key('profile'), queryFn: () => unwrap(api.GET('/api/v1/corporate/program-seats/profile')), enabled })
+}
+
+export function useUpdateCompanyProfile() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: S['SeatCompanyProfileIn']) => unwrap(api.PATCH('/api/v1/corporate/program-seats/profile', { body })),
+    onSuccess: (data) => qc.setQueryData(key('profile'), data),
+  })
+}
+
+/** Invite many people, each with an optional seat. Seats held for them show as used on the
+ * lines, and the pending invitations list gains them. */
+export function useInviteTeam() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (rows: S['SeatInviteRowIn'][]) => unwrap(api.POST('/api/v1/corporate/program-seats/invite-team', { body: { rows } })),
+    onSuccess: () =>
+      Promise.all([
+        seatsChanged(qc),
+        qc.invalidateQueries({ queryKey: key('checklist') }),
+        qc.invalidateQueries({ queryKey: ['org', 'invites'] }),
+        qc.invalidateQueries({ queryKey: ['org', 'people'] }),
+      ]),
+  })
+}
+
+/** Out of seats: more seats for an item already bought. Returns Stripe's page to pay on. */
+export function useTopUp() {
+  return useMutation({
+    mutationFn: ({ lineId, seats, back = 'seats' }: { lineId: string; seats: number; back?: 'seats' | 'setup' }) =>
+      unwrap(api.POST('/api/v1/corporate/program-seats/lines/{line_id}/top-up', { params: { path: { line_id: lineId } }, body: { seats, back } })),
+  })
+}
+
+export function useSetupChecklist(enabled = true) {
+  return useQuery({ queryKey: key('checklist'), queryFn: () => unwrap(api.GET('/api/v1/corporate/program-seats/checklist')), enabled })
 }

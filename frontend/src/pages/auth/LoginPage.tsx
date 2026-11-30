@@ -5,7 +5,7 @@ import { useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Field, Input } from '@/components/ui/input'
 import { PasswordInput } from '@/components/ui/password'
-import { AuthError, useLogin, useMfaAuthenticate } from '@/features/identity/auth'
+import { AuthError, SignedInAsOther, useLogin, useMfaAuthenticate, useSwitchAccount } from '@/features/identity/auth'
 import { usePublicSettings } from '@/features/platform/api'
 
 import { AudienceSwitch, orgSignupNext, useAudience } from './AudienceSwitch'
@@ -23,20 +23,25 @@ export function LoginPage() {
   // someone who runs a company opens its workspace; someone who runs none is offered to set one
   // up (the workspace guard would otherwise send them to their own learning)
   const land = () => {
-    if (!org || nextParam) return navigate(next, { replace: true })
-    const me = qc.getQueryData<{ memberships?: { role: string }[] } | null>(['me'])
+    const me = qc.getQueryData<{ account_kind?: string; memberships?: { role: string }[] } | null>(['me'])
+    // M25 (V7): a company account works in its company, whichever side of the page it used
+    const company = me?.account_kind === 'company'
+    if ((!org && !company) || nextParam) return navigate(next, { replace: true })
     const manages = me?.memberships?.some((m) => ['owner', 'admin', 'manager'].includes(m.role))
     navigate(manages ? '/business' : orgSignupNext, { replace: true })
   }
   const navigate = useNavigate()
   const login = useLogin()
+  const switchAccount = useSwitchAccount()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const mfa = useMfaAuthenticate()
   const [step, setStep] = useState<'password' | 'code'>('password')
   const [code, setCode] = useState('')
   const { settings } = usePublicSettings()
-  const err = login.error instanceof AuthError ? login.error : null
+  const err = (switchAccount.error ?? login.error) instanceof AuthError ? ((switchAccount.error ?? login.error) as AuthError) : null
+  // another person is already signed in on this browser: never swap them out without asking
+  const other = login.error instanceof SignedInAsOther && !switchAccount.isSuccess ? login.error : null
   const signupQuery = new URLSearchParams([...(org ? [['as', 'org']] : []), ...(params.get('next') ? [['next', next]] : [])]).toString()
   const signupHref = signupQuery ? `/signup?${signupQuery}` : '/signup'
 
@@ -107,6 +112,26 @@ export function LoginPage() {
             Forgot password?
           </Link>
         </div>
+        {other ? (
+          <div role="alert" className="grid animate-reveal gap-3 rounded-md border border-warning/40 bg-warning-soft px-3 py-3 text-sm">
+            <p>
+              You're signed in as <strong className="break-all">{other.email}</strong> on this browser. Log out of that account to sign in as {email.trim() || 'someone else'}?
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                size="sm"
+                loading={switchAccount.isPending}
+                onClick={() => switchAccount.mutate({ email, password }, { onSuccess: (r) => (r === 'mfa' ? setStep('code') : land()) })}
+              >
+                Log out and continue
+              </Button>
+              <Button type="button" size="sm" variant="secondary" onClick={() => navigate('/', { replace: true })}>
+                Stay signed in as {other.email.split('@')[0]}
+              </Button>
+            </div>
+          </div>
+        ) : null}
         <Button type="submit" size="lg" loading={login.isPending} className="w-full">
           Log in
         </Button>

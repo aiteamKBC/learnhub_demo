@@ -325,7 +325,8 @@ export function useRoleMembers(roleId?: string) {
 /** Roles change who can do what: the program screens re-check their permission flags too. */
 function useRolesDone() {
   const qc = useQueryClient()
-  return () => Promise.all([qc.invalidateQueries({ queryKey: R }), qc.invalidateQueries({ queryKey: P })])
+  // ['me'] carries the signed-in person's own permissions (the console menu)
+  return () => Promise.all([qc.invalidateQueries({ queryKey: R }), qc.invalidateQueries({ queryKey: P }), qc.invalidateQueries({ queryKey: ['me'] })])
 }
 
 type RoleBody = { name?: string; description?: string; permissions?: string[] }

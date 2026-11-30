@@ -9,7 +9,7 @@ export const learnerNav: NavGroup[] = [
     title: 'Learning',
     entries: [
       { to: '/learn', label: 'My learning', Icon: BookOpen, end: true, match: ['/learn/:slug/record', '/learn/:slug/sessions'], keywords: 'my courses continue dashboard' },
-      { to: '/courses', label: 'Browse courses', Icon: Compass, keywords: 'catalogue explore search' },
+      { to: '/courses', label: 'Browse courses', Icon: Compass, shop: true, keywords: 'catalogue explore search' },
       { to: '/learn/required', label: 'Required training', Icon: ClipboardCheck, company: true, keywords: 'compliance mandatory' },
       { to: '/learn/live', label: 'My live training', Icon: Video, company: true, keywords: 'sessions company training' },
       { to: '/learn/certificates', label: 'Certificates', Icon: Award },
@@ -20,11 +20,12 @@ export const learnerNav: NavGroup[] = [
   {
     title: 'Your account',
     entries: [
-      { to: '/wishlist', label: 'Wishlist', Icon: Heart, keywords: 'saved' },
+      { to: '/wishlist', label: 'Wishlist', Icon: Heart, shop: true, keywords: 'saved' },
       {
         to: '/account/orders',
         label: 'Purchases',
         Icon: ReceiptText,
+        shop: true,
         children: [
           { to: '/account/orders', label: 'Orders', match: ['/checkout/review'], keywords: 'purchase history receipts invoices refunds' },
           { to: '/wallet', label: 'Token wallet', keywords: 'tokens buy' },
@@ -45,5 +46,14 @@ export const bottomNav = [
   { to: '/courses', label: 'Courses' },
   { to: '/learn', label: 'My learning' },
   { to: '/wishlist', label: 'Wishlist' },
+  { to: '/account', label: 'Account' },
+] as const
+
+/** M25: a company account has no shop, so its tabs lead to the workspace instead. */
+export const companyBottomNav = [
+  { to: '/', label: 'Home', end: true },
+  { to: '/business', label: 'Workspace' },
+  { to: '/learn', label: 'My learning' },
+  { to: '/notifications', label: 'Alerts' },
   { to: '/account', label: 'Account' },
 ] as const

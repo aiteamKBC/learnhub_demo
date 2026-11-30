@@ -138,7 +138,7 @@ def person(request, member_id: str):
 
 
 # ---------------------------------------------------------------- requirements (admin)
-def _requirement_out(r: Requirement, stats: dict | None = None) -> dict:
+def _requirement_out(r: Requirement, stats: dict | None = None, waiting: int = 0) -> dict:
     stats = stats or {}
     return {
         "id": r.id, "name": r.name, "description": r.description, "course_id": r.course_id,
@@ -150,6 +150,7 @@ def _requirement_out(r: Requirement, stats: dict | None = None) -> dict:
                      "include_subunits": t.include_subunits} for t in r.targets.all()],
         "total": stats.get("total", 0), "compliance_pct": stats.get("compliance_pct", 100.0),
         "overdue": stats.get("overdue", 0) + stats.get("expired", 0),
+        "waiting_for_seat": waiting,
     }  # fmt: skip
 
 
@@ -163,7 +164,10 @@ def requirements(request):
         .prefetch_related("targets__unit", "targets__job_role")
         .order_by("name")
     )
-    return [_requirement_out(r, stats.get(r.id)) for r in rows]
+    from apps.corporate.library import waiting_for_seat  # late: corporate sits above compliance
+
+    waiting = waiting_for_seat(scope.org_id)
+    return [_requirement_out(r, stats.get(r.id), waiting.get(r.id, 0)) for r in rows]
 
 
 def _assignable_course(org_id, course_id) -> Course:

@@ -22,7 +22,19 @@ def deliver(event):
 
 
 kind, ident = sys.argv[1], sys.argv[2]
-if kind == "order":
+if kind == "program_seats":  # M22/M24: the company's order waiting for payment (ident = org id)
+    from apps.commerce.models import Currency
+    from apps.corporate.models import ProgramSeatOrder
+
+    with tenant_context(staff=True):
+        o = ProgramSeatOrder.objects.get(org_id=ident, status="pending")
+        cur = Currency.objects.get(code=o.currency)
+        amount = gateway.to_stripe_amount(o.total_minor, cur.code, cur.exponent)
+    deliver({"id": f"evt_{uuid.uuid4().hex}", "type": "checkout.session.completed", "data": {"object": {
+        "id": o.stripe_session_id, "payment_status": "paid", "payment_intent": f"pi_e2e_{uuid.uuid4().hex[:10]}",
+        "amount_total": amount, "currency": o.currency.lower(),
+        "metadata": {"kind": "program_seats", "id": str(o.id), "org_id": str(o.org_id)}}}})
+elif kind == "order":
     with tenant_context(staff=True):
         o = Order.objects.select_related("currency").get(pk=ident)
         amount = gateway.to_stripe_amount(o.total_minor, o.currency_id, o.currency.exponent)

@@ -12,6 +12,7 @@ from ninja import Field, Router, Schema
 
 from apps.catalog.api import _cards, _instructor_names
 from apps.catalog.models import Course
+from apps.identity.account_kind import require_personal
 from apps.platform.services import audit_request
 from core import cursor as keyset
 from core.auth import session_auth
@@ -136,6 +137,7 @@ def cart_count(request):
 
 @router.post("/cart", response=OkOut, auth=session_auth)
 def add_to_cart(request, body: CourseRef):
+    require_personal(request.user)  # M25: company accounts don't shop
     services.add_to_cart(user=request.user, course_id=body.course_id)
     return {"ok": True}
 
@@ -159,12 +161,14 @@ def wishlist(request, currency: str | None = None):
 
 @router.post("/wishlist/{course_id}/toggle", response=WishlistToggleOut, auth=session_auth)
 def toggle_wishlist(request, course_id: str):
+    require_personal(request.user)  # M25: company accounts don't shop
     return {"in_wishlist": services.toggle_wishlist(user=request.user, course_id=course_id)}
 
 
 # ---------------------------------------------------------------- checkout & orders
 @router.post("/checkout", response=CheckoutOut, auth=session_auth)
 def checkout(request, body: CheckoutIn):
+    require_personal(request.user)  # M25: company accounts don't shop
     result = services.create_order(
         user=request.user, course_ids=body.course_ids, currency=body.currency.upper(), coupon_code=body.coupon
     )
@@ -217,6 +221,7 @@ def _order_out(order: Order, titles: dict | None = None) -> dict:
 @router.post("/programs/checkout", response=CheckoutOut, auth=session_auth)
 def program_checkout(request, body: ProgramCheckoutIn):
     """Buy a program or one module, live (with an intake) or recorded, in full or monthly."""
+    require_personal(request.user)  # M25: company accounts don't shop
     result = programs.checkout(user=request.user, offer_id=body.offer_id, currency=body.currency.upper(),
                                cohort_id=body.cohort_id, instalments=body.instalments)  # fmt: skip
     order = result["order"]
@@ -227,6 +232,7 @@ def program_checkout(request, body: ProgramCheckoutIn):
 @router.post("/programs/unlock-module", response=ProgramUnlockOut, auth=session_auth)
 def program_unlock_module(request, body: ProgramUnlockIn):
     """A recorded module paid with tokens (D6)."""
+    require_personal(request.user)  # M25: company accounts don't shop (tokens are the shop too)
     e = programs.unlock_module(user=request.user, offer_id=body.offer_id, request=request)
     return {"enrollment_id": e.id}
 
@@ -274,6 +280,7 @@ def refund(request, item_id: str, body: RefundIn):
 
 @router.post("/plan/enroll", response=PlanEnrollOut, auth=session_auth)
 def plan_enroll(request, body: CourseRef):
+    require_personal(request.user)  # M25: company accounts don't shop
     course = get_object_or_404(Course, pk=body.course_id)
     e = services.enrol_with_plan(user=request.user, course=course)
     return {"enrollment_id": e.id}
@@ -314,6 +321,8 @@ def subscriptions(request):
 @router.post("/subscriptions", response=SubscribeOut, auth=session_auth)
 def subscribe(request, body: SubscribeIn):
     org_id = _billing_owner(request)
+    if not org_id:
+        require_personal(request.user)  # M25: a company's Team plan is fine; a personal plan isn't
     plan = get_object_or_404(Plan, pk=body.plan_id, is_active=True)
     r = services.start_subscription(user=request.user, plan=plan, currency=body.currency.upper(), seats=body.seats,
                                     org_id=org_id, promo_code=body.promo_code)  # fmt: skip

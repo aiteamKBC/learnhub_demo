@@ -84,7 +84,7 @@ def _plan_revenue(start=None, end=None) -> dict:
 
 @router.get("/subscriptions/overview", response=ConsoleSubsOverviewOut)
 def subscriptions_overview(request, range: str = "30d", start: date | None = None, end: date | None = None):
-    staff(request)
+    staff(request, "finance")
     r = parse_range(range, start, end)
     started = Subscription.objects.exclude(status="incomplete")
 
@@ -174,7 +174,7 @@ def _plans_out(plans) -> list[dict]:
 
 @router.get("/plans", response=list[ConsolePlanOut])
 def plans(request, q: str | None = None, status: str | None = None, currency: str | None = None):
-    staff(request)
+    staff(request, "finance")
     qs = Plan.objects.prefetch_related("prices").order_by("audience", "interval", "name")
     if q:
         qs = qs.filter(name__icontains=q.strip()[:80])
@@ -242,7 +242,7 @@ def _set_courses(plan: Plan, course_ids: list) -> int:
 @router.post("/plans", response=ConsoleIdOut)
 @transaction.atomic
 def create_plan(request, body: ConsolePlanIn):
-    staff(request)
+    staff(request, "finance")
     if Plan.objects.filter(code=body.code).exists():
         raise ServiceError("code_taken", "Another plan already uses this code.")
     plan = Plan.objects.create(
@@ -259,7 +259,7 @@ def create_plan(request, body: ConsolePlanIn):
 
 @router.patch("/plans/{plan_id}", response=ConsoleOkOut)
 def update_plan(request, plan_id: UUID, body: ConsolePlanPatch):
-    staff(request)
+    staff(request, "finance")
     plan = get_object_or_404(Plan, pk=plan_id)
     changes = body.dict(exclude_unset=True, exclude_none=True)
     for k in ("name", "description"):
@@ -280,7 +280,7 @@ class ConsolePlanStatusIn(Schema):
 @router.post("/plans/{plan_id}/status", response=ConsoleOkOut)
 def plan_status(request, plan_id: UUID, body: ConsolePlanStatusIn):
     """Deactivate (reason required: no new subscribers; current ones keep their plan) or reactivate."""
-    staff(request)
+    staff(request, "finance")
     plan = get_object_or_404(Plan, pk=plan_id)
     if not body.is_active and len(body.reason.strip()) < 3:
         raise ServiceError("reason_required", "Say why the plan is being deactivated.")
@@ -297,7 +297,7 @@ def plan_status(request, plan_id: UUID, body: ConsolePlanStatusIn):
 def duplicate_plan(request, plan_id: UUID):
     """A switched-off copy: same settings, included courses and amounts (Stripe prices are
     made when staff save each price, so the copy can be priced differently first)."""
-    staff(request)
+    staff(request, "finance")
     src = get_object_or_404(Plan, pk=plan_id)
     code, n = f"{src.code}-copy"[:40], 2
     while Plan.objects.filter(code=code).exists():
@@ -322,7 +322,7 @@ def duplicate_plan(request, plan_id: UUID):
 
 @router.put("/plans/{plan_id}/prices", response=ConsoleOkOut)
 def set_plan_price(request, plan_id: UUID, body: ConsolePlanPriceIn):
-    staff(request)
+    staff(request, "finance")
     plan = get_object_or_404(Plan, pk=plan_id)
     _set_price(plan, body)
     audit_request(request, "plan.price", "plan", plan_id, body.dict())
@@ -346,7 +346,7 @@ class ConsolePlanCoursesIn(Schema):
 
 @router.get("/plans/{plan_id}/courses", response=ConsolePlanCoursesOut)
 def plan_courses(request, plan_id: UUID):
-    staff(request)
+    staff(request, "finance")
     plan = get_object_or_404(Plan, pk=plan_id)
     ids = list(plan.course_links.values_list("course_id", flat=True))
     qs = Course.objects.filter(pk__in=ids) if ids else Course.objects.filter(
@@ -359,7 +359,7 @@ def plan_courses(request, plan_id: UUID):
 @router.put("/plans/{plan_id}/courses", response=ConsoleOkOut)
 def set_plan_courses(request, plan_id: UUID, body: ConsolePlanCoursesIn):
     """An empty list = every course marked "in subscription" (the behaviour before M5)."""
-    staff(request)
+    staff(request, "finance")
     plan = get_object_or_404(Plan, pk=plan_id)
     n = _set_courses(plan, body.course_ids)
     audit_request(request, "plan.courses", "plan", plan_id, {"courses": n})
@@ -393,7 +393,7 @@ def subscribers(
     request, q: str | None = None, plan: UUID | None = None, status: str | None = None,
     cursor: str | None = None, limit: int = 25,
 ):  # fmt: skip
-    staff(request)
+    staff(request, "finance")
     limit = clamp(limit, 100)
     qs = Subscription.objects.exclude(status="incomplete").select_related("user", "plan", "org")
     if q:
@@ -421,7 +421,7 @@ def subscribers(
 @router.post("/subscribers/{subscription_id}/cancel", response=ConsoleOkOut)
 def cancel_subscriber(request, subscription_id: UUID, body: ConsoleReasonIn):
     """Cancel at the end of the paid period (access continues until then)."""
-    staff(request)
+    staff(request, "finance")
     sub = get_object_or_404(Subscription.objects.select_related("plan"), pk=subscription_id)
     if sub.status not in LIVE:
         raise ServiceError("not_active", "This subscription is not active.")
@@ -433,7 +433,7 @@ def cancel_subscriber(request, subscription_id: UUID, body: ConsoleReasonIn):
 # ---------------------------------------------------------------- payments & plan changes
 @router.get("/subscription-payments", response=ConsoleInvoicePageOut)
 def subscription_payments(request, q: str | None = None, cursor: str | None = None, limit: int = 25):
-    staff(request)
+    staff(request, "finance")
     limit = clamp(limit, 100)
     qs = Invoice.objects.filter(subscription__isnull=False).select_related("user", "currency")
     if q:
@@ -472,7 +472,7 @@ class ConsoleSubEventPageOut(Schema):
 def subscription_events(
     request, kind: str | None = None, days: int | None = None, cursor: str | None = None, limit: int = 25
 ):
-    staff(request)
+    staff(request, "finance")
     limit = clamp(limit, 100)
     qs = SubscriptionEvent.objects.select_related("subscription__plan", "user", "subscription")
     if kind:

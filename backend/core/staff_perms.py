@@ -21,16 +21,45 @@ PERMISSIONS: dict[str, str] = {
     "roles.manage": "Manage staff roles and who holds them",
     "reports.view": "See program reports",
     "seats.approve_swap": "Approve company seat swaps",
+    # console areas (user decision 2026-11-28): reading needs the view code, changes the manage code
+    "courses.manage": "Manage courses, approvals and certificates",
+    "people.view": "See students and instructors",
+    "people.manage": "Change, suspend and approve students and instructors",
+    "finance.view": "See the dashboard, sales, subscriptions, reports and prices",
+    "finance.manage": "Change prices, promotions, commissions, tokens, wallets and packages; refunds",
+    "payouts.manage": "See and decide instructor payouts",
+    "support.manage": "Answer support tickets and moderate reviews",
+    "companies.manage": "Manage companies, company packages, live training and company cases",
+    "settings.manage": "Change platform settings and read the audit log",
+}
+
+# Console areas: (code to read, code to change). `common.staff(request, area)` picks one by
+# the request method, so each console module names its area once per endpoint.
+AREAS: dict[str, tuple[str, str]] = {
+    "courses": ("courses.manage", "courses.manage"),
+    "people": ("people.view", "people.manage"),
+    "finance": ("finance.view", "finance.manage"),
+    "payouts": ("payouts.manage", "payouts.manage"),
+    "support": ("support.manage", "support.manage"),
+    "companies": ("companies.manage", "companies.manage"),
+    "settings": ("settings.manage", "settings.manage"),
 }
 
 # The console's defaults (and tests). identity migration 0006 seeds a FROZEN copy of
 # this list; the provider may reshape the roles afterwards.
 DEFAULT_ROLES: list[tuple[str, str, list[str]]] = [
     ("Admin", "Everything, including staff roles.", list(PERMISSIONS)),
-    ("Curriculum designer", "Builds programs and their content.", ["programs.build", "reports.view"]),
-    ("Cohort manager", "Runs cohorts, groups and learner placement.", ["cohorts.manage", "reports.view"]),
+    ("Curriculum designer", "Builds programs and courses. No money or people.",
+     ["programs.build", "courses.manage", "reports.view"]),
+    ("Cohort manager", "Runs cohorts, groups, learner placement and seat swaps.",
+     ["cohorts.manage", "seats.approve_swap", "reports.view"]),
     ("Tutor", "Teaches groups.", ["groups.teach"]),
-]
+    ("Finance", "Sales, subscriptions, reports, prices and payouts.",
+     ["finance.view", "finance.manage", "payouts.manage"]),
+    ("Support", "Support tickets, reviews, and students and instructors (view only).",
+     ["support.manage", "people.view"]),
+    ("Company accounts", "Companies and everything sold to them.", ["companies.manage"]),
+]  # fmt: skip
 
 
 def user_permissions(user) -> frozenset[str]:

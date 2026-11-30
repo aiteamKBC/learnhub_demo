@@ -7,6 +7,7 @@ import type { components } from '@/api/schema'
 
 type S = components['schemas']
 export type CnOffering = S['ConsoleOfferingOut']
+export type CnSuggestion = S['ConsoleCompanySuggestionOut']
 export type CnPurchase = S['ConsoleSeatPurchaseOut']
 export type CnAllocation = S['ConsoleSeatAllocationOut']
 export type CnQuote = S['ConsoleQuoteOut']
@@ -45,7 +46,7 @@ export function useCnCreateOffering() {
   const inv = useInvalidate()
   return useMutation({
     mutationFn: (body: S['ConsoleOfferingIn']) => unwrap(api.POST('/api/v1/console/corporate/offerings', { body })),
-    onSuccess: () => inv('offerings'),
+    onSuccess: () => inv('offerings', 'suggestions'), // a new package leaves the instructors' suggestions
   })
 }
 export function useCnUpdateOffering() {
@@ -58,8 +59,12 @@ export function useCnUpdateOffering() {
           body,
         }),
       ),
-    onSuccess: () => inv('offerings'),
+    onSuccess: () => inv('offerings', 'suggestions'),
   })
+}
+/** M27: instructors' published courses they let companies buy, with no package yet. */
+export function useCnSuggestions() {
+  return useQuery({ queryKey: k('suggestions'), queryFn: () => unwrap(api.GET('/api/v1/console/corporate/suggestions')) })
 }
 export function useCnPurchases(status: string) {
   return useQuery({

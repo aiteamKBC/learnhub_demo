@@ -9,6 +9,7 @@ from ninja.security import SessionAuth
 
 from core.errors import ServiceError
 from core.permissions import require_staff
+from core.staff_perms import AREAS, has_perm, require_perm
 
 
 class StaffSessionAuth(SessionAuth):
@@ -25,11 +26,24 @@ class StaffSessionAuth(SessionAuth):
 router = Router(tags=["console"], auth=StaffSessionAuth())
 
 
-def staff(request) -> None:
-    """Every console endpoint starts with this: platform staff, on the console path only."""
+def staff(request, area: str | None = None) -> None:
+    """Every console endpoint starts with this: platform staff, on the console path only.
+    With an `area` (core.staff_perms.AREAS), the caller also needs that area's code: the
+    read code for GET, the change code for anything else."""
     require_staff(request)
     if not getattr(request, "platform_staff", False):  # belt and braces: must be the console path
         raise ServiceError("forbidden", "Console only.", status=403)
+    if area is not None:
+        read, change = AREAS[area]
+        require_perm(request, read if request.method in ("GET", "HEAD", "OPTIONS") else change)
+
+
+def staff_any(request, *codes: str) -> None:
+    """Platform staff holding ANY of these codes: a list one area owns that another area's
+    page also needs (e.g. the student lookup on the token wallets page)."""
+    staff(request)
+    if not any(has_perm(request, c) for c in codes):
+        require_perm(request, codes[0])
 
 
 def pct(bps):

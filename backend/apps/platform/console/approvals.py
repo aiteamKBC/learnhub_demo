@@ -62,7 +62,7 @@ QUEUE_TABS = ("all", "new", "changes", "templates")
 def approvals_queue(request, tab: str = "all", q: str = ""):
     """Everything waiting for a decision, oldest first. `tab` filters; `q` searches the
     title and the submitter's name. Counts are always for the whole queue."""
-    staff(request)
+    staff(request, "courses")
     if tab not in QUEUE_TABS:
         raise ServiceError("bad_tab", "Unknown tab.")
     versions = CourseVersion.objects.filter(status="in_review")
@@ -216,7 +216,7 @@ class ConsoleReviewVersionOut(Schema):
 @router.get("/review/courses", response=list[ConsoleReviewRowOut])
 def review_queue(request):
     """Course submissions only (kept for older screens; the console uses /approvals)."""
-    staff(request)
+    staff(request, "courses")
     rows = (
         CourseVersion.objects.filter(status="in_review")
         .select_related("course", "submitted_by")
@@ -245,7 +245,7 @@ def _quick_checks(
 
 @router.get("/review/versions/{version_id}", response=ConsoleReviewVersionOut)
 def review_version(request, version_id: UUID):
-    staff(request)
+    staff(request, "courses")
     from apps.commerce.models import CoursePrice
     from apps.identity.models import InstructorProfile
 
@@ -320,7 +320,7 @@ def review_version(request, version_id: UUID):
 @router.get("/review/lectures/{lecture_id}/play", response=PlaybackOut)
 def review_play(request, lecture_id: UUID):
     """A signed player link for any video in a version under review (staff preview)."""
-    staff(request)
+    staff(request, "courses")
     lec = get_object_or_404(Lecture.objects.select_related("video__library"), pk=lecture_id, kind="video")
     out = playback(lec.video)
     if out is None:
@@ -331,7 +331,7 @@ def review_play(request, lecture_id: UUID):
 # ---------------------------------------------------------------- decisions
 @router.post("/review/versions/{version_id}/approve", response=ConsoleStatusOut)
 def approve(request, version_id: UUID, body: ConsoleNotesIn):
-    staff(request)
+    staff(request, "courses")
     v = catalog.approve(version=get_object_or_404(CourseVersion, pk=version_id), reviewer=request.user,
                         notes=html.plain(body.notes, 1000))  # fmt: skip
     audit_request(request, "course.approve", "course_version", v.id, {"course": str(v.course_id)})
@@ -340,7 +340,7 @@ def approve(request, version_id: UUID, body: ConsoleNotesIn):
 
 @router.post("/review/versions/{version_id}/request-changes", response=ConsoleStatusOut)
 def request_changes(request, version_id: UUID, body: ConsoleNotesIn):
-    staff(request)
+    staff(request, "courses")
     v = catalog.request_changes(version=get_object_or_404(CourseVersion, pk=version_id), reviewer=request.user,
                                 notes=html.plain(body.notes, 1000).strip())  # fmt: skip
     audit_request(request, "course.request_changes", "course_version", v.id, {"notes": v.review_notes[:500]})
@@ -353,7 +353,7 @@ class ConsoleRejectIn(Schema):
 
 @router.post("/review/versions/{version_id}/reject", response=ConsoleStatusOut)
 def reject(request, version_id: UUID, body: ConsoleRejectIn):
-    staff(request)
+    staff(request, "courses")
     v = catalog.reject(version=get_object_or_404(CourseVersion, pk=version_id), reviewer=request.user,
                        reason=html.plain(body.reason, 1000).strip())  # fmt: skip
     audit_request(request, "course.reject", "course_version", v.id, {"reason": v.review_notes[:500]})
@@ -363,7 +363,7 @@ def reject(request, version_id: UUID, body: ConsoleRejectIn):
 # ---------------------------------------------------------------- certificate template decisions
 @router.post("/certificates/templates/{template_id}/approve", response=ConsoleStatusOut)
 def approve_template(request, template_id: UUID):
-    staff(request)
+    staff(request, "courses")
     t = certificates.approve_template(template=get_object_or_404(CertificateTemplate, pk=template_id))
     audit_request(request, "certificate_template.approve", "certificate_template", t.id)
     return {"status": t.status}
@@ -371,7 +371,7 @@ def approve_template(request, template_id: UUID):
 
 @router.post("/certificates/templates/{template_id}/reject", response=ConsoleStatusOut)
 def reject_template(request, template_id: UUID, body: ConsoleReasonIn):
-    staff(request)
+    staff(request, "courses")
     t = certificates.reject_template(template=get_object_or_404(CertificateTemplate, pk=template_id),
                                      reason=body.reason)  # fmt: skip
     audit_request(

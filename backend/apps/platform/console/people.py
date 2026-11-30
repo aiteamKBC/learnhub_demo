@@ -23,6 +23,7 @@ from apps.payouts.models import Payout, PayoutRequest
 from core import cursor as keyset
 from core import html
 from core.errors import ServiceError
+from core.staff_perms import has_perm
 
 from .. import services as platform
 from ..services import audit_request
@@ -36,6 +37,7 @@ from .common import (
     pct,
     router,
     staff,
+    staff_any,
 )
 
 
@@ -72,7 +74,7 @@ class ConsoleDecisionIn(Schema):
 
 @router.get("/instructors", response=list[ConsoleInstructorOut])
 def instructors(request, status: str = "pending"):
-    staff(request)
+    staff(request, "people")
     rows = InstructorProfile.objects.filter(status=status).select_related("user").order_by("created_at")[:200]
     default = payouts.default_fee_bps()
     return [{"user_id": p.user_id, "name": p.user.full_name, "email": p.user.email, "headline": p.headline,
@@ -83,7 +85,7 @@ def instructors(request, status: str = "pending"):
 
 @router.post("/instructors/{user_id}/decision", response=ConsoleStatusOut)
 def decide_instructor(request, user_id: str, body: ConsoleDecisionIn):
-    staff(request)
+    staff(request, "people")
     reason = html.plain(body.reason, 300).strip()
     if not body.approve and len(reason) < 3:
         raise ServiceError("reason_required", "Give a reason so the applicant knows what to change.")
@@ -159,7 +161,7 @@ class ConsoleUserPatch(Schema):
 
 @router.get("/users", response=ConsoleUserPageOut)
 def users(request, q: str | None = None, cursor: str | None = None, limit: int = 50):
-    staff(request)
+    staff(request, "people")
     limit = clamp(limit)
     qs = User.objects.all()
     if q:
@@ -179,7 +181,7 @@ def user_detail(request, user_id: str):
     from apps.learning.models import Enrollment
     from apps.org.models import OrgMember
 
-    staff(request)
+    staff(request, "people")
     u = get_object_or_404(User, pk=user_id)
     return {
         "id": u.id, "email": u.email, "full_name": u.full_name, "is_active": u.is_active, "is_staff": u.is_staff,
@@ -194,7 +196,7 @@ def user_detail(request, user_id: str):
 
 @router.patch("/users/{user_id}", response=ConsoleOkOut)
 def update_user(request, user_id: str, body: ConsoleUserPatch):
-    staff(request)
+    staff(request, "people")
     user = get_object_or_404(User, pk=user_id)
     if not body.is_active:
         _not_self(request, user, "suspend")
@@ -207,7 +209,7 @@ def update_user(request, user_id: str, body: ConsoleUserPatch):
 def anonymize(request, user_id: str):
     """Delete = anonymise (irreversible; the UI asks for a typed phrase first). Never
     yourself, never staff, never a seeded demo account."""
-    staff(request)
+    staff(request, "people")
     user = get_object_or_404(User, pk=user_id)
     _not_self(request, user, "delete")
     if _is_seeded_demo(user):
@@ -229,10 +231,14 @@ def edit_account(request, user_id: UUID, body: ConsoleAccountPatch):
     """Edit name and sign-in email. A new email is marked verified (staff checked it)."""
     from allauth.account.models import EmailAddress
 
-    staff(request)
+    staff(request, "people")
     user = get_object_or_404(User, pk=user_id)
     if user.anonymized_at:
         raise ServiceError("deleted", "This account was deleted.")
+    if user.is_staff and not has_perm(request, "roles.manage"):  # else people.manage could take over an admin
+        raise ServiceError(
+            "staff_account", "Only someone who manages staff roles can edit a staff account.", status=403
+        )
     changes = {}
     if body.full_name is not None:
         name = html.plain(body.full_name, 200).strip()
@@ -258,7 +264,7 @@ def edit_account(request, user_id: UUID, body: ConsoleAccountPatch):
 @router.post("/people/accounts/{user_id}/suspend", response=ConsoleOkOut)
 def suspend_account(request, user_id: UUID, body: ConsoleReasonIn):
     """The person can no longer sign in (every session ends). Their records stay."""
-    staff(request)
+    staff(request, "people")
     user = get_object_or_404(User, pk=user_id)
     _not_self(request, user, "suspend")
     if user.is_staff:
@@ -271,7 +277,7 @@ def suspend_account(request, user_id: UUID, body: ConsoleReasonIn):
 
 @router.post("/people/accounts/{user_id}/reactivate", response=ConsoleOkOut)
 def reactivate_account(request, user_id: UUID):
-    staff(request)
+    staff(request, "people")
     user = get_object_or_404(User, pk=user_id)
     if user.anonymized_at:
         raise ServiceError("deleted", "A deleted account can't be reactivated.")
@@ -357,7 +363,7 @@ def _student_rows(users: list[User]) -> list[dict]:
 
 @router.get("/people/students/kpis", response=ConsoleStudentKpisOut)
 def student_kpis(request):
-    staff(request)
+    staff(request, "people")
     now = timezone.now()
     d30, d60 = now - timezone.timedelta(days=30), now - timezone.timedelta(days=60)
     agg = User.objects.filter(is_staff=False, anonymized_at__isnull=True).aggregate(
@@ -376,7 +382,9 @@ def students(
     request, q: str = "", status: StudentStatus = "", enrolment: EnrolmentFilter = "",
     cursor: str | None = None, limit: int = 25,
 ):  # fmt: skip
-    staff(request)
+    staff_any(
+        request, "people.view", "finance.view", "companies.manage"
+    )  # also the wallet and company pages' lookup
     limit = clamp(limit)
     qs = _students(q, status, enrolment)
     after = keyset.decode(cursor, 1)
@@ -393,7 +401,7 @@ def students(
 @router.get("/people/students/export", response=list[ConsoleStudentRowOut])
 def export_students(request, q: str = "", status: StudentStatus = "", enrolment: EnrolmentFilter = ""):
     """Up to 5,000 rows with the current filters (the browser builds the CSV)."""
-    staff(request)
+    staff(request, "people")
     audit_request(
         request, "people.export", "user", "students", {"q": q, "status": status, "enrolment": enrolment}
     )
@@ -448,7 +456,7 @@ def student_detail(request, user_id: UUID):
     from apps.learning.models import Certificate, Enrollment
     from apps.org.models import OrgMember
 
-    staff(request)
+    staff(request, "people")
     u = get_object_or_404(User, pk=user_id)
     enrols = list(
         Enrollment.objects.filter(user=u)
@@ -481,7 +489,8 @@ def student_detail(request, user_id: UUID):
         "completed": sum(1 for e in live if e.status == "completed"),
         "avg_progress": round(sum(float(e.progress_pct) for e in live) / len(live), 1) if live else 0.0,
         "certificates": Certificate.objects.filter(user=u, revoked_at__isnull=True).count(),
-        "orders": Order.objects.filter(user=u).count(), "spent_gbp_minor": spent,
+        "orders": Order.objects.filter(user=u).count(),
+        "spent_gbp_minor": spent if has_perm(request, "finance.view") else 0,
         "can_delete": not (u.is_staff or u.anonymized_at or u.pk == request.user.pk or _is_seeded_demo(u)),
         "companies": list(OrgMember.objects.filter(user=u, removed_at__isnull=True).values_list("org__name", flat=True)),
         "enrolment_list": [{
@@ -546,7 +555,8 @@ def _instructors(q: str, status: str, permission: str):
     return qs
 
 
-def _instructor_rows(profiles) -> list[dict]:
+def _instructor_rows(profiles, *, money: bool) -> list[dict]:
+    """`money`: earnings and the instructor's share, only for finance.view (user decision)."""
     ids = [p.user_id for p in profiles]
     stats = {
         r["user_id"]: r
@@ -556,9 +566,9 @@ def _instructor_rows(profiles) -> list[dict]:
     totals, default = ledger.totals_by_user(ids), payouts.default_fee_bps()
     return [{"user_id": p.user_id, "name": p.user.full_name, "email": p.user.email, "status": p.status,
              "courses": stats.get(p.user_id, {}).get("n", 0), "students": stats.get(p.user_id, {}).get("s") or 0,
-             "earnings_gbp_minor": totals.get(p.user_id) or 0,
-             "keeps_pct": pct(10000 - (p.platform_fee_bps if p.platform_fee_bps is not None else default)),
-             "fee_is_custom": p.platform_fee_bps is not None, "applied_at": p.created_at,
+             "earnings_gbp_minor": (totals.get(p.user_id) or 0) if money else 0,
+             "keeps_pct": pct(10000 - (p.platform_fee_bps if p.platform_fee_bps is not None else default)) if money else 0,
+             "fee_is_custom": money and p.platform_fee_bps is not None, "applied_at": p.created_at,
              "approved_at": p.approved_at} for p in profiles]  # fmt: skip
 
 
@@ -566,7 +576,7 @@ def _instructor_rows(profiles) -> list[dict]:
 def instructor_kpis(request):
     from apps.payouts.models import Earning
 
-    staff(request)
+    staff(request, "people")
     agg = InstructorProfile.objects.aggregate(
         active=Count("id", filter=Q(status="approved")),
         suspended=Count("id", filter=Q(status="suspended")),
@@ -574,7 +584,8 @@ def instructor_kpis(request):
     )
     return {"total": agg["active"] + agg["suspended"], "active": agg["active"], "suspended": agg["suspended"],
             "pending_applications": agg["pending"],
-            "total_earnings_gbp_minor": Earning.objects.aggregate(t=Sum("amount_gbp_minor", default=0))["t"]}  # fmt: skip
+            "total_earnings_gbp_minor": Earning.objects.aggregate(t=Sum("amount_gbp_minor", default=0))["t"]
+            if has_perm(request, "finance.view") else 0}  # fmt: skip
 
 
 class ConsoleInviteIn(Schema):
@@ -591,7 +602,7 @@ class ConsoleInviteOut(Schema):
 @transaction.atomic
 def invite_instructor(request, body: ConsoleInviteIn):
     """Emails a 7-day link; the person becomes an instructor when they accept it."""
-    staff(request)
+    staff(request, "people")
     email = body.email.strip().lower()
     if "@" not in email or " " in email:
         raise ServiceError("bad_email", "Enter a valid email address.")
@@ -626,7 +637,7 @@ def _pending_invite(invite_id):
 def pending_invites(request):
     """Invitations not yet accepted or cancelled, newest first (expired ones too, so they
     can be resent)."""
-    staff(request)
+    staff(request, "people")
     rows = (
         InstructorInvite.objects.filter(accepted_at__isnull=True, cancelled_at__isnull=True)
         .select_related("invited_by")
@@ -638,7 +649,7 @@ def pending_invites(request):
 @router.post("/people/instructors/invites/{invite_id}/resend", response=ConsoleInstructorInviteOut)
 @transaction.atomic
 def resend_invite(request, invite_id: UUID):
-    staff(request)
+    staff(request, "people")
     invite = invites.resend(invite=_pending_invite(invite_id), by=request.user)
     audit_request(request, "instructor.invite_resend", "user", invite.email, {"email": invite.email})
     return _invite_out(invite)
@@ -647,7 +658,7 @@ def resend_invite(request, invite_id: UUID):
 @router.post("/people/instructors/invites/{invite_id}/cancel", response=ConsoleOkOut)
 @transaction.atomic
 def cancel_invite(request, invite_id: UUID):
-    staff(request)
+    staff(request, "people")
     invite = invites.cancel(invite=_pending_invite(invite_id))
     audit_request(request, "instructor.invite_cancel", "user", invite.email, {"email": invite.email})
     return {"ok": True}
@@ -658,7 +669,7 @@ def instructor_list(
     request, q: str = "", status: str = "", permission: PermissionFilter = "", cursor: str | None = None,
     limit: int = 25,
 ):  # fmt: skip
-    staff(request)
+    staff(request, "people")
     limit = clamp(limit)
     qs = _instructors(q, status, permission)
     after = keyset.decode(cursor, 1)
@@ -667,18 +678,19 @@ def instructor_list(
     rows = list(qs.order_by("-id")[: limit + 1])
     page = rows[:limit]
     return {
-        "items": _instructor_rows(page),
+        "items": _instructor_rows(page, money=has_perm(request, "finance.view")),
         "next_cursor": keyset.encode(page[-1].id) if len(rows) > limit else None,
     }
 
 
 @router.get("/people/instructors/export", response=list[ConsoleInstructorRowOut])
 def export_instructors(request, q: str = "", status: str = "", permission: PermissionFilter = ""):
-    staff(request)
+    staff(request, "people")
     audit_request(
         request, "people.export", "user", "instructors", {"q": q, "status": status, "permission": permission}
     )
-    return _instructor_rows(list(_instructors(q, status, permission).order_by("-id")[:5000]))
+    rows = list(_instructors(q, status, permission).order_by("-id")[:5000])
+    return _instructor_rows(rows, money=has_perm(request, "finance.view"))
 
 
 class ConsoleInstructorPermissionsOut(Schema):
@@ -771,7 +783,7 @@ def instructor_detail(request, user_id: UUID):
 
     from apps.payouts.models import Earning, PayoutAccount
 
-    staff(request)
+    staff(request, "people")
     p = get_object_or_404(InstructorProfile.objects.select_related("user"), user_id=user_id)
     course_ids = list(CourseInstructor.objects.filter(user_id=user_id).values_list("course_id", flat=True))
     courses = list(
@@ -811,7 +823,7 @@ def instructor_detail(request, user_id: UUID):
     default = payouts.default_fee_bps()
     account = PayoutAccount.objects.filter(user_id=user_id).first()
     perms = instructor_permissions(user_id)
-    return {
+    out = {
         "user_id": p.user_id, "name": p.user.full_name, "email": p.user.email, "status": p.status,
         "account_active": p.user.is_active, "headline": p.headline, "bio": p.bio, "website_url": p.website_url,
         "applied_at": p.created_at, "approved_at": p.approved_at, "courses": len(courses),
@@ -828,12 +840,19 @@ def instructor_detail(request, user_id: UUID):
         "payout_method": account.method if account else None,
         "payout_verified": bool(account and account.verified_at),
     }  # fmt: skip
+    if not has_perm(request, "finance.view"):  # earnings, share, balance and payouts are Finance's
+        out.update(earnings_gbp_minor=0, keeps_pct=0, fee_is_custom=False, default_keeps_pct=0, rules=[],
+                   balance={"available": 0, "pending": 0, "paid": 0, "in_payout": 0}, by_month=[], payouts=[],
+                   payout_method=None, payout_verified=False)  # fmt: skip
+        for c in out["course_list"]:
+            c["earned_gbp_minor"] = 0
+    return out
 
 
 @router.put("/people/instructors/{user_id}/permissions", response=ConsoleInstructorPermissionsOut)
 def set_permissions(request, user_id: UUID, body: ConsoleInstructorPermissionsIn):
     """Enforced by the studio (apps.catalog.permissions), not just shown."""
-    staff(request)
+    staff(request, "people")
     get_object_or_404(InstructorProfile, user_id=user_id)
     InstructorPermission.objects.update_or_create(
         user_id=user_id, defaults={**body.dict(), "updated_by": request.user}
@@ -852,7 +871,7 @@ class ConsoleInstructorPatch(Schema):
 
 @router.patch("/people/instructors/{user_id}", response=ConsoleOkOut)
 def edit_instructor(request, user_id: UUID, body: ConsoleInstructorPatch):
-    staff(request)
+    staff(request, "people")
     p = get_object_or_404(InstructorProfile, user_id=user_id)
     changes = {}
     if body.headline is not None:
@@ -879,7 +898,7 @@ def edit_instructor(request, user_id: UUID, body: ConsoleInstructorPatch):
 @router.post("/people/instructors/{user_id}/suspend", response=ConsoleStatusOut)
 def suspend_instructor(request, user_id: UUID, body: ConsoleReasonIn):
     """Studio access off; courses stay live and learners keep them."""
-    staff(request)
+    staff(request, "people")
     p = get_object_or_404(InstructorProfile, user_id=user_id, status="approved")
     InstructorProfile.objects.filter(pk=p.pk).update(status="suspended", updated_at=timezone.now())
     audit_request(request, "instructor.suspend", "user", str(user_id), {"reason": body.reason})
@@ -889,7 +908,7 @@ def suspend_instructor(request, user_id: UUID, body: ConsoleReasonIn):
 
 @router.post("/people/instructors/{user_id}/reactivate", response=ConsoleStatusOut)
 def reactivate_instructor(request, user_id: UUID):
-    staff(request)
+    staff(request, "people")
     p = get_object_or_404(InstructorProfile, user_id=user_id, status="suspended")
     InstructorProfile.objects.filter(pk=p.pk).update(status="approved", updated_at=timezone.now())
     audit_request(request, "instructor.reactivate", "user", str(user_id))

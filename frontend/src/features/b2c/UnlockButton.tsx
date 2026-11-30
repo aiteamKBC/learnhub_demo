@@ -79,28 +79,26 @@ export function UnlockButton({
   const affordable = known && bal >= tokenPrice
   const after = bal - tokenPrice
 
-  const confirm = () => {
-    unlock.mutate(
-      { scope, targetId },
-      {
-        onSuccess: () => {
-          toast.success(`${title ? `“${title}”` : `This ${SCOPE_NOUN[scope]}`} is unlocked.`)
-          setOpen(false)
-          onUnlocked?.()
-        },
-        onError: (e) => {
-          // Already unlocked elsewhere (e.g. another tab): treat as success, refresh access.
-          if (e instanceof ApiError && e.status === 409) {
-            toast.success('Already unlocked.')
-            setOpen(false)
-            void access.refetch()
-            onUnlocked?.()
-            return
-          }
-          toast.error((e as Error).message)
-        },
-      },
-    )
+  // mutateAsync, not mutate(…, { onSuccess }): the hook's refresh shows the course as owned,
+  // which removes this button, and React Query skips per-call callbacks of an unmounted
+  // component, so `onUnlocked` (open the player) never ran. The promise resolves either way.
+  const confirm = async () => {
+    try {
+      await unlock.mutateAsync({ scope, targetId })
+      toast.success(`${title ? `“${title}”` : `This ${SCOPE_NOUN[scope]}`} is unlocked.`)
+      setOpen(false)
+      onUnlocked?.()
+    } catch (e) {
+      // Already unlocked elsewhere (e.g. another tab): treat as success, refresh access.
+      if (e instanceof ApiError && e.status === 409) {
+        toast.success('Already unlocked.')
+        setOpen(false)
+        void access.refetch()
+        onUnlocked?.()
+        return
+      }
+      toast.error((e as Error).message)
+    }
   }
 
   return (
@@ -139,7 +137,7 @@ export function UnlockButton({
                 <DialogClose asChild>
                   <Button variant="secondary">Cancel</Button>
                 </DialogClose>
-                <Button onClick={confirm} loading={unlock.isPending}>
+                <Button onClick={() => void confirm()} loading={unlock.isPending}>
                   Confirm unlock
                 </Button>
               </div>

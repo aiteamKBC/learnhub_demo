@@ -1,27 +1,36 @@
-import { Bell, Coins, Crown, Heart, LifeBuoy, LogOut, Package, PenTool, ReceiptText, User } from 'lucide-react'
+import { Bell, Coins, Crown, Heart, LifeBuoy, LogOut, Package, PenTool, ReceiptText, Sparkles, User } from 'lucide-react'
+import { lazy, Suspense, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 
 import { Avatar } from '@/components/ui/avatar'
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@/components/ui/menu'
 import { useLogout, useMe } from '@/features/identity/auth'
+import { useVisibility } from '@/features/identity/visibility'
 import { useWorkspace } from '@/features/identity/workspace'
 import { cn } from '@/lib/cn'
 import { Link } from '@/lib/router'
 
+// only company accounts ever open it: kept out of the main bundle
+const LearnForYourselfDialog = lazy(() => import('@/features/identity/LearnForYourself').then((m) => ({ default: m.LearnForYourselfDialog })))
+
 /** Avatar menu: your own things (account, orders, help) and signing out. Moving between
- * areas (learning, a company, the studio, the console) is the "Switch to" menu's job. */
+ * areas (learning, a company, the studio, the console) is the "Switch to" menu's job.
+ * M25: a company account has no shop, so no wishlist, purchases or Teach. */
 export function UserMenu({ onDark }: { onDark?: boolean }) {
   const { data: me } = useMe()
   const { org } = useWorkspace()
   const { pathname } = useLocation()
   const logout = useLogout()
+  const { shop, company } = useVisibility()
+  const [askPersonal, setAskPersonal] = useState(false)
   if (!me) return null
   const inCompany = pathname.startsWith('/business') && !!org
   // the company in use shows everywhere it applies (studio courses, tickets…), not only in Business
-  const role = org ? org.name : me.is_staff ? 'Staff' : me.is_instructor ? 'Instructor' : 'Learner'
+  const role = org ? org.name : company ? 'Company account' : me.is_staff ? 'Staff' : me.is_instructor ? 'Instructor' : 'Learner'
   const support = inCompany ? '/business/support' : '/support'
 
   return (
+    <>
     <Menu>
       <MenuTrigger
         className={cn('flex items-center gap-2.5 rounded-full p-0.5 pr-0.5 transition-colors sm:rounded-lg sm:p-1 sm:pr-2', onDark ? 'hover:bg-nav-hover' : 'hover:bg-surface-2')}
@@ -49,39 +58,51 @@ export function UserMenu({ onDark }: { onDark?: boolean }) {
             <Bell /> Notifications
           </Link>
         </MenuItem>
-        <MenuItem asChild>
-          <Link to="/wishlist">
-            <Heart /> Wishlist
-          </Link>
-        </MenuItem>
-        <MenuItem asChild>
-          <Link to="/account/orders">
-            <ReceiptText /> Orders
-          </Link>
-        </MenuItem>
-        <MenuSeparator />
-        <MenuItem asChild>
-          <Link to="/wallet">
-            <Coins /> Token wallet
-          </Link>
-        </MenuItem>
-        <MenuItem asChild>
-          <Link to="/subscription">
-            <Crown /> Unlimited plan
-          </Link>
-        </MenuItem>
-        <MenuItem asChild>
-          <Link to="/packages">
-            <Package /> Course bundles
-          </Link>
-        </MenuItem>
-        {me.is_instructor ? null : (
+        {shop ? (
+          <>
+            <MenuItem asChild>
+              <Link to="/wishlist">
+                <Heart /> Wishlist
+              </Link>
+            </MenuItem>
+            <MenuItem asChild>
+              <Link to="/account/orders">
+                <ReceiptText /> Orders
+              </Link>
+            </MenuItem>
+            <MenuSeparator />
+            <MenuItem asChild>
+              <Link to="/wallet">
+                <Coins /> Token wallet
+              </Link>
+            </MenuItem>
+            <MenuItem asChild>
+              <Link to="/subscription">
+                <Crown /> Unlimited plan
+              </Link>
+            </MenuItem>
+            <MenuItem asChild>
+              <Link to="/packages">
+                <Package /> Course bundles
+              </Link>
+            </MenuItem>
+          </>
+        ) : null}
+        {me.is_instructor || !shop ? null : (
           <MenuItem asChild>
             <Link to="/teach">
               <PenTool /> {me.instructor_status === 'pending' ? 'Application pending' : 'Teach on LearnHub'}
             </Link>
           </MenuItem>
         )}
+        {company ? (
+          <>
+            <MenuSeparator />
+            <MenuItem onSelect={() => setAskPersonal(true)}>
+              <Sparkles /> Also learn for yourself
+            </MenuItem>
+          </>
+        ) : null}
         <MenuSeparator />
         <MenuItem asChild>
           <Link to={support}>
@@ -93,5 +114,11 @@ export function UserMenu({ onDark }: { onDark?: boolean }) {
         </MenuItem>
       </MenuContent>
     </Menu>
+    {askPersonal ? (
+      <Suspense fallback={null}>
+        <LearnForYourselfDialog onClose={() => setAskPersonal(false)} />
+      </Suspense>
+    ) : null}
+    </>
   )
 }

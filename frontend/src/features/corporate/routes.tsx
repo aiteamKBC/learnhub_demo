@@ -22,6 +22,7 @@ const PackagesPage = named(() => import('@/pages/business/corporate/PackagesPage
 const PurchasesPage = named(() => import('@/pages/business/corporate/PurchasesPage'), 'PurchasesPage')
 const SeatsPage = named(() => import('@/pages/business/corporate/SeatsPage'), 'SeatsPage')
 const ProgramSeatsPage = named(() => import('@/pages/business/corporate/ProgramSeatsPage'), 'ProgramSeatsPage')
+const MarketplacePage = named(() => import('@/pages/business/corporate/MarketplacePage'), 'MarketplacePage')
 const BuySeatsPage = named(() => import('@/pages/business/corporate/BuySeatsPage'), 'BuySeatsPage')
 const TeamPage = named(() => import('@/pages/business/TeamPage'), 'TeamPage')
 const LiveTrainingPage = named(() => import('@/pages/business/corporate/LiveTrainingPage'), 'LiveTrainingPage')
@@ -35,6 +36,7 @@ const ConsoleReports = named(() => import('@/pages/console/corporate/CorporateRe
 /** Children of /business (company owner, admin or manager; buying is admin-only inside). */
 export const corporateBusinessRoutes: RouteObject[] = [
   { path: 'corporate', element: page(<CorporateOverviewPage />), handle: { title: 'Training overview', art: 'seats' } },
+  { path: 'marketplace', element: page(<MarketplacePage />), handle: { title: 'Marketplace', art: 'seats' } },
   { path: 'packages', element: page(<PackagesPage />), handle: { title: 'Course packages', art: 'seats' } },
   { path: 'purchases', element: page(<PurchasesPage />), handle: { title: 'Purchases', art: 'ribbons' } },
   { path: 'seats', element: page(<SeatsPage />), handle: { title: 'Course seats', art: 'seats' } },
@@ -56,5 +58,3 @@ export const corporateConsoleRoutes: RouteObject[] = [
   { path: 'corporate/cases', element: page(<ConsoleCases />), handle: { title: 'Refunds and departures', art: 'ribbons' } },
   { path: 'corporate/reports', element: page(<ConsoleReports />), handle: { title: 'Company reports', art: 'chartgrid' } },
 ]
-
-

@@ -28,6 +28,12 @@ class ConsoleCancellationOut(Schema):
     stripe_refund_id: str
     refunded_at: datetime | None = None
     created_at: datetime
+    # M27: what was paid, so the refund is typed in that currency; invoice payments (quotes,
+    # instalment plans) are refunded in Stripe by staff and then recorded here
+    purchase_currency: str | None = None
+    purchase_exponent: int = 2
+    purchase_total_minor: int | None = None
+    paid_by_invoice: bool = False
 
 
 class ConsoleCancellationReview(Schema):
@@ -44,6 +50,8 @@ class ConsolePostponementIn(Schema):
 class ConsoleRefundIn(Schema):
     amount_minor: int = Field(..., ge=1)
     currency: str = Field("GBP", max_length=3)
+    manual: bool = False  # already refunded in Stripe by staff: record it only
+    reference: str = Field("", max_length=255)  # the Stripe refund id, if they have it
 
 
 class ConsoleDeparturePolicyOut(Schema):
@@ -78,15 +86,20 @@ def list_cancellations(
     limit: int = 50,
     offset: int = 0,
 ):
-    staff(request)
-    qs = CancellationRequest.objects.select_related("org", "requester", "reviewed_by").order_by("-created_at")
+    staff(request, "companies")
+    qs = CancellationRequest.objects.select_related(
+        "org", "requester", "reviewed_by", "seat_purchase"
+    ).order_by("-created_at")
     if org_id:
         qs = qs.filter(org_id=org_id)
     if status:
         qs = qs.filter(status=status)
     if type:
         qs = qs.filter(type=type)
-    items = qs[offset : offset + clamp(limit)]
+    items = list(qs[offset : offset + clamp(limit)])
+    from apps.commerce.models import Currency
+
+    exponents = dict(Currency.objects.values_list("code", "exponent"))
     return [
         {
             "id": c.id,
@@ -104,14 +117,26 @@ def list_cancellations(
             "stripe_refund_id": c.stripe_refund_id,
             "refunded_at": c.refunded_at,
             "created_at": c.created_at,
+            **_purchase(c.seat_purchase, exponents),
         }
         for c in items
     ]
 
 
+def _purchase(sp, exponents: dict) -> dict:
+    if sp is None:
+        return {}
+    return {
+        "purchase_currency": sp.currency,
+        "purchase_exponent": exponents.get(sp.currency, 2),
+        "purchase_total_minor": sp.total_minor,
+        "paid_by_invoice": not sp.payment_intent,
+    }
+
+
 @router.post("/corporate/cancellations/{cancellation_id}/review", response=ConsoleOkOut)
 def review_cancellation(request, cancellation_id: UUID, body: ConsoleCancellationReview):
-    staff(request)
+    staff(request, "companies")
     from apps.corporate.cancellations import review_cancellation as _review
 
     _review(request, str(cancellation_id), approve=body.approve, admin_notes=body.admin_notes)
@@ -121,7 +146,7 @@ def review_cancellation(request, cancellation_id: UUID, body: ConsoleCancellatio
 @router.post("/corporate/cancellations/{cancellation_id}/postpone", response=ConsoleOkOut)
 def process_postponement(request, cancellation_id: UUID, body: ConsolePostponementIn):
     """Execute a live postponement; approval alone never changes a booking."""
-    staff(request)
+    staff(request, "companies")
     from apps.corporate.cancellations import process_postponement as _postpone
 
     _postpone(
@@ -136,10 +161,11 @@ def process_postponement(request, cancellation_id: UUID, body: ConsolePostponeme
 
 @router.post("/corporate/cancellations/{cancellation_id}/refund", response=ConsoleOkOut)
 def process_refund(request, cancellation_id: UUID, body: ConsoleRefundIn):
-    staff(request)
+    staff(request, "companies")
     from apps.corporate.cancellations import process_refund as _refund
 
-    _refund(request, str(cancellation_id), amount_minor=body.amount_minor, currency=body.currency)
+    _refund(request, str(cancellation_id), amount_minor=body.amount_minor, currency=body.currency,
+            manual=body.manual, reference=body.reference)  # fmt: skip
     return {"ok": True}
 
 
@@ -148,7 +174,7 @@ def process_refund(request, cancellation_id: UUID, body: ConsoleRefundIn):
 
 @router.get("/corporate/departure-policies", response=list[ConsoleDeparturePolicyOut])
 def list_departure_policies(request, org_id: UUID | None = None, limit: int = 50, offset: int = 0):
-    staff(request)
+    staff(request, "companies")
     qs = DeparturePolicy.objects.select_related("org", "set_by").order_by("-updated_at")
     if org_id:
         qs = qs.filter(org_id=org_id)
@@ -170,7 +196,7 @@ def list_departure_policies(request, org_id: UUID | None = None, limit: int = 50
 
 @router.put("/corporate/departure-policies/{org_id}", response=ConsoleOkOut)
 def set_departure_policy(request, org_id: UUID, body: ConsoleDeparturePolicyIn):
-    staff(request)
+    staff(request, "companies")
     from apps.corporate.departure import set_policy
 
     set_policy(request, str(org_id), body.action, body.notes)
@@ -194,7 +220,7 @@ class ConsoleDepartureResultOut(Schema):
 @router.post("/corporate/departure-policies/{org_id}/apply", response=ConsoleDepartureResultOut)
 def apply_departure(request, org_id: UUID, body: ConsoleDepartureApplyIn):
     """Remove a leaver and release company-owned training places for reuse."""
-    staff(request)
+    staff(request, "companies")
     from apps.corporate.departure import apply_departure as _apply
 
     return _apply(request, str(org_id), str(body.user_id))

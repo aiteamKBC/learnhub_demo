@@ -1,4 +1,4 @@
-import { Armchair, ArrowLeftRight, CalendarDays, Check, ShoppingCart, Undo2, UserPlus, X } from 'lucide-react'
+import { Armchair, ArrowLeftRight, CalendarDays, Check, Plus, ShoppingCart, Undo2, UserPlus, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -25,6 +25,7 @@ import {
   useSeatOrders,
   useSeatSwaps,
 } from '@/features/corporate/programSeats'
+import { InviteTeam, TopUpDialog } from '@/features/corporate/InviteTeam'
 import { PersonPicker, QueryBlock, StatusBadge } from '@/features/corporate/ui'
 import { cn } from '@/lib/cn'
 import { money, shortDate } from '@/lib/format'
@@ -73,10 +74,10 @@ function LineCard({ line, selected, onSelect }: { line: SeatLine; selected: bool
           </span>
         ) : null}
       </span>
-      <Progress value={line.seats ? Math.round((line.used / line.seats) * 100) : 0} label={`${line.used} of ${line.seats} seats given`} />
+      <Progress value={line.seats ? Math.round((line.used / line.seats) * 100) : 0} label={`${line.used} of ${line.seats} seats taken`} />
       <span className="flex justify-between text-sm">
         <span className="text-muted">
-          {line.used} of {line.seats} given
+          {line.used} of {line.seats} taken
         </span>
         <span className={free ? 'font-medium text-success' : 'text-muted'}>{free} free</span>
       </span>
@@ -167,14 +168,29 @@ function SwapDialog({ holder, holders, onClose }: { holder: SeatHolder; holders:
   )
 }
 
-function Holders({ line }: { line: SeatLine }) {
+function Holders({ line, canBuy, exponent }: { line: SeatLine; canBuy: boolean; exponent: number }) {
   const q = useSeatHolders(line.id)
+  const [topUp, setTopUp] = useState(false)
   const release = useReleaseSeat()
   const [swapping, setSwapping] = useState<SeatHolder | null>(null)
   const active = (q.data?.items ?? []).filter((h) => h.status === 'active').map((h) => h.user_id)
   return (
     <Card>
-      <CardHeader title={lineTitle(line)} description="People with one of these seats" action={<GiveSeat line={line} holders={active} />} />
+      <CardHeader
+        title={lineTitle(line)}
+        description={line.held ? `People with one of these seats. ${line.held} kept for people you invited.` : 'People with one of these seats'}
+        action={
+          <span className="flex flex-wrap justify-end gap-2">
+            {canBuy ? (
+              <Button size="sm" variant={line.used >= line.seats ? 'primary' : 'secondary'} onClick={() => setTopUp(true)}>
+                <Plus /> Add seats
+              </Button>
+            ) : null}
+            {canBuy ? <GiveSeat line={line} holders={active} /> : null}
+          </span>
+        }
+      />
+      {topUp ? <TopUpDialog line={line} wanted={1} exponent={exponent} onClose={() => setTopUp(false)} /> : null}
       <QueryBlock query={{ ...q, data: q.data?.items }} empty={{ icon: <Armchair />, title: 'No seats given yet', body: 'Give a seat to someone in your company to start them.' }}>
         {(items) => (
           <Table>
@@ -296,7 +312,7 @@ export function ProgramSeatsPage() {
   }, [paid, waiting, refetch])
   const buy = orders.data?.can_buy ? (
     <Button asChild>
-      <Link to="/business/program-seats/buy">
+      <Link to="/business/marketplace">
         <ShoppingCart /> Buy more seats
       </Link>
     </Button>
@@ -328,7 +344,7 @@ export function ProgramSeatsPage() {
                 <LineCard key={l.id} line={l} selected={l.id === line?.id} onSelect={() => setSelected(l.id)} />
               ))}
             </div>
-            {line ? <Holders key={line.id} line={line} /> : null}
+            {line ? <Holders key={line.id} line={line} canBuy={!!orders.data?.can_buy} exponent={orders.data?.exponent ?? 2} /> : null}
             <Card>
               <CardHeader title="Orders" />
               <Table>
@@ -357,6 +373,17 @@ export function ProgramSeatsPage() {
           </div>
         )}
       </QueryBlock>
+      {lines.length && orders.data?.can_buy ? (
+        <section className="mt-8 grid gap-3" aria-labelledby="invite-with-seats">
+          <div>
+            <h2 id="invite-with-seats" className="text-base font-semibold tracking-tight">
+              Invite people with a seat
+            </h2>
+            <p className="text-sm text-muted">New people get an email to join, with their seat waiting for them.</p>
+          </div>
+          <InviteTeam />
+        </section>
+      ) : null}
     </>
   )
 }

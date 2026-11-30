@@ -28,28 +28,15 @@ cohorts, groups and live sessions, and the old tables become read-only. They don
 Until you answer, I'm building M23's seed of the four real programs (it doesn't depend on this). I'm not
 touching the old live tables.
 
-## 2. M23: the real week-by-week structure of PCP, MBA, MM and ME (asked 2026-11-17)
+## 2. M23: the real week-by-week structure (CLOSED 2026-11-28)
 
-LMS_v2's code doesn't contain the programs' weeks and components. They live only in LMS_v2's own Neon database
-(project "LMS", schema `curriculum`: `programmes` → `modules` → `weeks` → `components`, plus `standard_ksbs` and
-`ksb_mappings`). That database also holds learner data, and it isn't this project's, so I haven't touched it.
+User decision: no export or import from LMS_v2. The four programs (PCP, MM, ME and MBA) are seeded with our own
+demo content, inspired by LMS_v2's module titles and weekly rhythm. See build-status, 2026-11-28.
 
-What the repo does give us, and what the seed uses meanwhile:
-- the program names and standards: PCP = Project Controls Professional L6, ST0845; MM = Marketing Manager L6,
-  ST0612; ME = Marketing Executive L4, ST0596; MBA has no standard;
-- the module titles for PCP, MM and ME;
-- LMS_v2's standard week: a live Teams session, a recording, a reading, a video and a reflection.
+## 3. The long tests: the e2e branch needs the new migrations (CLOSED 2026-11-28)
 
-**Options**
-- **A (recommended):** you allow one read-only export of the structure tables only (no learner tables), filtered to
-  those four programs. I save it as `backend/apps/delivery/seed/programs/*.json` and the seed uses it; no code
-  changes. Or you run the export yourself and drop the files in that folder.
-- **B:** keep the provisional structure: the real module titles, 4 weeks each, LMS_v2's standard week. MBA is left
-  out until its modules are known.
-
-The seed command is built so that the files are the only thing that changes.
-
-## 3. The long tests: the e2e branch needs the new migrations (asked 2026-11-17)
+User request "run the e2e tests": all 44 pending migrations applied on the e2e branch only; 0 pending now. See
+build-status, 2026-11-28 test round. The original question is kept below for the record.
 
 The last goal box runs the E2E scripts and the phone check against the `e2e` Neon branch. I checked it (read-only,
 `showmigrations`): it has **31 migrations pending**, M17's and every Programs migration (M18 to M22), plus the new
@@ -67,7 +54,24 @@ phone check doesn't need it.
 Until then I'm running the full backend suite, writing the Programs E2E scripts and running the reviewer over all
 Programs work. None of that needs the branch.
 
-## 4. Navigation upgrade: a "Profile" page for instructors (asked 2026-11-28)
+## 4. Company training is hidden on My learning while "Personal" is selected (found 2026-11-28)
+
+**Answered 2026-11-29: option A.** Built (catalog `0015_member_read`, engagement `0013_member_qa`); see build-status.
+
+A learner signs in as "Personal". Their company's assigned courses (company-owned) only show on My learning, and the
+"Upcoming deadlines" panel only appears, after they pick the company under **Learning as** in the account menu.
+The database rule on courses lets a learner read a company's private courses only in that company's context.
+
+**Options**
+- **A (recommended):** My learning always shows every course the learner is enrolled on, company ones included. The
+  course rule also allows "a course this user is enrolled on". This widens one database policy (adds an OR to it;
+  nothing is removed or rewritten), so it needs your yes before it runs on Neon.
+- **B:** keep it, but after sign-in, put a learner who belongs to exactly one company straight into that company.
+- **C:** keep it as it is (learners switch themselves).
+
+Nothing has been changed. The M6 E2E script switches to the company first, as a learner would today.
+
+## 5. Navigation upgrade: a "Profile" page for instructors (asked 2026-11-28)
 
 Mockup 15's studio sidebar has a "Profile" entry. There is no instructor profile page yet: the bio, photo and
 links shown on course pages come from the account. The new studio menu leaves the entry out.

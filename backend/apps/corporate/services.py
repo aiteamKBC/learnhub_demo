@@ -5,8 +5,9 @@ from django.db.models import Q, Sum
 from django.utils import timezone
 
 from apps.org.models import OrgMember
-from apps.platform.services import audit_request
+from apps.platform.services import audit, audit_request
 from core.errors import ServiceError
+from core.tenancy import tenant_context
 
 from .models import (
     AllocationEvent,
@@ -18,7 +19,9 @@ ACTIVE_ALLOC = Q(status__in=[SeatAllocation.Status.ALLOCATED, SeatAllocation.Sta
 
 
 @transaction.atomic
-def allocate_seat(request, seat_purchase_id, user_id) -> SeatAllocation:
+def allocate_seat(request, seat_purchase_id, user_id, *, actor_id=None) -> SeatAllocation:
+    """`request` is None when a training requirement gives the seat; `actor_id` is then whoever
+    made the requirement (the seat history always names someone)."""
     sp = (
         SeatPurchase.objects.select_for_update()  # no join: it would lock and RLS-filter the joined table
         .filter(pk=seat_purchase_id)
@@ -75,18 +78,26 @@ def allocate_seat(request, seat_purchase_id, user_id) -> SeatAllocation:
         org_id=sp.org_id,
         allocation=allocation,
         action=AllocationEvent.Action.ALLOCATED,
-        actor=request.auth,
+        **({"actor": request.auth} if request is not None else {"actor_id": actor_id}),
         target_user_id=user_id,
-        note=f"Seat allocated from purchase {sp.id}",
+        note=f"Seat allocated from purchase {sp.id}" + ("" if request is not None else " for a requirement"),
     )
 
-    audit_request(
-        request,
-        "seat_allocated",
-        "seat_allocation",
-        allocation.id,
-        data={"purchase_id": str(sp.id), "user_id": str(user_id), "course_id": str(sp.offering.course_id)},
-    )
+    data = {"purchase_id": str(sp.id), "user_id": str(user_id), "course_id": str(sp.offering.course_id)}
+    if request is not None:
+        audit_request(request, "seat_allocated", "seat_allocation", allocation.id, data=data)
+    else:  # given by a training requirement (apps.corporate.library.fill_seats)
+        # no one is signed in (the engine runs as a task): the line is written as whoever
+        # made the requirement, which is also what the audit table's RLS insists on
+        with tenant_context(org_id=sp.org_id, user_id=actor_id):
+            audit(
+                "seat_allocated",
+                "seat_allocation",
+                allocation.id,
+                actor_id=actor_id,
+                org_id=sp.org_id,
+                data={**data, "by": "requirement"},
+            )
 
     return allocation
 

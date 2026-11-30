@@ -42,7 +42,16 @@ class Organization(BaseModel):
     slug = models.SlugField(max_length=80, unique=True)
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.TRIAL)
     billing_currency = models.CharField(max_length=3, default="GBP")
-    email_domain = models.CharField(max_length=253, blank=True)  # for future company SSO
+    # M24 (W12): the owner's work email domain. People with a verified address on it may ask to
+    # join (an admin approves). Public webmail domains are never set here.
+    email_domain = models.CharField(max_length=253, blank=True)
+    domain_join = models.BooleanField(default=True, db_default=True)
+    # M24 (W10, W11): printed on Stripe receipts; size and sector are optional, for reporting
+    legal_name = models.CharField(max_length=200, blank=True, default="", db_default="")
+    billing_address = models.JSONField(default=dict, blank=True, db_default={})
+    vat_number = models.CharField(max_length=32, blank=True, default="", db_default="")
+    size_band = models.CharField(max_length=16, blank=True, default="", db_default="")
+    sector = models.CharField(max_length=80, blank=True, default="", db_default="")
     # How long training records are kept after someone leaves, then anonymised (decision 8)
     retention_months = models.PositiveSmallIntegerField(default=72)
     seat_limit = models.PositiveIntegerField(null=True, blank=True)
@@ -225,3 +234,30 @@ class OrgBranding(TenantModel):
     class Meta:
         db_table = table(SCHEMA, "branding")
         constraints = [models.UniqueConstraint(fields=["org"], name="uq_branding_org")]
+
+
+class JoinRequest(TenantModel):
+    """M24 (W7): someone whose verified email is on the company's domain asks to join. An owner
+    or admin approves (a learner membership, no seat) or declines. One open request per person."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Waiting"
+        APPROVED = "approved", "Approved"
+        DECLINED = "declined", "Declined"
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    email = models.EmailField(max_length=320)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = table(SCHEMA, "join_requests")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["org", "user"], condition=Q(status="pending"), name="uq_join_request_open"
+            ),
+        ]
+        indexes = [models.Index(fields=["org", "status", "-created_at"], name="ix_join_requests_org")]

@@ -18,6 +18,8 @@ export function SignupPage() {
   const [params] = useSearchParams()
   const { audience, nextParam } = useAudience()
   const org = audience === 'org'
+  // from a company invitation: a staff invite opens the organisation side (a company account, M25)
+  const viaInvite = !!nextParam?.startsWith('/invite/')
   // an organisation goes on to set up its company; a learner to their learning
   const next = nextParam ? safeNext(nextParam) : org ? orgSignupNext : safeNext(null)
   const loginHref = org ? '/login?as=org' : '/login'
@@ -35,7 +37,7 @@ export function SignupPage() {
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (password !== confirm) return setMismatch(true)
-    signup.mutate({ email, password }, { onSuccess: (r) => (r === 'verify-email' ? setSent(true) : navigate(next, { replace: true })) })
+    signup.mutate({ email, password, audience }, { onSuccess: (r) => (r === 'verify-email' ? setSent(true) : navigate(next, { replace: true })) })
   }
 
   if (sent) {
@@ -74,10 +76,11 @@ export function SignupPage() {
 
   return (
     <AuthShell
-      title={org ? 'Set up your organisation' : 'Create your account'}
+      title={org && !viaInvite ? 'Set up your organisation' : 'Create your account'}
       subtitle={
         <>
-          {org ? 'Create your own login first. Next, you add your company and invite your team. ' : ''}
+          {org && !viaInvite ? 'Create your own login first. Next, you add your company and invite your team. ' : ''}
+          {viaInvite ? 'Then you join the company that invited you. ' : ''}
           Already have an account?{' '}
           <Link to={loginHref} className="font-medium text-primary hover:underline">
             Log in
@@ -85,7 +88,8 @@ export function SignupPage() {
         </>
       }
     >
-      <AudienceSwitch path="/signup" />
+      {/* an invitation already decided the account kind (M25): no switch */}
+      {viaInvite ? null : <AudienceSwitch path="/signup" />}
       <SocialButtons next={next} />
       <form onSubmit={submit} className="grid gap-4" noValidate>
         {err && !Object.keys(err.fields).length ? (

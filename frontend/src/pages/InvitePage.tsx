@@ -185,7 +185,8 @@ export function InvitePage() {
         ) : (
           <div className="mt-6 grid gap-3">
             <Button size="lg" asChild>
-              <Link to={`/signup${next}`} onClick={() => rememberInvite(here)}>
+              {/* M25 (V5): a new account for running the company (owner, admin, manager) is a company account */}
+              <Link to={inv.role === 'learner' ? `/signup${next}` : `/signup${next}&as=org`} onClick={() => rememberInvite(here)}>
                 Create an account
               </Link>
             </Button>

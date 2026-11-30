@@ -48,5 +48,6 @@ tests/harness only; real calls need the user's keys in `backend/.env`.
 - [x] M22 B2B company signup, order, seats, swaps and the line manager view (plan §4 M22): `docs/milestones/M22-b2b-program-seats.md`, built, small tests and reviewer pass done.
 - [ ] M23 merge old cohorts (insert-only, user confirms before Neon), seed PCP/MBA/MM/ME from LMS_v2 structure (plan §4 M23).
   - 2026-11-17: the seed (`seed_programs`) is built, tested and reviewed, with provisional files for PCP, MM and ME. Waiting on `docs/NEEDS-USER.md` #1 (the merge) and #2 (the real structure, and MBA).
+  - 2026-11-28: #2 closed (user decision): the four programs, MBA included, are seeded with our own demo content. Still waiting on #1 (the merge).
 - [ ] Long tests (deferred by the user until here): the full backend suite, E2E scripts for M18–M23 plus every earlier script, the phone check on every new route in light and dark, the `reviewer` over all Programs work. All green, recorded in build-status.
   - 2026-11-17: full backend suite run (465 tests: 1 timing flake, fixed and re-run). The reviewer over all Programs work is done and its fixes are tested (44 tests OK). The E2E scripts and the phone check wait on `docs/NEEDS-USER.md` #3 (the e2e branch is 32 migrations behind).

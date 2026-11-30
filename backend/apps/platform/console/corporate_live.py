@@ -168,7 +168,7 @@ def list_requests(
     limit: int = 50,
     offset: int = 0,
 ):
-    staff(request)
+    staff(request, "companies")
     qs = TrainingRequest.objects.select_related("org", "course", "requester").order_by("-created_at")
     if org_id:
         qs = qs.filter(org_id=org_id)
@@ -199,7 +199,7 @@ def list_requests(
 
 @router.patch("/corporate/requests/{request_id}", response=ConsoleOkOut)
 def update_request(request, request_id: UUID, body: ConsoleRequestPatch):
-    staff(request)
+    staff(request, "companies")
     tr = get_object_or_404(TrainingRequest, pk=request_id)
     fields = []
     if body.status is not None:
@@ -225,7 +225,7 @@ def update_request(request, request_id: UUID, body: ConsoleRequestPatch):
 def list_cohorts(
     request, status: str | None = None, course_id: UUID | None = None, limit: int = 50, offset: int = 0
 ):
-    staff(request)
+    staff(request, "companies")
     qs = LiveCohort.objects.select_related("course").order_by("-created_at")
     if status:
         qs = qs.filter(status=status)
@@ -255,7 +255,7 @@ def list_cohorts(
 
 @router.post("/corporate/cohorts", response=ConsoleIdOut)
 def create_cohort(request, body: ConsoleCohortIn):
-    staff(request)
+    staff(request, "companies")
     cohort = live_svc.create_cohort(
         request,
         course_id=body.course_id,
@@ -271,7 +271,7 @@ def create_cohort(request, body: ConsoleCohortIn):
 
 @router.patch("/corporate/cohorts/{cohort_id}", response=ConsoleOkOut)
 def update_cohort(request, cohort_id: UUID, body: ConsoleCohortPatch):
-    staff(request)
+    staff(request, "companies")
     cohort = get_object_or_404(LiveCohort, pk=cohort_id)
     fields = []
     for k in (
@@ -302,7 +302,7 @@ class ConsoleConfirmCohortIn(Schema):
 
 @router.post("/corporate/cohorts/{cohort_id}/confirm", response=ConsoleOkOut)
 def confirm_cohort(request, cohort_id: UUID, body: ConsoleConfirmCohortIn | None = None):
-    staff(request)
+    staff(request, "companies")
     live_svc.confirm_cohort(request, cohort_id, payment_deadline=body.payment_deadline if body else None)
     return {"ok": True}
 
@@ -317,7 +317,7 @@ class ConsoleLiveAttendeeOut(Schema):
 
 @router.get("/corporate/cohorts/{cohort_id}/attendees", response=list[ConsoleLiveAttendeeOut])
 def list_cohort_attendees(request, cohort_id: UUID):
-    staff(request)
+    staff(request, "companies")
     from apps.corporate.models import LiveAttendee
 
     qs = (
@@ -334,7 +334,7 @@ def list_cohort_attendees(request, cohort_id: UUID):
 
 @router.post("/corporate/cohorts/{cohort_id}/companies", response=ConsoleIdOut)
 def add_company(request, cohort_id: UUID, body: ConsoleAddCompanyIn):
-    staff(request)
+    staff(request, "companies")
     cc = live_svc.add_company_to_cohort(
         request,
         cohort_id,
@@ -347,14 +347,14 @@ def add_company(request, cohort_id: UUID, body: ConsoleAddCompanyIn):
 
 @router.delete("/corporate/cohorts/{cohort_id}/companies/{org_id}", response=ConsoleOkOut)
 def remove_company(request, cohort_id: UUID, org_id: UUID):
-    staff(request)
+    staff(request, "companies")
     live_svc.remove_company_from_cohort(request, cohort_id, org_id)
     return {"ok": True}
 
 
 @router.get("/corporate/cohorts/{cohort_id}/companies", response=list[ConsoleCohortCompanyOut])
 def list_cohort_companies(request, cohort_id: UUID):
-    staff(request)
+    staff(request, "companies")
     qs = CohortCompany.objects.filter(cohort_id=cohort_id).select_related("org")
     return [
         {
@@ -375,7 +375,7 @@ def list_cohort_companies(request, cohort_id: UUID):
 
 @router.get("/corporate/cohorts/{cohort_id}/sessions", response=list[ConsoleSessionOut])
 def list_sessions(request, cohort_id: UUID):
-    staff(request)
+    staff(request, "companies")
     qs = Session.objects.filter(cohort_id=cohort_id).order_by("sequence")
     return [
         {
@@ -397,7 +397,7 @@ def list_sessions(request, cohort_id: UUID):
 
 @router.post("/corporate/cohorts/{cohort_id}/sessions", response=ConsoleIdOut)
 def add_session(request, cohort_id: UUID, body: ConsoleSessionIn):
-    staff(request)
+    staff(request, "companies")
     session = sched_svc.add_session(
         request,
         cohort_id,
@@ -413,14 +413,14 @@ def add_session(request, cohort_id: UUID, body: ConsoleSessionIn):
 
 @router.patch("/corporate/sessions/{session_id}", response=ConsoleOkOut)
 def update_session(request, session_id: UUID, body: ConsoleSessionPatch):
-    staff(request)
+    staff(request, "companies")
     sched_svc.update_session(request, session_id, **body.dict(exclude_none=True))
     return {"ok": True}
 
 
 @router.delete("/corporate/sessions/{session_id}", response=ConsoleOkOut)
 def cancel_session(request, session_id: UUID):
-    staff(request)
+    staff(request, "companies")
     sched_svc.cancel_session(request, session_id)
     return {"ok": True}
 
@@ -430,7 +430,7 @@ def cancel_session(request, session_id: UUID):
 
 @router.get("/corporate/tutors", response=list[ConsoleTutorOut])
 def list_tutors(request, status: str | None = None, limit: int = 50, offset: int = 0):
-    staff(request)
+    staff(request, "companies")
     qs = Tutor.objects.select_related("user").order_by("-created_at")
     if status:
         qs = qs.filter(status=status)
@@ -454,7 +454,7 @@ def list_tutors(request, status: str | None = None, limit: int = 50, offset: int
 
 @router.post("/corporate/tutors", response=ConsoleIdOut)
 def create_tutor(request, body: ConsoleTutorIn):
-    staff(request)
+    staff(request, "companies")
     tutor = sched_svc.register_tutor(
         request,
         body.user_id,
@@ -467,20 +467,20 @@ def create_tutor(request, body: ConsoleTutorIn):
 
 @router.patch("/corporate/tutors/{tutor_id}/approve", response=ConsoleOkOut)
 def approve_tutor(request, tutor_id: UUID):
-    staff(request)
+    staff(request, "companies")
     sched_svc.approve_tutor(request, tutor_id)
     return {"ok": True}
 
 
 @router.patch("/corporate/tutors/{tutor_id}/suspend", response=ConsoleOkOut)
 def suspend_tutor(request, tutor_id: UUID):
-    staff(request)
+    staff(request, "companies")
     sched_svc.suspend_tutor(request, tutor_id)
     return {"ok": True}
 
 
 @router.post("/corporate/tutors/{tutor_id}/assign", response=ConsoleIdOut)
 def assign_tutor(request, tutor_id: UUID, body: ConsoleAssignTutorIn):
-    staff(request)
+    staff(request, "companies")
     assignment = sched_svc.assign_tutor(request, tutor_id, body.cohort_id)
     return {"id": assignment.id}

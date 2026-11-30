@@ -9,12 +9,13 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
 
 from apps.platform.models import ContentEntitlement
 from apps.platform.services import audit_request
+from core.tenancy import tenant_context
 
 from . import wallet
 
@@ -25,6 +26,20 @@ class AlreadyUnlocked(Exception):
 
 class NoPriceSet(Exception):
     pass
+
+
+def _grant(user, **fields) -> ContentEntitlement:
+    """Write the entitlement. Entitlements are platform records: only the staff key may write
+    them (FORCE RLS), so ONLY this insert runs as a narrow elevated write, for `user`, after
+    the service has checked the price and the balance and spent the tokens (2026-11-28: the
+    endpoint answered 500 on every real unlock). Two unlocks at once both pass the "already
+    unlocked?" check: the second hits the unique constraint here and is refused as already
+    unlocked; the caller's transaction then rolls its spend back."""
+    try:
+        with tenant_context(user_id=user.id, staff=True):  # its own savepoint
+            return ContentEntitlement.objects.create(user=user, granted_at=timezone.now(), **fields)
+    except IntegrityError:
+        raise AlreadyUnlocked("You already have access to this.") from None
 
 
 @transaction.atomic
@@ -70,14 +85,13 @@ def unlock_lecture(*, user, lecture_id: UUID, actor=None, request=None) -> Conte
         request=request,
     )
 
-    ent = ContentEntitlement.objects.create(
-        user=user,
+    ent = _grant(
+        user,
         scope=ContentEntitlement.Scope.LECTURE,
         target_id=lecture_id,
         source=ContentEntitlement.Source.TOKEN_UNLOCK,
         source_ref=spend.id,
         source_ref_kind="token_spend",
-        granted_at=timezone.now(),
     )
 
     spend.entitlement = ent
@@ -141,14 +155,13 @@ def unlock_material(*, user, material_id: UUID, actor=None, request=None) -> Con
         request=request,
     )
 
-    ent = ContentEntitlement.objects.create(
-        user=user,
+    ent = _grant(
+        user,
         scope=ContentEntitlement.Scope.MATERIAL,
         target_id=material_id,
         source=ContentEntitlement.Source.TOKEN_UNLOCK,
         source_ref=spend.id,
         source_ref_kind="token_spend",
-        granted_at=timezone.now(),
     )
 
     spend.entitlement = ent
@@ -207,14 +220,13 @@ def unlock_course(*, user, course_id: UUID, actor=None, request=None) -> Content
         request=request,
     )
 
-    ent = ContentEntitlement.objects.create(
-        user=user,
+    ent = _grant(
+        user,
         scope=ContentEntitlement.Scope.COURSE,
         target_id=course_id,
         source=ContentEntitlement.Source.FULL_COURSE_TOKEN_UNLOCK,
         source_ref=spend.id,
         source_ref_kind="token_spend",
-        granted_at=timezone.now(),
     )
 
     spend.entitlement = ent

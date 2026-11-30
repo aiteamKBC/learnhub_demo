@@ -85,6 +85,26 @@ export interface paths {
         patch: operations["apps_identity_api_update_me"];
         trace?: never;
     };
+    "/api/v1/identity/me/personal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Learn For Yourself
+         * @description M25 (V6): a company account turns on personal learning and the shop. One way.
+         */
+        post: operations["apps_identity_api_learn_for_yourself"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/identity/mfa/totp-qr": {
         parameters: {
             query?: never;
@@ -395,6 +415,61 @@ export interface paths {
         put?: never;
         /** Accept */
         post: operations["apps_org_api_accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/org/join-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Join Options
+         * @description Companies on the signed-in person's verified email domain that they may ask to join.
+         */
+        get: operations["apps_org_api_join_options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/org/join-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Join Requests */
+        get: operations["apps_org_api_join_requests"];
+        put?: never;
+        /** Ask To Join */
+        post: operations["apps_org_api_ask_to_join"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/org/join-requests/{request_id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide Join */
+        post: operations["apps_org_api_decide_join"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1712,6 +1787,8 @@ export interface paths {
          * Enrol With Course Access
          * @description Open the player for a course the learner already has full access to (token unlock,
          *     cash package, staff grant), including access gained before enrolment was automatic.
+         *     Not shopping: it only opens what the person already has, so company accounts may use it
+         *     too (a staff grant to a company account, M25).
          */
         post: operations["apps_commerce_token_api_enrol_with_course_access"];
         delete?: never;
@@ -2795,6 +2872,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/corporate/program-seats/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open Setup
+         * @description M26: a company stuck in the old setup (no first order paid) opens when its owner returns.
+         */
+        post: operations["apps_corporate_program_seats_api_open_setup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/corporate/program-seats/setup": {
         parameters: {
             query?: never;
@@ -3011,6 +3108,75 @@ export interface paths {
         };
         /** Team */
         get: operations["apps_corporate_program_seats_api_team"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/program-seats/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Profile */
+        get: operations["apps_corporate_program_seats_api_profile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Profile */
+        patch: operations["apps_corporate_program_seats_api_update_profile"];
+        trace?: never;
+    };
+    "/api/v1/corporate/program-seats/invite-team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Invite Team */
+        post: operations["apps_corporate_program_seats_api_invite_team"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/program-seats/lines/{line_id}/top-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Top Up */
+        post: operations["apps_corporate_program_seats_api_top_up"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/program-seats/checklist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Checklist */
+        get: operations["apps_corporate_program_seats_api_checklist"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3568,6 +3734,28 @@ export interface paths {
         get?: never;
         /** Set Price */
         put: operations["apps_catalog_studio_set_price"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/studio/courses/{course_id}/company-sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Company Sales
+         * @description M27 (C): the instructor lets companies buy seats on their course (or stops new
+         *     packages), with a suggested price per seat. Provider staff make the package and set the
+         *     real price; seats a company already bought are never taken back.
+         */
+        put: operations["apps_catalog_studio_set_company_sales"];
         post?: never;
         delete?: never;
         options?: never;
@@ -6108,6 +6296,27 @@ export interface paths {
         head?: never;
         /** Update Offering */
         patch: operations["apps_platform_console_corporate_packages_update_offering"];
+        trace?: never;
+    };
+    "/api/v1/console/corporate/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Company Suggestions
+         * @description M27 (C): instructors' published courses they let companies buy, still without an active
+         *     recorded package: staff turn them into packages (and set the real price).
+         */
+        get: operations["apps_platform_console_corporate_packages_company_suggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/console/corporate/purchases": {
@@ -9756,6 +9965,8 @@ export interface components {
             timezone: string;
             /** Is Staff */
             is_staff: boolean;
+            /** Account Kind */
+            account_kind: string;
             /** Preferred Currency */
             preferred_currency: string;
             /** Phone */
@@ -9772,7 +9983,7 @@ export interface components {
              * Staff Permissions
              * @default []
              */
-            staff_permissions: ("programs.build" | "cohorts.manage" | "groups.teach" | "roles.manage" | "reports.view" | "seats.approve_swap")[];
+            staff_permissions: ("programs.build" | "cohorts.manage" | "groups.teach" | "roles.manage" | "reports.view" | "seats.approve_swap" | "courses.manage" | "people.view" | "people.manage" | "finance.view" | "finance.manage" | "payouts.manage" | "support.manage" | "companies.manage" | "settings.manage")[];
         };
         /** MembershipOut */
         MembershipOut: {
@@ -10109,6 +10320,63 @@ export interface components {
              */
             org_id: string;
         };
+        /** JoinOptionOut */
+        JoinOptionOut: {
+            /**
+             * Org Id
+             * Format: uuid
+             */
+            org_id: string;
+            /** Name */
+            name: string;
+            /** Requested */
+            requested: boolean;
+        };
+        /** JoinAskOut */
+        JoinAskOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Status */
+            status: string;
+        };
+        /** JoinAskIn */
+        JoinAskIn: {
+            /**
+             * Org Id
+             * Format: uuid
+             */
+            org_id: string;
+        };
+        /** JoinRequestOut */
+        JoinRequestOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** JoinDecideIn */
+        JoinDecideIn: {
+            /** Approve */
+            approve: boolean;
+        };
         /** LibraryCourse */
         LibraryCourse: {
             /**
@@ -10136,6 +10404,8 @@ export interface components {
             assigned: number;
             /** Completed */
             completed: number;
+            /** Seats Free */
+            seats_free?: number | null;
         };
         /** AssignOut */
         AssignOut: {
@@ -10150,11 +10420,10 @@ export interface components {
          * @description Recorded courses sold per seat: the company's free seats for this assignment.
          */
         AssignSeatsOut: {
-            /**
-             * Offering Id
-             * Format: uuid
-             */
-            offering_id: string;
+            /** Offering Id */
+            offering_id?: string | null;
+            /** Course Id */
+            course_id?: string | null;
             /** Price Minor */
             price_minor: number;
             /** Currency */
@@ -11976,6 +12245,11 @@ export interface components {
              * @default 0
              */
             overdue: number;
+            /**
+             * Waiting For Seat
+             * @default 0
+             */
+            waiting_for_seat: number;
         };
         /** TargetOut */
         TargetOut: {
@@ -13934,6 +14208,46 @@ export interface components {
             name: string;
             /** Onboarding State */
             onboarding_state: string;
+            /**
+             * Hr Connected
+             * @default false
+             */
+            hr_connected: boolean;
+            /** Hr Error */
+            hr_error?: string | null;
+        };
+        /** SeatAddressIn */
+        SeatAddressIn: {
+            /**
+             * Line1
+             * @default
+             */
+            line1: string;
+            /**
+             * Line2
+             * @default
+             */
+            line2: string;
+            /**
+             * City
+             * @default
+             */
+            city: string;
+            /**
+             * State
+             * @default
+             */
+            state: string;
+            /**
+             * Postal Code
+             * @default
+             */
+            postal_code: string;
+            /**
+             * Country
+             * @default
+             */
+            country: string;
         };
         /** SeatSignupIn */
         SeatSignupIn: {
@@ -13944,6 +14258,62 @@ export interface components {
              * @default GBP
              */
             currency: string;
+            /**
+             * Legal Name
+             * @default
+             */
+            legal_name: string;
+            /**
+             * Vat Number
+             * @default
+             */
+            vat_number: string;
+            billing_address?: components["schemas"]["SeatAddressIn"] | null;
+            /**
+             * Size Band
+             * @default
+             */
+            size_band: string;
+            /**
+             * Sector
+             * @default
+             */
+            sector: string;
+            /**
+             * Logo Url
+             * @default
+             */
+            logo_url: string;
+            /**
+             * Primary Color
+             * @default
+             */
+            primary_color: string;
+            /** Sites */
+            sites?: string[];
+            /** Departments */
+            departments?: string[];
+            /**
+             * Hr Api Key
+             * @default
+             */
+            hr_api_key: string;
+            /**
+             * Hr Environment
+             * @default production
+             * @enum {string}
+             */
+            hr_environment: "production" | "sandbox";
+        };
+        /** SeatOpenOut */
+        SeatOpenOut: {
+            /**
+             * Org Id
+             * Format: uuid
+             */
+            org_id: string;
+            /** Onboarding State */
+            onboarding_state: string;
         };
         /** SeatLineOut */
         SeatLineOut: {
@@ -13980,6 +14350,8 @@ export interface components {
             seats: number;
             /** Used */
             used: number;
+            /** Held */
+            held: number;
             /** Unit Minor */
             unit_minor: number;
             /** Total Minor */
@@ -14048,6 +14420,20 @@ export interface components {
             /** Places Left */
             places_left: number | null;
         };
+        /** SeatModuleOut */
+        SeatModuleOut: {
+            /**
+             * Module Key
+             * Format: uuid
+             */
+            module_key: string;
+            /** Title */
+            title: string;
+            /** Position */
+            position: number;
+            /** Weeks */
+            weeks: number;
+        };
         /** SeatOfferOut */
         SeatOfferOut: {
             /**
@@ -14077,6 +14463,8 @@ export interface components {
             slug: string;
             /** Min Seats */
             min_seats: number;
+            /** Modules */
+            modules: components["schemas"]["SeatModuleOut"][];
             /** Offers */
             offers: components["schemas"]["SeatOfferOut"][];
             /** Intakes */
@@ -14291,6 +14679,124 @@ export interface components {
             sessions_past: number;
             /** Sessions Attended */
             sessions_attended: number;
+        };
+        /** SeatAddressOut */
+        SeatAddressOut: {
+            /**
+             * Line1
+             * @default
+             */
+            line1: string;
+            /**
+             * Line2
+             * @default
+             */
+            line2: string;
+            /**
+             * City
+             * @default
+             */
+            city: string;
+            /**
+             * State
+             * @default
+             */
+            state: string;
+            /**
+             * Postal Code
+             * @default
+             */
+            postal_code: string;
+            /**
+             * Country
+             * @default
+             */
+            country: string;
+        };
+        /** SeatCompanyProfileOut */
+        SeatCompanyProfileOut: {
+            /** Name */
+            name: string;
+            /** Legal Name */
+            legal_name: string;
+            /** Vat Number */
+            vat_number: string;
+            billing_address: components["schemas"]["SeatAddressOut"];
+            /** Size Band */
+            size_band: string;
+            /** Sector */
+            sector: string;
+            /** Email Domain */
+            email_domain: string;
+            /** Domain Join */
+            domain_join: boolean;
+        };
+        /** SeatCompanyProfileIn */
+        SeatCompanyProfileIn: {
+            /** Legal Name */
+            legal_name?: string | null;
+            /** Vat Number */
+            vat_number?: string | null;
+            billing_address?: components["schemas"]["SeatAddressIn"] | null;
+            /** Size Band */
+            size_band?: string | null;
+            /** Sector */
+            sector?: string | null;
+            /** Domain Join */
+            domain_join?: boolean | null;
+        };
+        /** SeatInviteResultOut */
+        SeatInviteResultOut: {
+            /** Email */
+            email: string;
+            /** Result */
+            result: string;
+        };
+        /** SeatInviteTeamOut */
+        SeatInviteTeamOut: {
+            /** Results */
+            results: components["schemas"]["SeatInviteResultOut"][];
+        };
+        /** SeatInviteRowIn */
+        SeatInviteRowIn: {
+            /** Email */
+            email: string;
+            /** Line Id */
+            line_id?: string | null;
+        };
+        /** SeatInviteTeamIn */
+        SeatInviteTeamIn: {
+            /** Rows */
+            rows: components["schemas"]["SeatInviteRowIn"][];
+        };
+        /** SeatTopUpIn */
+        SeatTopUpIn: {
+            /** Seats */
+            seats: number;
+            /**
+             * Back
+             * @default seats
+             * @enum {string}
+             */
+            back: "seats" | "setup";
+        };
+        /** SeatChecklistItemOut */
+        SeatChecklistItemOut: {
+            /** Key */
+            key: string;
+            /** Done */
+            done: boolean;
+            /** Url */
+            url: string;
+        };
+        /** SeatChecklistOut */
+        SeatChecklistOut: {
+            /** Org Name */
+            org_name: string;
+            /** Done */
+            done: boolean;
+            /** Items */
+            items: components["schemas"]["SeatChecklistItemOut"][];
         };
         /** HrConnectionOut */
         HrConnectionOut: {
@@ -14963,6 +15469,21 @@ export interface components {
             /** Category Id */
             category_id?: string | null;
         };
+        /**
+         * StudioCompanySalesOut
+         * @description M27 (C): may companies buy seats on this course, and the instructor's suggested price.
+         */
+        StudioCompanySalesOut: {
+            /** Allowed */
+            allowed: boolean;
+            /** Suggested Gbp Minor */
+            suggested_gbp_minor?: number | null;
+            /**
+             * Packaged
+             * @default false
+             */
+            packaged: boolean;
+        };
         /** StudioCourseDetailOut */
         StudioCourseDetailOut: {
             /**
@@ -15003,6 +15524,7 @@ export interface components {
             /** In Business */
             in_business: boolean;
             price?: components["schemas"]["StudioCoursePriceOut"] | null;
+            company_sales?: components["schemas"]["StudioCompanySalesOut"] | null;
             /** Versions */
             versions: components["schemas"]["StudioVersionSummaryOut"][];
             working_version?: components["schemas"]["StudioWorkingVersionOut"] | null;
@@ -15331,6 +15853,13 @@ export interface components {
              * @default false
              */
             free: boolean;
+        };
+        /** StudioCompanySalesIn */
+        StudioCompanySalesIn: {
+            /** Allowed */
+            allowed: boolean;
+            /** Suggested Gbp Minor */
+            suggested_gbp_minor?: number | null;
         };
         /** StudioDraftOut */
         StudioDraftOut: {
@@ -18085,6 +18614,20 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Purchase Currency */
+            purchase_currency?: string | null;
+            /**
+             * Purchase Exponent
+             * @default 2
+             */
+            purchase_exponent: number;
+            /** Purchase Total Minor */
+            purchase_total_minor?: number | null;
+            /**
+             * Paid By Invoice
+             * @default false
+             */
+            paid_by_invoice: boolean;
         };
         /** ConsoleCancellationReview */
         ConsoleCancellationReview: {
@@ -18120,6 +18663,16 @@ export interface components {
              * @default GBP
              */
             currency: string;
+            /**
+             * Manual
+             * @default false
+             */
+            manual: boolean;
+            /**
+             * Reference
+             * @default
+             */
+            reference: string;
         };
         /** ConsoleDeparturePolicyOut */
         ConsoleDeparturePolicyOut: {
@@ -18573,6 +19126,26 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Course Status
+             * @default
+             */
+            course_status: string;
+            /**
+             * Course Owner
+             * @default
+             */
+            course_owner: string;
+            /**
+             * On Sale
+             * @default true
+             */
+            on_sale: boolean;
+            /**
+             * Off Sale Reason
+             * @default
+             */
+            off_sale_reason: string;
         };
         /** ConsoleOfferingIn */
         ConsoleOfferingIn: {
@@ -18618,6 +19191,30 @@ export interface components {
             description?: string | null;
             /** Access Months */
             access_months?: number | null;
+        };
+        /**
+         * ConsoleCompanySuggestionOut
+         * @description M27 (C): an instructor's published course they let companies buy, with no package yet.
+         */
+        ConsoleCompanySuggestionOut: {
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Course Title */
+            course_title: string;
+            /** Instructor */
+            instructor: string;
+            /** Suggested Gbp Minor */
+            suggested_gbp_minor?: number | null;
+            /**
+             * List Gbp Minor
+             * @default 0
+             */
+            list_gbp_minor: number;
+            /** Instructor Bps */
+            instructor_bps: number;
         };
         /** ConsoleSeatPurchaseOut */
         ConsoleSeatPurchaseOut: {
@@ -23864,6 +24461,26 @@ export interface operations {
             };
         };
     };
+    apps_identity_api_learn_for_yourself: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeOut"];
+                };
+            };
+        };
+    };
     apps_identity_api_totp_qr: {
         parameters: {
             query?: never;
@@ -24385,6 +25002,96 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InviteAcceptOut"];
+                };
+            };
+        };
+    };
+    apps_org_api_join_options: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JoinOptionOut"][];
+                };
+            };
+        };
+    };
+    apps_org_api_join_requests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JoinRequestOut"][];
+                };
+            };
+        };
+    };
+    apps_org_api_ask_to_join: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JoinAskIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JoinAskOut"];
+                };
+            };
+        };
+    };
+    apps_org_api_decide_join: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JoinDecideIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OkOut"];
                 };
             };
         };
@@ -27824,6 +28531,26 @@ export interface operations {
             };
         };
     };
+    apps_corporate_program_seats_api_open_setup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeatOpenOut"];
+                };
+            };
+        };
+    };
     apps_corporate_program_seats_api_setup: {
         parameters: {
             query?: never;
@@ -28111,6 +28838,120 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SeatTeamOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_program_seats_api_profile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeatCompanyProfileOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_program_seats_api_update_profile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeatCompanyProfileIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeatCompanyProfileOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_program_seats_api_invite_team: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeatInviteTeamIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeatInviteTeamOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_program_seats_api_top_up: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                line_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeatTopUpIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeatCheckoutOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_program_seats_api_checklist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeatChecklistOut"];
                 };
             };
         };
@@ -28906,6 +29747,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OkOut"];
+                };
+            };
+        };
+    };
+    apps_catalog_studio_set_company_sales: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudioCompanySalesIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudioCompanySalesOut"];
                 };
             };
         };
@@ -32797,6 +33664,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleOkOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_corporate_packages_company_suggestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleCompanySuggestionOut"][];
                 };
             };
         };

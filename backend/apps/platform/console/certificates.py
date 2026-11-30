@@ -188,7 +188,7 @@ def _template(template_id) -> CertificateTemplate:
 # ---------------------------------------------------------------- overview and templates
 @router.get("/certificates/overview", response=ConsoleCertKpisOut)
 def overview(request):
-    staff(request)
+    staff(request, "courses")
     now = timezone.now()
     k = Certificate.objects.aggregate(
         total=Count("id", filter=Q(revoked_at__isnull=True)),
@@ -205,7 +205,7 @@ def overview(request):
 
 @router.get("/certificates/templates", response=list[ConsoleCertTemplateOut])
 def template_list(request, status: str = ""):
-    staff(request)
+    staff(request, "courses")
     qs = CertificateTemplate.objects.filter(owner_org__isnull=True).select_related("created_by")
     if status:
         qs = qs.filter(status=status)
@@ -215,7 +215,7 @@ def template_list(request, status: str = ""):
 
 @router.post("/certificates/templates", response=ConsoleCertTemplateOut)
 def create_template(request, body: ConsoleCertTemplateIn):
-    staff(request)
+    staff(request, "courses")
     t = templates.create_template(by=request.user, name=body.name, layout=body.layout.dict(),
                                   signatory_name=body.signatory_name, signatory_title=body.signatory_title,
                                   signature_image_url=body.signature_image_url, show_qr_code=body.show_qr_code)  # fmt: skip
@@ -225,7 +225,7 @@ def create_template(request, body: ConsoleCertTemplateIn):
 
 @router.patch("/certificates/templates/{template_id}", response=ConsoleCertTemplateOut)
 def update_template(request, template_id: UUID, body: ConsoleCertTemplateIn):
-    staff(request)
+    staff(request, "courses")
     data = body.dict()
     data["layout"] = body.layout.dict()
     t = templates.update_template(template=_template(template_id), by=request.user, **data)
@@ -235,7 +235,7 @@ def update_template(request, template_id: UUID, body: ConsoleCertTemplateIn):
 
 @router.post("/certificates/templates/{template_id}/duplicate", response=ConsoleCertTemplateIdOut)
 def duplicate_template(request, template_id: UUID):
-    staff(request)
+    staff(request, "courses")
     t = templates.duplicate_template(template=_template(template_id), by=request.user)
     audit_request(
         request, "certificate_template.duplicate", "certificate_template", t.id, {"from": str(template_id)}
@@ -245,7 +245,7 @@ def duplicate_template(request, template_id: UUID):
 
 @router.post("/certificates/templates/{template_id}/default", response=ConsoleOkOut)
 def set_default(request, template_id: UUID):
-    staff(request)
+    staff(request, "courses")
     t = templates.set_default(template=_template(template_id))
     audit_request(request, "certificate_template.default", "certificate_template", t.id)
     return {"ok": True}
@@ -253,7 +253,7 @@ def set_default(request, template_id: UUID):
 
 @router.post("/certificates/templates/{template_id}/archive", response=ConsoleStatusOut)
 def archive_template(request, template_id: UUID):
-    staff(request)
+    staff(request, "courses")
     t = templates.archive_template(template=_template(template_id))
     audit_request(request, "certificate_template.archive", "certificate_template", t.id)
     return {"status": t.status}
@@ -268,7 +268,7 @@ def _sample():
 @router.get("/certificates/templates/{template_id}/preview.pdf")
 def template_preview(request, template_id: UUID):
     """The template drawn with sample data, exactly as learners' PDFs are drawn."""
-    staff(request)
+    staff(request, "courses")
     from apps.learning.certificate_pdf import render
 
     t = _template(template_id)
@@ -281,7 +281,7 @@ def template_preview(request, template_id: UUID):
 @router.post("/certificates/signature-upload", response=ConsoleSignatureUploadOut)
 def signature_upload(request, body: ConsoleSignatureUploadIn):
     """A write-only link for a signature image (PNG or JPEG, up to 1 MB)."""
-    staff(request)
+    staff(request, "courses")
     if not storage.configured():
         raise ServiceError("storage_unavailable", "File storage is not set up.", status=503)
     ext = "png" if body.content_type == "image/png" else "jpg"
@@ -294,7 +294,7 @@ def signature_upload(request, body: ConsoleSignatureUploadIn):
 @router.put("/courses/{course_id}/certificate-template", response=ConsoleOkOut)
 def set_course_template(request, course_id: UUID, body: ConsoleCourseTemplateIn):
     """Switch the design a course's certificates (old and new) are drawn with."""
-    staff(request)
+    staff(request, "courses")
     c = get_object_or_404(Course, pk=course_id)
     old = c.certificate_template_id
     templates.set_course_template(course=c, template_id=body.template_id, by=request.user)
@@ -335,7 +335,7 @@ def _issued_row(c: Certificate, now) -> dict:
 @router.get("/certificates/issued", response=ConsoleIssuedPageOut)
 def issued(request, q: str = "", status: str = "", course: UUID | None = None, cursor: str | None = None,
            limit: int = 25):  # fmt: skip
-    staff(request)
+    staff(request, "courses")
     limit = clamp(limit, 100)
     qs = _issued(q, status, course)
     after = keyset.decode(cursor, 1)
@@ -359,7 +359,7 @@ def _cell(v) -> str:
 
 @router.get("/certificates/issued.csv")
 def issued_csv(request, q: str = "", status: str = "", course: UUID | None = None):
-    staff(request)
+    staff(request, "courses")
     now = timezone.now()
     qs = _issued(q, status, course).select_related("user").order_by("-id")
 
@@ -385,7 +385,7 @@ def issued_csv(request, q: str = "", status: str = "", course: UUID | None = Non
 
 @router.get("/certificates/verify", response=ConsoleCertVerifyOut)
 def verify(request, code: str):
-    staff(request)
+    staff(request, "courses")
     code = code.strip().upper()[:20]
     c = Certificate.objects.filter(verification_code=code).first()
     if c is None:
@@ -397,7 +397,7 @@ def verify(request, code: str):
 
 @router.post("/certificates/{certificate_id}/revoke", response=ConsoleStatusOut)
 def revoke(request, certificate_id: UUID, body: ConsoleReasonIn):
-    staff(request)
+    staff(request, "courses")
     c = learning.revoke_certificate(
         certificate=get_object_or_404(Certificate, pk=certificate_id), reason=body.reason
     )
@@ -408,7 +408,7 @@ def revoke(request, certificate_id: UUID, body: ConsoleReasonIn):
 
 @router.put("/certificates/{certificate_id}/expiry", response=ConsoleStatusOut)
 def set_expiry(request, certificate_id: UUID, body: ConsoleCertExpiryIn):
-    staff(request)
+    staff(request, "courses")
     c = learning.set_certificate_expiry(certificate=get_object_or_404(Certificate, pk=certificate_id),
                                         expires_at=body.expires_at)  # fmt: skip
     audit_request(request, "certificate.expiry", "certificate", c.id,
@@ -419,7 +419,7 @@ def set_expiry(request, certificate_id: UUID, body: ConsoleCertExpiryIn):
 @router.get("/certificates/{certificate_id}/pdf")
 def certificate_pdf(request, certificate_id: UUID):
     """Any learner's certificate PDF (also revoked ones, for the record)."""
-    staff(request)
+    staff(request, "courses")
     from apps.learning.certificate_pdf import render
 
     c = get_object_or_404(Certificate.objects.select_related("course", "template"), pk=certificate_id)

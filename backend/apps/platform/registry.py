@@ -57,6 +57,15 @@ SETTINGS: tuple[Def, ...] = (
     Def("payments.refund_window_days", 30, "int", "Refund window (days)", "payment", public=True, min=0, max=365),
     Def("payments.prices_include_tax", True, "bool", "Prices include VAT", "payment", public=True),
     Def("payments.allow_promotion_stacking", False, "bool", "Promotions can stack with coupons", "payment"),
+    # M24 (W12): a company's join domain comes from its owner's email, never one of these
+    Def("companies.webmail_domains",
+        "gmail.com,googlemail.com,outlook.com,hotmail.com,hotmail.co.uk,live.com,live.co.uk,msn.com,yahoo.com,"
+        "yahoo.co.uk,icloud.com,me.com,mac.com,aol.com,proton.me,protonmail.com,gmx.com,mail.com,zoho.com,"
+        "outlook.co.uk,hotmail.fr,live.fr,yahoo.fr,ymail.com,rocketmail.com,btinternet.com,btopenworld.com,"
+        "sky.com,virginmedia.com,ntlworld.com,blueyonder.co.uk,talktalk.net,tiscali.co.uk,aol.co.uk,"
+        "gmx.de,gmx.co.uk,web.de,t-online.de,orange.fr,free.fr,libero.it,yandex.com,yandex.ru,mail.ru,"
+        "qq.com,163.com,tutanota.com,fastmail.com,hey.com,pm.me",
+        "str", "Webmail domains (never a company domain)", "access", max_len=2000),
     Def("payments.discount_reduces_commission", True, "bool", "Discounts reduce the instructor's share", "payment"),
     Def("payments.instalment_grace_days", 7, "int",
         "Days a program learner keeps access after a monthly payment fails", "payment", min=0, max=60),

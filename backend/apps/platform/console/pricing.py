@@ -26,9 +26,10 @@ from apps.platform import services as platform
 from core import cursor as keyset
 from core import html
 from core.errors import ServiceError
+from core.staff_perms import has_perm, require_perm
 
 from ..services import audit_request
-from .common import ConsoleIdOut, ConsoleOkOut, clamp, router, staff
+from .common import ConsoleIdOut, ConsoleOkOut, clamp, router, staff, staff_any
 from .sales import csv_response
 
 PRICING_SETTINGS = (
@@ -90,7 +91,7 @@ class ConsoleTierRowOut(Schema):
 
 @router.get("/currencies", response=list[ConsoleCurrencyOut])
 def currencies(request, active: bool | None = None):
-    staff(request)
+    staff(request, "finance")
     qs = Currency.objects.order_by("code")
     if active is not None:
         qs = qs.filter(is_active=active)
@@ -105,7 +106,7 @@ def currencies(request, active: bool | None = None):
 
 @router.patch("/currencies/{code}", response=ConsoleOkOut)
 def update_currency(request, code: str, body: ConsoleCurrencyPatch):
-    staff(request)
+    staff(request, "finance")
     code = code.upper()[:3]
     get_object_or_404(Currency, code=code)
     changes = body.dict(exclude_unset=True)
@@ -123,7 +124,7 @@ def update_currency(request, code: str, body: ConsoleCurrencyPatch):
 
 @router.post("/fx-rates", response=ConsoleRateDateOut)
 def manual_rate(request, body: ConsoleRateIn):
-    staff(request)
+    staff(request, "finance")
     fx = pricing.set_manual_rate(code=body.code.upper(), rate=body.rate)
     audit_request(request, "fx.manual", "currency", body.code.upper(), {"rate": str(body.rate)})
     return {"rate_date": fx.rate_date}
@@ -131,7 +132,7 @@ def manual_rate(request, body: ConsoleRateIn):
 
 @router.post("/fx-rates/refresh", response=ConsoleRefreshOut)
 def refresh_rates(request):
-    staff(request)
+    staff(request, "finance")
     try:
         stored = pricing.fetch_ecb()
     except Exception as exc:  # the ECB feed is down or changed: say so, don't 500
@@ -144,7 +145,9 @@ def refresh_rates(request):
 
 @router.get("/price-tiers", response=list[ConsoleTierRowOut])
 def price_tiers(request, currency: str = "USD"):
-    staff(request)
+    staff(request)  # the price list: Finance, and Company accounts building company packages
+    if not (has_perm(request, "finance.view") or has_perm(request, "companies.manage")):
+        require_perm(request, "finance.view")
     code = currency.upper()
     rows = {a.tier_id: a for a in PriceTierAmount.objects.filter(currency_id=code)}
     used = dict(CoursePrice.objects.filter(tier__isnull=False).values_list("tier_id").annotate(n=Count("id")))
@@ -156,7 +159,7 @@ def price_tiers(request, currency: str = "USD"):
 
 @router.put("/price-tiers/{tier_id}/amounts/{code}", response=ConsoleOkOut)
 def set_tier_amount(request, tier_id: UUID, code: str, body: ConsoleTierAmountIn):
-    staff(request)
+    staff(request, "finance")
     tier = get_object_or_404(PriceTier, pk=tier_id)
     get_object_or_404(Currency, code=code.upper())
     pricing.set_tier_amount(tier=tier, code=code.upper(), amount_minor=body.amount_minor, lock=body.lock)
@@ -173,7 +176,7 @@ class ConsoleTierPatch(Schema):
 def update_tier(request, tier_id: UUID, body: ConsoleTierPatch):
     """New GBP base price: every course on the tier changes, and the tier's unlocked
     prices in other currencies are recalculated from the latest rates at once."""
-    staff(request)
+    staff(request, "finance")
     tier = get_object_or_404(PriceTier, pk=tier_id)
     before = tier.gbp_minor
     tier.gbp_minor = body.gbp_minor
@@ -195,7 +198,7 @@ class ConsolePricingOverviewOut(Schema):
 
 @router.get("/pricing/overview", response=ConsolePricingOverviewOut)
 def pricing_overview(request):
-    staff(request)
+    staff(request, "finance")
     live = CoursePrice.objects.filter(course__deleted_at__isnull=True, course__owner_org_id__isnull=True)
     paid = live.filter(is_free=False)
     avg = paid.aggregate(a=Avg("tier__gbp_minor"))["a"] or 0
@@ -316,7 +319,7 @@ def course_prices(
     request, q: str | None = None, category: UUID | None = None, status: str | None = None,
     kind: str | None = None, cursor: str | None = None, limit: int = 25,
 ):  # fmt: skip
-    staff(request)
+    staff_any(request, "finance.view", "companies.manage")  # also the company package course picker
     limit = clamp(limit, 100)
     qs = _grid_qs(q, category, status, kind)
     after = keyset.decode(cursor, 1)
@@ -332,7 +335,7 @@ def course_prices(
 @router.get("/pricing/courses/export.csv", include_in_schema=False)
 def course_prices_csv(request, q: str | None = None, category: UUID | None = None, status: str | None = None,
                       kind: str | None = None):  # fmt: skip
-    staff(request)
+    staff(request, "finance")
     courses = list(_grid_qs(q, category, status, kind).select_related("category").order_by("title")[:5000])
     items, codes = _grid_rows(courses)
     audit_request(request, "pricing.export", "course", "*", {"rows": len(items)})
@@ -388,7 +391,7 @@ def _set_course_price(course_ids, tier_id, is_free) -> int:
 
 @router.put("/pricing/courses/{course_id}", response=ConsoleOkOut)
 def set_course_price(request, course_id: UUID, body: ConsolePricingCoursePriceIn):
-    staff(request)
+    staff(request, "finance")
     if not _set_course_price([course_id], body.tier_id, body.is_free):
         raise ServiceError("not_found", "Course not found.", status=404)
     audit_request(request, "course.price", "course", course_id, body.dict())
@@ -398,7 +401,7 @@ def set_course_price(request, course_id: UUID, body: ConsolePricingCoursePriceIn
 @router.post("/pricing/bulk", response=ConsoleBulkPriceOut)
 @transaction.atomic
 def bulk_price(request, body: ConsoleBulkPriceIn):
-    staff(request)
+    staff(request, "finance")
     n = _set_course_price(body.course_ids, body.tier_id, body.is_free)
     audit_request(request, "course.price_bulk", "course", "*",
                   {"courses": [str(c) for c in body.course_ids], "tier_id": str(body.tier_id), "free": body.is_free})  # fmt: skip
@@ -436,7 +439,7 @@ class ConsoleRegionalPatch(Schema):
 
 @router.get("/pricing/regional", response=list[ConsoleRegionalOut])
 def regional_prices(request, country: str | None = None, course: UUID | None = None):
-    staff(request)
+    staff(request, "finance")
     qs = RegionalPrice.objects.select_related("course", "tier", "currency").order_by("country", "-updated_at")
     if country:
         qs = qs.filter(country=country.upper()[:2])
@@ -456,7 +459,7 @@ def regional_prices(request, country: str | None = None, course: UUID | None = N
 
 @router.post("/pricing/regional", response=ConsoleIdOut)
 def create_regional(request, body: ConsoleRegionalIn):
-    staff(request)
+    staff(request, "finance")
     if (body.course_id is None) == (body.tier_id is None):
         raise ServiceError("bad_target", "Choose a course or a price tier.")
     code, country = body.currency.upper(), body.country.upper()
@@ -481,7 +484,7 @@ def create_regional(request, body: ConsoleRegionalIn):
 @router.patch("/pricing/regional/{regional_id}", response=ConsoleOkOut)
 def update_regional(request, regional_id: UUID, body: ConsoleRegionalPatch):
     """Change the amount, or switch it off (rows are kept: past orders refer to them)."""
-    staff(request)
+    staff(request, "finance")
     row = get_object_or_404(RegionalPrice, pk=regional_id)
     changes = body.dict(exclude_unset=True, exclude_none=True)
     for k, v in changes.items():
@@ -591,13 +594,13 @@ def rule_changes(rule: PricingRule) -> tuple[list[dict], int]:
 
 @router.get("/pricing/rules", response=list[ConsoleRuleOut])
 def rules(request):
-    staff(request)
+    staff(request, "finance")
     return [_rule_out(r) for r in PricingRule.objects.select_related("tier").order_by("-created_at")[:200]]
 
 
 @router.post("/pricing/rules", response=ConsoleIdOut)
 def create_rule(request, body: ConsoleRuleIn):
-    staff(request)
+    staff(request, "finance")
     if body.scope != "all" and body.target_id is None:
         raise ServiceError("target_required", "Choose the category or instructor.")
     if body.action == "set_tier" and body.tier_id is None:
@@ -617,7 +620,7 @@ def create_rule(request, body: ConsoleRuleIn):
 
 @router.get("/pricing/rules/{rule_id}/preview", response=ConsoleRulePreviewOut)
 def preview_rule(request, rule_id: UUID):
-    staff(request)
+    staff(request, "finance")
     rule = get_object_or_404(PricingRule.objects.select_related("tier"), pk=rule_id)
     changes, unchanged = rule_changes(rule)
     return {"changes": changes, "unchanged": unchanged}
@@ -627,7 +630,7 @@ def preview_rule(request, rule_id: UUID):
 @transaction.atomic
 def apply_rule(request, rule_id: UUID):
     """Writes the new course prices once; the rule stays as a record of what was done."""
-    staff(request)
+    staff(request, "finance")
     rule = get_object_or_404(PricingRule.objects.select_for_update(), pk=rule_id)
     if rule.applied_at:
         raise ServiceError("already_applied", "This rule has already been applied.")
@@ -649,7 +652,7 @@ def apply_rule(request, rule_id: UUID):
 
 @router.post("/pricing/rules/{rule_id}/off", response=ConsoleOkOut)
 def switch_off_rule(request, rule_id: UUID):
-    staff(request)
+    staff(request, "finance")
     PricingRule.objects.filter(pk=rule_id).update(is_active=False, updated_at=timezone.now())
     audit_request(request, "pricing_rule.off", "pricing_rule", rule_id)
     return {"ok": True}
@@ -667,7 +670,7 @@ class ConsolePricingSettingOut(Schema):
 @router.get("/pricing/settings", response=list[ConsolePricingSettingOut])
 def pricing_settings(request):
     """The pricing and promotion switches (saved through PUT /console/settings/{key})."""
-    staff(request)
+    staff(request, "finance")
     from apps.platform import registry
 
     out = []

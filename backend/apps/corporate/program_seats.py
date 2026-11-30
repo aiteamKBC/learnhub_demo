@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import logging
 import secrets
-from datetime import date
+from datetime import date, timedelta
 
 from django.conf import settings
 from django.db import IntegrityError, connection, transaction
@@ -39,7 +39,7 @@ from apps.delivery.models import Cohort, ProgramSetting
 from apps.learning import records
 from apps.learning import services as learning
 from apps.learning.models import Enrollment, EnrollmentModule, LectureProgress, OtjEntry, SessionAttendance
-from apps.org.models import MemberUnit, Organization, OrgMember
+from apps.org.models import MemberUnit, Organization, OrgMember, OrgUnit
 from apps.platform.services import audit, audit_request
 from core.errors import ServiceError
 from core.html import plain
@@ -51,6 +51,9 @@ from .models import (
 )
 from .models import (
     ProgramSeatEvent as Event,
+)
+from .models import (
+    ProgramSeatHold as Hold,
 )
 from .models import (
     ProgramSeatLine as Line,
@@ -91,17 +94,48 @@ def _event(org_id, action, *, actor=None, line=None, allocation=None, swap=None,
 
 # ================================================================ signup (D8)
 @transaction.atomic
-def signup(*, user, name: str, currency: str) -> Organization:
-    """A new company with the caller as owner, locked until its first order is paid."""
+def signup(
+    *,
+    user,
+    name: str,
+    currency: str,
+    details: dict | None = None,
+    branding: dict | None = None,
+    units: dict | None = None,
+) -> Organization:
+    """A new company with the caller as owner. M24 (W10, W12): the company step's billing details,
+    size, sector and branding, and the owner's email domain. M26: the workspace opens at once (the
+    first order is bought later from the Marketplace) and the company's sites and departments can
+    be named here; everything but the name is optional."""
     from apps.org import services as org_services
 
+    from . import setup_wizard
+
+    fields = setup_wizard.clean_details(details or {})
+    brand = setup_wizard.clean_branding(
+        (branding or {}).get("logo_url"), (branding or {}).get("primary_color")
+    )
+
+    tree = clean_units(units)
     name = plain(name or "").strip()
     if not 2 <= len(name) <= 200:
         raise ServiceError("bad_name", "Give your company a name (2 to 200 characters).")
     code = (currency or "").upper()
     if not Currency.objects.filter(code=code, is_active=True, stripe_supported=True).exists():
         raise ServiceError("bad_currency", f"Payments in {code or 'that currency'} are not available.")
-    _lock(f"company-signup:{user.id}")  # a double click makes one company, not two
+    _lock(f"company-signup:{user.id}")  # one sign-up at a time for this person
+    # M26: companies open at once, so the same form sent twice (double click, a retry) finds the
+    # company the first one just made and hands that back instead of making a second
+    just_made = (
+        OrgMember.objects.filter(user=user, role=OrgMember.Role.OWNER, removed_at__isnull=True,
+                                 org__name__iexact=name, org__created_at__gte=timezone.now() - REPEAT_WINDOW)
+        .select_related("org")
+        .order_by("-org__created_at")
+        .first()
+    )  # fmt: skip
+    if just_made is not None:
+        just_made.org.repeated = True
+        return just_made.org
     open_setup = OrgMember.objects.filter(
         user=user, role=OrgMember.Role.OWNER, removed_at__isnull=True, org__onboarding_state__in=SETUP
     ).exists()
@@ -115,12 +149,60 @@ def signup(*, user, name: str, currency: str) -> Organization:
         slug=slug,
         owner=user,
         billing_currency=code,
-        onboarding_state=Organization.Onboarding.ORDERING,
+        onboarding_state=Organization.Onboarding.ACTIVE,
     )
     with tenant_context(org_id=org.id, user_id=user.id):
+        Organization.objects.filter(pk=org.pk).update(
+            email_domain=setup_wizard.email_domain(user.email), **fields
+        )
+        setup_wizard.save_branding(org.id, brand)
+        root = OrgUnit.objects.get(org_id=org.id, parent__isnull=True)
+        for kind, names in tree.items():
+            for unit_name in names:
+                org_services.create_unit(parent=root, kind=kind, name=unit_name)
+        org.refresh_from_db()
         audit(
             "company.signup", "organization", org.id, actor_id=user.id, org_id=org.id, data={"currency": code}
         )
+    return org
+
+
+REPEAT_WINDOW = timedelta(minutes=2)  # the same sign-up sent again within this hands back the first
+MAX_UNITS = 50  # per kind, at sign-up; more are added on the Locations and teams page
+
+
+def clean_units(units: dict | None) -> dict:
+    """{kind: [name, ...]} for the sign-up's sites and departments: trimmed, plain text, no
+    repeats (case ignored), 1 to 160 characters each."""
+    out: dict = {}
+    for key, kind in (("sites", OrgUnit.Kind.SITE), ("departments", OrgUnit.Kind.DEPARTMENT)):
+        names, seen = [], set()
+        for raw in (units or {}).get(key) or []:
+            unit_name = plain(raw or "").strip()
+            if not unit_name or unit_name.casefold() in seen:
+                continue
+            if len(unit_name) > 160:
+                raise ServiceError(
+                    "bad_unit", "Each site or department name must be 160 characters or fewer."
+                )
+            seen.add(unit_name.casefold())
+            names.append(unit_name)
+        if len(names) > MAX_UNITS:
+            raise ServiceError("too_many_units", f"Add up to {MAX_UNITS} {key} here; add more later.")
+        if names:
+            out[kind] = names
+    return out
+
+
+def open_setup(*, org: Organization, user) -> Organization:
+    """M26: a company left half way through the old setup (no first order paid) opens when its
+    owner comes back. An open company is returned as it is."""
+    if org.onboarding_state in SETUP:
+        Organization.objects.filter(pk=org.pk, onboarding_state__in=SETUP).update(
+            onboarding_state=Organization.Onboarding.ACTIVE, updated_at=timezone.now()
+        )
+        audit("company.setup_opened", "organization", org.id, actor_id=user.id, org_id=org.id)
+        org.refresh_from_db()
     return org
 
 
@@ -141,6 +223,29 @@ def _titles(programs) -> dict:
     return {(by_version[v], k): t for v, k, t in rows}
 
 
+def _modules(programs) -> dict:
+    """{program_id: [module, ...]} in order, with each module's number of weeks (the order
+    page draws a programme as its run of modules). One query."""
+    by_version = {p.live_version_id: p.id for p in programs}
+    rows = (
+        Module.objects.filter(version_id__in=list(by_version))
+        .annotate(n_weeks=Count("weeks"))
+        .order_by("position")
+        .values("version_id", "module_key", "title", "position", "n_weeks")
+    )
+    out: dict = {}
+    for r in rows:
+        out.setdefault(by_version[r["version_id"]], []).append(
+            {
+                "module_key": r["module_key"],
+                "title": r["title"],
+                "position": r["position"],
+                "weeks": r["n_weeks"],
+            }
+        )
+    return out
+
+
 def _settings(program_ids) -> dict:
     found = {s.program_id: s for s in ProgramSetting.objects.filter(program_id__in=list(program_ids))}
     return {pid: found.get(pid) or ProgramSetting(program_id=pid) for pid in program_ids}
@@ -156,6 +261,7 @@ def catalogue(org: Organization) -> dict:
     offers = [o for o in offers if o.module_key is None or (o.program_id, o.module_key) in titles]
     amounts = selling.offer_amounts(offers, org.billing_currency) if offers else {}
     rules = _settings(programs)
+    modules = _modules(programs.values())
     cur = Currency.objects.filter(code=org.billing_currency).values("exponent").first() or {"exponent": 2}
     out = []
     for pid, program in programs.items():
@@ -166,6 +272,7 @@ def catalogue(org: Organization) -> dict:
         out.append({
             "id": pid, "title": program.title, "slug": program.slug,
             "min_seats": rules[pid].min_seats_per_line,
+            "modules": modules.get(pid, []),
             "offers": [{
                 "id": o.id, "module_key": o.module_key, "mode": o.mode,
                 "module_title": titles.get((pid, o.module_key)) if o.module_key else None,
@@ -199,6 +306,13 @@ def _price(org: Organization, lines: list[dict]) -> list[dict]:
     titles = _titles(programs.values())
     rules = _settings(programs)
     amounts = selling.offer_amounts(list(offers.values()), org.billing_currency)
+    # M24 (W2): the program's minimum applies to the first purchase of an item; once the company
+    # has paid for that offer, a top-up may be a single seat
+    bought = set(
+        Line.objects.filter(
+            org_id=org.id, offer_id__in=list(ids), order__status=Order.Status.PAID
+        ).values_list("offer_id", flat=True)
+    )
     seen, out, intake_seats = set(), [], {}
     for ln in lines:
         offer = offers[ln["offer_id"]]
@@ -213,7 +327,7 @@ def _price(org: Organization, lines: list[dict]) -> list[dict]:
         seen.add(key)
         seats = int(ln["seats"])
         intake_seats[ln.get("cohort_id")] = intake_seats.get(ln.get("cohort_id"), 0) + seats
-        least = rules[program.id].min_seats_per_line
+        least = 1 if offer.id in bought else rules[program.id].min_seats_per_line
         if not least <= seats <= MAX_SEATS:
             raise ServiceError("bad_seats", f"{program.title}: order between {least} and {MAX_SEATS} seats.")
         cohort = None
@@ -286,7 +400,7 @@ def _line_name(line: Line, titles: dict) -> str:
 
 
 @transaction.atomic
-def checkout(*, org: Organization, user) -> dict:
+def checkout(*, org: Organization, user, back: str | None = None) -> dict:
     order = open_order(org.id, lock=True)
     lines = list(Line.objects.filter(order=order).select_related("offer__program", "cohort")) if order else []
     if not lines:
@@ -308,11 +422,12 @@ def checkout(*, org: Organization, user) -> dict:
     _expire_session(order)
     titles = _titles({ln.offer.program for ln in lines})
     # a company being set up goes back to its setup page; an open workspace to its seats
-    back = (
+    back = back or (
         "/business/program-seats"
         if org.onboarding_state == Organization.Onboarding.ACTIVE
         else "/business/start"
     )
+    customer = billing_customer(org, user)
     session = gateway.create_checkout_session(
         mode="payment",
         line_items=[{"quantity": ln.seats, "price_data": {
@@ -322,6 +437,7 @@ def checkout(*, org: Organization, user) -> dict:
         # updated_at moves on every change and every checkout: a retry of THIS request reuses the session
         idempotency_key=f"pso-{order.id}-{int(order.updated_at.timestamp() * 1000)}",
         customer_email=user.email,
+        customer=customer,
         success_url=f"{settings.FRONTEND_URL}{back}?paid=1",
         cancel_url=f"{settings.FRONTEND_URL}{back}",
     )  # fmt: skip
@@ -386,14 +502,66 @@ def expired(meta: dict, session_id: str) -> None:
             ).update(onboarding_state=Organization.Onboarding.ORDERING)
 
 
+def billing_customer(org: Organization, user) -> str:
+    """M24 (W11): the Stripe customer that carries the company's billing details, so they are on
+    its receipts. The company keeps one customer for everything (Team plan, quotes, portal):
+    an existing one gets the current details; a new one is made only when the company gave
+    billing details (otherwise checkout uses the buyer's email, as before). A Stripe failure here
+    never blocks the payment."""
+    has_details = bool(org.legal_name or org.billing_address)
+    addr = org.billing_address or {}
+    address = {k: addr.get(k, "") for k in ("line1", "line2", "city", "state", "postal_code", "country")}
+    name = org.legal_name or org.name
+    if org.stripe_customer_id:
+        if has_details:
+            try:
+                gateway.update_customer(
+                    customer=org.stripe_customer_id, name=name, address=address, vat_number=org.vat_number
+                )
+            except Exception:  # noqa: BLE001 - the payment still goes ahead
+                log.warning("program_seats: billing details for company %s not sent", org.id, exc_info=True)
+        return org.stripe_customer_id
+    if not has_details:
+        return ""
+    try:
+        customer = gateway.create_customer(
+            email=user.email, name=name, metadata={"org_id": str(org.id)}, address=address,
+            idempotency_key=f"org-customer-{org.id}",
+        )  # fmt: skip
+        if org.vat_number:
+            gateway.update_customer(customer=customer, name=name, address=address, vat_number=org.vat_number)
+    except Exception:  # noqa: BLE001 - receipts fall back to the buyer's email
+        log.warning("program_seats: Stripe customer for company %s not created", org.id, exc_info=True)
+        return ""
+    Organization.objects.filter(pk=org.pk, stripe_customer_id="").update(stripe_customer_id=customer)
+    return Organization.objects.only("stripe_customer_id").get(pk=org.pk).stripe_customer_id or customer
+
+
 # ================================================================ orders and seats
+def _open_holds(line_ids):
+    """Seats kept for open invites (M24, W6): not claimed, not given back, the invite still open."""
+    return Hold.objects.filter(
+        line_id__in=list(line_ids), claimed_at__isnull=True, released_at__isnull=True,
+        invite__accepted_at__isnull=True, invite__revoked_at__isnull=True, invite__expires_at__gt=timezone.now(),
+    )  # fmt: skip
+
+
+def held_seats(line_ids) -> dict:
+    rows = _open_holds(line_ids).values("line_id").annotate(n=Count("id"))
+    return {r["line_id"]: r["n"] for r in rows}
+
+
 def used_seats(line_ids) -> dict:
+    """Seats given plus seats held for open invites: both are taken."""
     rows = (
         Allocation.objects.filter(line_id__in=list(line_ids), status=Allocation.Status.ACTIVE)
         .values("line_id")
         .annotate(n=Count("id"))
     )
-    return {r["line_id"]: r["n"] for r in rows}
+    used = {r["line_id"]: r["n"] for r in rows}
+    for line_id, n in held_seats(line_ids).items():
+        used[line_id] = used.get(line_id, 0) + n
+    return used
 
 
 def orders(org_id) -> list[dict]:
@@ -404,12 +572,13 @@ def orders(org_id) -> list[dict]:
     )
     titles = _titles({ln.offer.program for ln in lines})
     used = used_seats([ln.id for ln in lines])
+    held = held_seats([ln.id for ln in lines])
     by_order: dict = {}
     for ln in lines:
         by_order.setdefault(ln.order_id, []).append(ln)
     return [
-        {"order": o, "lines": [(ln, titles.get((ln.offer.program_id, ln.offer.module_key)), used.get(ln.id, 0))
-                               for ln in by_order.get(o.id, [])]}
+        {"order": o, "lines": [(ln, titles.get((ln.offer.program_id, ln.offer.module_key)), used.get(ln.id, 0),
+                                held.get(ln.id, 0)) for ln in by_order.get(o.id, [])]}
         for o in found
     ]  # fmt: skip
 
@@ -516,6 +685,7 @@ def _give(*, line: Line, member: OrgMember, actor, prefer_group_id=None, note: s
 
 @transaction.atomic
 def allocate(*, request, scope: Scope, line_id, user_id) -> Allocation:
+    scope.require_admin()  # M24 (W13): only owners and admins give seats
     line = _paid_line(scope.org_id, line_id, lock=True)
     member = (
         scope.members(OrgMember.objects.filter(user_id=user_id, removed_at__isnull=True))

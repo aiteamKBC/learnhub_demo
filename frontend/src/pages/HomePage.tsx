@@ -9,6 +9,7 @@ import { CourseThumb } from '@/components/ui/course-thumb'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCategories, useCourses, usePlans } from '@/features/catalog/api'
+import { useVisibility } from '@/features/identity/visibility'
 import { CourseGrid } from '@/features/catalog/CourseCard'
 import { useMe } from '@/features/identity/auth'
 import { cn } from '@/lib/cn'
@@ -27,7 +28,7 @@ function Hero() {
   return (
     <section className="relative overflow-hidden border-b border-border bg-surface">
       <Backdrop variant="constellation" height="100%" fade={false} />
-      <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-14 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:py-20">
+      <div className="relative grid page-width items-center gap-12 px-4 py-14 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:py-20">
         <div className="stagger">
           <Badge tone="primary" className="px-3 py-1 text-[13px]">
             <Sparkles /> Online courses for real skills
@@ -101,7 +102,7 @@ function HeroVisual() {
 
 function Section({ title, description, action, children }: { title: string; description?: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+    <section className="page-width px-4 py-12 sm:px-6">
       <div className="mb-6 flex items-end justify-between gap-4">
         <div>
           <h2 className="text-2xl font-semibold tracking-tight">{title}</h2>
@@ -178,6 +179,8 @@ function Plans() {
 
 export function HomePage() {
   const { data: me } = useMe()
+  // M25: a company account sees no subscription offers
+  const { shop } = useVisibility()
   const popular = useCourses({ sort: 'popular', limit: 8 })
   const fresh = useCourses({ sort: 'newest', limit: 4 })
 
@@ -200,16 +203,18 @@ export function HomePage() {
       >
         <CourseGrid courses={popular.data?.items} loading={popular.isLoading} />
       </Section>
-      <section className="border-y border-border bg-surface">
-        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
-          <Plans />
-        </div>
-      </section>
+      {shop ? (
+        <section className="border-y border-border bg-surface">
+          <div className="page-width px-4 py-14 sm:px-6">
+            <Plans />
+          </div>
+        </section>
+      ) : null}
       <Section title="New and noteworthy">
         <CourseGrid courses={fresh.data?.items} loading={fresh.isLoading} count={4} />
       </Section>
       {!me ? (
-        <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
+        <section className="page-width px-4 pb-16 sm:px-6">
           <div className="relative overflow-hidden rounded-2xl bg-primary px-6 py-10 text-on-primary sm:px-10">
             <Backdrop variant="aurora" onDark height="100%" fade={false} />
             <div className="relative flex flex-wrap items-center justify-between gap-6">

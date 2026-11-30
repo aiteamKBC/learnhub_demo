@@ -56,8 +56,6 @@ def start(cmd, cwd, env, log):
 # MAIL_MODE is forced: E2E runs never send real email, whatever backend/.env says.
 env = {**os.environ, **e2e_env(), "PYTHONPATH": f"{BACKEND}{os.pathsep}{HERE}", "DJANGO_SETTINGS_MODULE": "config.settings.dev", "MAIL_MODE": "console"}
 
-if not up("http://127.0.0.1:8000/api/v1/identity/csrf"):
-    start([str(PY), "-m", "waitress", "--listen=127.0.0.1:8000", "--threads=8", "e2e_wsgi:application"], BACKEND, env, "django.log")
 def defines(key: str) -> bool:
     """Django reads backend/.env itself, so REDIS_URL is often not in this process's env.
     Only key names are checked here; no value is read out or printed."""
@@ -71,7 +69,14 @@ def defines(key: str) -> bool:
     )
 
 
-if defines("REDIS_URL"):  # Celery is eager without Redis; with it, a worker must run
+# The harness gets its OWN Redis database: a dev Celery worker on the same Redis would
+# otherwise take half the e2e tasks and run them against the dev database (2026-11-28).
+USES_REDIS = defines("REDIS_URL")
+if USES_REDIS:
+    env["REDIS_URL"] = os.environ.get("E2E_REDIS_URL", "redis://localhost:6379/9")
+if not up("http://127.0.0.1:8000/api/v1/identity/csrf"):
+    start([str(PY), "-m", "waitress", "--listen=127.0.0.1:8000", "--threads=8", "e2e_wsgi:application"], BACKEND, env, "django.log")
+if USES_REDIS:  # Celery is eager without Redis; with it, a worker must run
     pool = ["--pool=solo"] if WIN else ["-c", "2"]
     start([str(PY), "-m", "celery", "-A", "e2e_celery", "worker", "-l", "warning", *pool], BACKEND, env, "celery.log")
 if not up("http://localhost:5173/"):

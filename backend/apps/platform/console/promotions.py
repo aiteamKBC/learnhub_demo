@@ -151,7 +151,7 @@ class ConsolePromoOverviewOut(Schema):
 
 @router.get("/promotions/overview", response=ConsolePromoOverviewOut)
 def promotions_overview(request):
-    staff(request)
+    staff(request, "finance")
     now = timezone.now()
     live = Promotion.objects.filter(is_active=True).exclude(status__in=["draft", "ended"])
     used = PromotionRedemption.objects.aggregate(
@@ -198,14 +198,14 @@ def promotions(
     status: str | None = None,
     target: str | None = None,
 ):
-    staff(request)
+    staff(request, "finance")
     return _out(_filtered(q, kind, status, target))
 
 
 @router.get("/promotions/export.csv", include_in_schema=False)
 def promotions_csv(request, q: str | None = None, kind: str | None = None, status: str | None = None,
                    target: str | None = None):  # fmt: skip
-    staff(request)
+    staff(request, "finance")
     rows = _out(_filtered(q, kind, status, target))
     audit_request(request, "promotions.export", "promotion", "*", {"rows": len(rows)})
     header = ["Name", "Code", "Type", "Discount %", "Target", "Used", "Limit", "Per person", "Minimum order (GBP)",
@@ -245,7 +245,7 @@ class ConsolePromotionDetailOut(Schema):
 
 @router.get("/promotions/{promotion_id}", response=ConsolePromotionDetailOut)
 def promotion_detail(request, promotion_id: UUID):
-    staff(request)
+    staff(request, "finance")
     p = get_object_or_404(Promotion, pk=promotion_id)
     uses = list(
         PromotionRedemption.objects.filter(promotion=p)
@@ -324,7 +324,7 @@ def _stripe_coupon(p: Promotion) -> None:
 @router.post("/promotions", response=ConsoleIdOut)
 @transaction.atomic
 def create_promotion(request, body: ConsolePromotionIn):
-    staff(request)
+    staff(request, "finance")
     code = _validate(body)
     p = Promotion.objects.create(
         name=html.plain(body.name, 120), kind=body.kind, code=code, description=html.plain(body.description, 300),
@@ -341,7 +341,7 @@ def create_promotion(request, body: ConsolePromotionIn):
 @router.put("/promotions/{promotion_id}", response=ConsoleOkOut)
 @transaction.atomic
 def update_promotion(request, promotion_id: UUID, body: ConsolePromotionIn):
-    staff(request)
+    staff(request, "finance")
     p = get_object_or_404(Promotion.objects.select_for_update(), pk=promotion_id)
     code = _validate(body, exclude=p.pk)
     if p.redeemed_count and body.kind != p.kind:
@@ -373,7 +373,7 @@ def update_promotion(request, promotion_id: UUID, body: ConsolePromotionIn):
 @transaction.atomic
 def duplicate_promotion(request, promotion_id: UUID):
     """A draft copy (no code: codes are unique; staff give it one before it goes live)."""
-    staff(request)
+    staff(request, "finance")
     src = get_object_or_404(Promotion, pk=promotion_id)
     p = Promotion.objects.create(
         name=f"{src.name} (copy)"[:120], kind=src.kind, code="", description=src.description,
@@ -392,7 +392,7 @@ def duplicate_promotion(request, promotion_id: UUID):
 @router.post("/promotions/{promotion_id}/deactivate", response=ConsoleOkOut)
 def deactivate_promotion(request, promotion_id: UUID, body: ConsoleReasonIn):
     """Ends it now (checkout stops applying it at once). Kept for usage history."""
-    staff(request)
+    staff(request, "finance")
     get_object_or_404(Promotion, pk=promotion_id)
     Promotion.objects.filter(pk=promotion_id).update(
         is_active=False, status="ended", updated_at=timezone.now()
@@ -403,7 +403,7 @@ def deactivate_promotion(request, promotion_id: UUID, body: ConsoleReasonIn):
 
 @router.delete("/coupons/{coupon_id}", response=ConsoleOkOut)
 def stop_coupon(request, coupon_id: UUID):
-    staff(request)
+    staff(request, "finance")
     Coupon.objects.filter(pk=coupon_id).update(is_active=False, updated_at=timezone.now())
     audit_request(request, "coupon.stop", "coupon", coupon_id)
     return {"ok": True}
@@ -424,7 +424,7 @@ class ConsolePromoOptionsOut(Schema):
 @router.get("/promotions-options", response=ConsolePromoOptionsOut)
 def promotion_options(request, q: str = ""):
     """Courses (search), categories and plans for the target picker."""
-    staff(request)
+    staff(request, "finance")
     from apps.catalog.models import Category, Course
     from apps.commerce.models import Plan
 

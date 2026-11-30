@@ -122,11 +122,16 @@ def search(request, q: str = "", limit: int = 5):
               "url": f"/console/certificates?q={c.verification_code}"}
              for c in Certificate.objects.filter(Q(verification_code__iexact=q) | Q(recipient_name__icontains=q))
              .order_by("-issued_at")[:n]]  # fmt: skip
-    groups = [("students", "Students", learners), ("instructors", "Instructors", instructors),
-              ("courses", "Courses", courses), ("programs", "Programs", programs), ("cohorts", "Cohorts", cohorts),
-              ("companies", "Companies", companies), ("orders", "Orders", orders),
-              ("tickets", "Support tickets", tickets), ("certificates", "Certificates", certs)]  # fmt: skip
-    return {"q": q, "groups": [{"key": k, "label": label, "hits": hits} for k, label, hits in groups if hits]}
+    groups = [("students", "Students", learners, "people.view"),
+              ("instructors", "Instructors", instructors, ("people.view", "finance.view")),
+              ("courses", "Courses", courses, ("courses.manage", "finance.view")),
+              ("programs", "Programs", programs, ("programs.build", "cohorts.manage")),
+              ("cohorts", "Cohorts", cohorts, ("programs.build", "cohorts.manage")),
+              ("companies", "Companies", companies, "companies.manage"), ("orders", "Orders", orders, "finance.view"),
+              ("tickets", "Support tickets", tickets, "support.manage"),
+              ("certificates", "Certificates", certs, "courses.manage")]  # fmt: skip
+    return {"q": q, "groups": [{"key": k, "label": label, "hits": hits} for k, label, hits, code in groups
+                               if hits and any(has_perm(request, c) for c in ((code,) if isinstance(code, str) else code))]}  # fmt: skip
 
 
 @router.get("/nav-counts", response=ConsoleNavCountsOut)
@@ -135,22 +140,30 @@ def nav_counts(request):
     from apps.corporate.models import CancellationRequest, SeatSwapRequest, TrainingRequest
 
     staff(request)
+    can = lambda code: has_perm(request, code)  # noqa: E731 - each badge only for those who can open it
     return {
         "approvals": CourseVersion.objects.filter(status="in_review").count()
-        + CertificateTemplate.objects.filter(status="pending").count(),
-        "tickets_open": Ticket.objects.filter(status__in=["open", "progress"]).count(),
-        "reports_open": ContentReport.objects.filter(status="open").count(),
-        "payout_requests": PayoutRequest.objects.filter(status="pending").count(),
+        + CertificateTemplate.objects.filter(status="pending").count()
+        if can("courses.manage")
+        else 0,
+        "tickets_open": Ticket.objects.filter(status__in=["open", "progress"]).count()
+        if can("support.manage")
+        else 0,
+        "reports_open": ContentReport.objects.filter(status="open").count() if can("support.manage") else 0,
+        "payout_requests": PayoutRequest.objects.filter(status="pending").count()
+        if can("payouts.manage")
+        else 0,
         "otj_pending": _otj_pending(request),
         "seat_swaps_open": SeatSwapRequest.objects.filter(status=SeatSwapRequest.Status.PENDING_PROVIDER).count()
-        if has_perm(request, "seats.approve_swap") else 0,
+        if can("seats.approve_swap") else 0,
         "company_requests_open": TrainingRequest.objects.filter(
             status__in=[TrainingRequest.Status.SUBMITTED, TrainingRequest.Status.UNDER_REVIEW]
-        ).count(),
+        ).count() if can("companies.manage") else 0,
         "company_cancellations_open": CancellationRequest.objects.filter(
             status__in=[CancellationRequest.Status.SUBMITTED, CancellationRequest.Status.UNDER_REVIEW]
-        ).count(),
-        "instructor_applications": InstructorProfile.objects.filter(status="pending").count(),
+        ).count() if can("companies.manage") else 0,
+        "instructor_applications": InstructorProfile.objects.filter(status="pending").count()
+        if can("people.view") else 0,
     }  # fmt: skip
 
 

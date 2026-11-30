@@ -1,7 +1,7 @@
 /** The company workspace's navigation: 12 entries, related pages as tabs on the page.
  * `admin` pages are for owners and admins only (the API refuses managers); managers still
  * see pages they can read and the page hides the admin-only actions. */
-import { Armchair, BookOpen, Building2, ClipboardCheck, FileBarChart, LayoutDashboard, LifeBuoy, Package, ShieldCheck, Users, Video, Briefcase } from 'lucide-react'
+import { Armchair, BookOpen, Building2, ClipboardCheck, FileBarChart, LayoutDashboard, LifeBuoy, Package, ShieldCheck, Store, Users, Video, Briefcase } from 'lucide-react'
 
 import type { NavCounts, NavGroup } from '@/lib/nav'
 
@@ -43,6 +43,8 @@ export const businessNav: NavGroup[] = [
   {
     title: 'Company training',
     entries: [
+      // M26: buy seats on courses and programs in one place (non-admins see why they can't buy)
+      { to: '/business/marketplace', label: 'Marketplace', Icon: Store, keywords: 'buy seats courses programs shop' },
       {
         to: '/business/corporate',
         label: 'Training overview',

@@ -94,7 +94,7 @@ def _open_reports(kind: str):
 
 @router.get("/moderation/summary", response=ConsoleModSummaryOut)
 def summary(request):
-    staff(request)
+    staff(request, "support")
     since = timezone.now() - timedelta(days=30)
     return {
         "open_reports": ContentReport.objects.filter(status="open").count(),
@@ -109,7 +109,7 @@ def summary(request):
 def items(request, kind: str = "review", status: str | None = None, q: str | None = None,
           max_rating: int | None = None, reported: bool = False, cursor: str | None = None, limit: int = 25):  # fmt: skip
     """Reviews, questions or answers, newest first. status = visible | hidden."""
-    staff(request)
+    staff(request, "support")
     if kind == "review":
         qs = Review.objects.select_related("user", "course")
         hidden = Q(status="hidden")
@@ -165,7 +165,7 @@ def items(request, kind: str = "review", status: str | None = None, q: str | Non
 @router.post("/moderation/{kind}/{target_id}", response=ConsoleOkOut)
 def hide_or_show(request, kind: str, target_id: UUID, body: ConsoleHideIn):
     """Hide (reason required, the author is notified) or show again."""
-    staff(request)
+    staff(request, "support")
     moderation.set_hidden(
         target_type=kind, target_id=target_id, hide=body.hide, reason=body.reason, by=request.user
     )
@@ -178,7 +178,7 @@ def hide_or_show(request, kind: str, target_id: UUID, body: ConsoleHideIn):
 @router.get("/moderation/reports", response=ConsoleReportPageOut)
 def reports(request, status: str = "open", target_type: str | None = None, cursor: str | None = None,
             limit: int = 25):  # fmt: skip
-    staff(request)
+    staff(request, "support")
     qs = ContentReport.objects.select_related("reporter", "handled_by")
     if status != "all":
         qs = qs.filter(status=status)
@@ -216,7 +216,7 @@ def reports(request, status: str = "open", target_type: str | None = None, curso
 @router.post("/moderation/reports/{report_id}/hide", response=ConsoleOkOut)
 def report_hide(request, report_id: UUID, body: ConsoleHideIn):
     """Hide the reported content (closes every open report on it as actioned)."""
-    staff(request)
+    staff(request, "support")
     r = get_object_or_404(ContentReport, pk=report_id)
     moderation.set_hidden(target_type=r.target_type, target_id=r.target_id, hide=True, reason=body.reason,
                           by=request.user)  # fmt: skip
@@ -227,7 +227,7 @@ def report_hide(request, report_id: UUID, body: ConsoleHideIn):
 
 @router.post("/moderation/reports/{report_id}/dismiss", response=ConsoleOkOut)
 def report_dismiss(request, report_id: UUID, body: ConsoleDismissIn):
-    staff(request)
+    staff(request, "support")
     r = get_object_or_404(ContentReport, pk=report_id)
     moderation.dismiss(report=r, by=request.user, note=body.note)
     audit_request(

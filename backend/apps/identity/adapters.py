@@ -7,6 +7,12 @@ from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
 
 
 class SocialAdapter(DefaultSocialAccountAdapter):
+    def save_user(self, request, sociallogin, form=None):
+        from .account_kind import kind_from_signup
+
+        kind_from_signup(request, sociallogin.user)  # M25: Organisation side of sign-up
+        return super().save_user(request, sociallogin, form)
+
     def populate_user(self, request, sociallogin, data):
         user = super().populate_user(request, sociallogin, data)
         name = (
@@ -19,6 +25,15 @@ class SocialAdapter(DefaultSocialAccountAdapter):
 
 class AccountAdapter(DefaultAccountAdapter):
     """The console switches (Settings > General / Security) applied to sign-up and sign-in."""
+
+    def save_user(self, request, user, form, commit=True):
+        from .account_kind import kind_from_signup
+
+        user = super().save_user(request, user, form, commit=False)
+        kind_from_signup(request, user)  # M25: Organisation side of sign-up
+        if commit:
+            user.save()
+        return user
 
     def is_open_for_signup(self, request):
         from apps.platform.services import get_setting

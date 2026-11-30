@@ -41,6 +41,7 @@ import {
 import { PeopleSwitch, PersonCell, personStatus } from '@/features/console/people-ui'
 import { METHOD_NAME, REQUEST_STATUS } from '@/features/console/payouts'
 import { ConfirmDialog, DetailSheet, gbp, InfoRow, LoadMore, StatusPill, useParam, useTabParam } from '@/features/console/ui'
+import { useStaffPerm } from '@/features/identity/auth'
 import { useDebounced } from '@/features/org/ui'
 import { Link } from '@/lib/router'
 import { useUrlState } from '@/lib/url-state'
@@ -50,6 +51,7 @@ type Pending = { kind: 'suspend' | 'reactivate' | 'edit'; id: string; name: stri
 // ---------------------------------------------------------------- KPIs
 function Kpis() {
   const q = useInstructorKpis()
+  const money = useStaffPerm('finance.view') // earnings are Finance's (user decision)
   const d = q.data
   if (q.error) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
   return (
@@ -61,7 +63,7 @@ function Kpis() {
           <StatCard label="Total instructors" value={d.total} icon={<GraduationCap />} hint={d.pending_applications ? `${d.pending_applications} applications waiting` : 'approved or suspended'} />
           <StatCard label="Active instructors" value={d.active} icon={<Check />} tone="success" hint="can use the studio" />
           <StatCard label="Suspended" value={d.suspended} icon={<Pause />} tone="danger" hint="courses stay live" />
-          <StatCard label="Total earnings (all time)" value={<CountUp value={d.total_earnings_gbp_minor} format={gbp} />} icon={<Coins />} tone="info" hint="instructors' share of sales" />
+          {money ? <StatCard label="Total earnings (all time)" value={<CountUp value={d.total_earnings_gbp_minor} format={gbp} />} icon={<Coins />} tone="info" hint="instructors' share of sales" /> : <StatCard label="Pending applications" value={d.pending_applications} icon={<GraduationCap />} tone="info" hint="waiting for a decision" />}
         </>
       )}
     </section>
@@ -227,6 +229,8 @@ function CommissionEditor({ d }: { d: InstructorDetail }) {
 function InstructorPanel({ id, onAction }: { id: string; onAction: (p: Pending) => void }) {
   const q = useInstructor(id)
   const d = q.data
+  const canFees = useStaffPerm('finance.manage') // the instructor's share is money
+  const money = useStaffPerm('finance.view') // earnings, balance and payouts are Finance's
   const [tab, setTab] = useState('overview')
   const [editing, setEditing] = useState(false)
   if (q.error) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
@@ -244,22 +248,26 @@ function InstructorPanel({ id, onAction }: { id: string; onAction: (p: Pending) 
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="courses">Courses ({d.courses})</TabsTrigger>
           <TabsTrigger value="permissions">Permissions</TabsTrigger>
-          <TabsTrigger value="earnings">Earnings</TabsTrigger>
-          <TabsTrigger value="payouts">Payouts</TabsTrigger>
+          {money ? <TabsTrigger value="earnings">Earnings</TabsTrigger> : null}
+          {money ? <TabsTrigger value="payouts">Payouts</TabsTrigger> : null}
         </TabsList>
         <TabsContent value="overview" className="grid gap-4">
           <div>
             <InfoRow label="Total courses">{d.courses}</InfoRow>
             <InfoRow label="Total students">{d.students.toLocaleString('en-GB')}</InfoRow>
-            <InfoRow label="Total earnings (all time)">{gbp(d.earnings_gbp_minor)}</InfoRow>
-            <InfoRow label="Commission rate">
-              {d.keeps_pct}% {d.fee_is_custom ? <Badge tone="info">Own rate</Badge> : <Badge tone="neutral">Default</Badge>}
-            </InfoRow>
+            {money ? (
+              <>
+                <InfoRow label="Total earnings (all time)">{gbp(d.earnings_gbp_minor)}</InfoRow>
+                <InfoRow label="Commission rate">
+                  {d.keeps_pct}% {d.fee_is_custom ? <Badge tone="info">Own rate</Badge> : <Badge tone="neutral">Default</Badge>}
+                </InfoRow>
+              </>
+            ) : null}
             <InfoRow label="Applied">{day(d.applied_at)}</InfoRow>
             {d.approved_at ? <InfoRow label="Approved">{day(d.approved_at)}</InfoRow> : null}
             {d.headline ? <InfoRow label="Headline">{d.headline}</InfoRow> : null}
           </div>
-          <CommissionEditor d={d} />
+          {canFees && money ? <CommissionEditor d={d} /> : null}
           {d.rules.length ? (
             <div className="rounded-lg bg-info-soft p-3 text-xs text-info">
               Commission rules take priority:{' '}
@@ -286,7 +294,7 @@ function InstructorPanel({ id, onAction }: { id: string; onAction: (p: Pending) 
                   <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
                     <span>{c.students.toLocaleString('en-GB')} students</span>
                     {c.rating_count ? <Rating value={c.rating_avg} count={c.rating_count} /> : <span>No ratings</span>}
-                    <span>Earned {gbp(c.earned_gbp_minor)}</span>
+                    {money ? <span>Earned {gbp(c.earned_gbp_minor)}</span> : null}
                   </div>
                 </li>
               ))}
@@ -296,7 +304,7 @@ function InstructorPanel({ id, onAction }: { id: string; onAction: (p: Pending) 
         <TabsContent value="permissions">
           <PermissionsForm key={JSON.stringify(d.permissions)} d={d} />
         </TabsContent>
-        <TabsContent value="earnings" className="grid gap-4">
+        {money ? <TabsContent value="earnings" className="grid gap-4">
           <div className="grid grid-cols-2 gap-3">
             {[
               ['Available', d.balance.available],
@@ -317,8 +325,8 @@ function InstructorPanel({ id, onAction }: { id: string; onAction: (p: Pending) 
           ) : (
             <EmptyState icon={<Coins />} title="No earnings in the last year" className="py-6" />
           )}
-        </TabsContent>
-        <TabsContent value="payouts" className="grid gap-3">
+        </TabsContent> : null}
+        {money ? <TabsContent value="payouts" className="grid gap-3">
           <p className="text-sm text-muted">
             Payout method: {d.payout_method ? METHOD_NAME[d.payout_method] : 'not set'}
             {d.payout_method ? (d.payout_verified ? ' · checked' : ' · waiting to be checked') : ''}
@@ -346,7 +354,7 @@ function InstructorPanel({ id, onAction }: { id: string; onAction: (p: Pending) 
               ))}
             </ul>
           )}
-        </TabsContent>
+        </TabsContent> : null}
       </Tabs>
       <div className="flex flex-wrap gap-2 border-t border-border pt-4">
         <Button variant="secondary" size="sm" onClick={() => setEditing(true)}>
@@ -536,6 +544,7 @@ export function ConsoleInstructorsPage() {
   const suspend = useSuspendInstructor()
   const reactivate = useReactivateInstructor()
   const filtered = !!(q || status || permission)
+  const money = useStaffPerm('finance.view')
 
   async function exportCsv() {
     setExporting(true)
@@ -543,8 +552,14 @@ export function ConsoleInstructorsPage() {
       const all = await fetchInstructorsExport(filters)
       saveCsv(
         'instructors.csv',
-        ['Name', 'Email', 'Status', 'Courses', 'Students', 'Earnings (GBP)', 'Keeps %', 'Own rate', 'Applied', 'Approved'],
-        all.map((r) => [r.name, r.email, personStatus(r.status), r.courses, r.students, (r.earnings_gbp_minor / 100).toFixed(2), r.keeps_pct, r.fee_is_custom ? 'Yes' : 'No', r.applied_at.slice(0, 10), r.approved_at?.slice(0, 10) ?? '']),
+        money
+          ? ['Name', 'Email', 'Status', 'Courses', 'Students', 'Earnings (GBP)', 'Keeps %', 'Own rate', 'Applied', 'Approved']
+          : ['Name', 'Email', 'Status', 'Courses', 'Students', 'Applied', 'Approved'],
+        all.map((r) =>
+          money
+            ? [r.name, r.email, personStatus(r.status), r.courses, r.students, (r.earnings_gbp_minor / 100).toFixed(2), r.keeps_pct, r.fee_is_custom ? 'Yes' : 'No', r.applied_at.slice(0, 10), r.approved_at?.slice(0, 10) ?? '']
+            : [r.name, r.email, personStatus(r.status), r.courses, r.students, r.applied_at.slice(0, 10), r.approved_at?.slice(0, 10) ?? ''],
+        ),
       )
     } catch (e) {
       toast.error((e as Error).message)
@@ -638,7 +653,7 @@ export function ConsoleInstructorsPage() {
                             <StatusPill status={r.status} label={personStatus(r.status)} />
                           </div>
                           <p className="mt-3 text-xs text-muted">
-                            {r.courses} courses · {r.students.toLocaleString('en-GB')} students · {gbp(r.earnings_gbp_minor)} · keeps {r.keeps_pct}%
+                            {r.courses} courses · {r.students.toLocaleString('en-GB')} students{money ? ` · ${gbp(r.earnings_gbp_minor)} · keeps ${r.keeps_pct}%` : ''}
                           </p>
                         </button>
                       </li>
@@ -651,8 +666,8 @@ export function ConsoleInstructorsPage() {
                           <Th>Instructor</Th>
                           <Th className="text-right">Courses</Th>
                           <Th className="text-right">Students</Th>
-                          <Th className="text-right">Earnings (all time)</Th>
-                          <Th className="text-right">Commission</Th>
+                          {money ? <Th className="text-right">Earnings (all time)</Th> : null}
+                          {money ? <Th className="text-right">Commission</Th> : null}
                           <Th>Status</Th>
                           <Th className="text-right">
                             <span className="sr-only">Actions</span>
@@ -669,12 +684,14 @@ export function ConsoleInstructorsPage() {
                             </Td>
                             <Td className="text-right tabular">{r.courses}</Td>
                             <Td className="text-right tabular">{r.students.toLocaleString('en-GB')}</Td>
-                            <Td className="text-right tabular">{gbp(r.earnings_gbp_minor)}</Td>
-                            <Td className="text-right tabular">
-                              <span className="inline-flex items-center gap-1">
-                                {r.keeps_pct}%{r.fee_is_custom ? <Percent className="size-3 text-info" aria-label="own rate" /> : null}
-                              </span>
-                            </Td>
+                            {money ? <Td className="text-right tabular">{gbp(r.earnings_gbp_minor)}</Td> : null}
+                            {money ? (
+                              <Td className="text-right tabular">
+                                <span className="inline-flex items-center gap-1">
+                                  {r.keeps_pct}%{r.fee_is_custom ? <Percent className="size-3 text-info" aria-label="own rate" /> : null}
+                                </span>
+                              </Td>
+                            ) : null}
                             <Td>
                               <StatusPill status={r.status} label={personStatus(r.status)} />
                             </Td>

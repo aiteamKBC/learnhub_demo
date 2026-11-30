@@ -1,5 +1,5 @@
 {
-  "_source": "Provisional (docs/NEEDS-USER.md #2): real module titles and standard from LMS_v2; weeks follow LMS_v2's standard week until the real structure is exported.",
+  "_source": "Demo content written for LearnHub (user decision 2026-11-28). Module titles and the weekly rhythm are inspired by LMS_v2; the weeks, readings, tasks and KSB wording are our own. Not the provider's real course material.",
   "key": "MM",
   "slug": "marketing-manager-level-6",
   "title": "Marketing Manager (Level 6)",
@@ -7,9 +7,61 @@
   "level": "advanced",
   "standard": {
     "code": "ST0612",
-    "version": "1.0",
+    "version": "demo",
     "title": "Marketing manager",
-    "level": 6
+    "level": 6,
+    "items": [
+      {
+        "code": "K1",
+        "kind": "knowledge",
+        "text": "How marketing strategy supports business objectives."
+      },
+      {
+        "code": "K2",
+        "kind": "knowledge",
+        "text": "Customer behaviour, segmentation and positioning."
+      },
+      {
+        "code": "K3",
+        "kind": "knowledge",
+        "text": "Marketing budgets, measurement and return on investment."
+      },
+      {
+        "code": "K4",
+        "kind": "knowledge",
+        "text": "Data protection and ethical use of customer data."
+      },
+      {
+        "code": "S1",
+        "kind": "skill",
+        "text": "Writes and presents a marketing plan with clear objectives."
+      },
+      {
+        "code": "S2",
+        "kind": "skill",
+        "text": "Designs and improves customer journeys across channels."
+      },
+      {
+        "code": "S3",
+        "kind": "skill",
+        "text": "Analyses market and campaign data to guide decisions."
+      },
+      {
+        "code": "S4",
+        "kind": "skill",
+        "text": "Leads a team or agency to deliver campaigns."
+      },
+      {
+        "code": "B1",
+        "kind": "behaviour",
+        "text": "Puts the customer first and tests ideas before scaling them."
+      },
+      {
+        "code": "B2",
+        "kind": "behaviour",
+        "text": "Keeps learning about new tools and channels."
+      }
+    ]
   },
   "otj": {
     "mode": "hours_per_week",
@@ -23,19 +75,847 @@
   "modules": [
     {
       "title": "Marketing Strategy & Planning",
-      "weeks": 4
+      "weeks": [
+        {
+          "title": "From business goals to marketing goals",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: From business goals to marketing goals",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K1",
+                "S1"
+              ],
+              "body": "<p>Your tutor leads a workshop on from business goals to marketing goals. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: From business goals to marketing goals",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K1"
+              ],
+              "body": "<p>Marketing goals should come straight from the business plan, not the other way round.</p><h3>Key ideas</h3><ul><li>Objectives that can be measured</li><li>The marketing audit</li><li>PESTLE and SWOT in practice</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "Segmentation, targeting and positioning",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Segmentation, targeting and positioning",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K2",
+                "S1"
+              ],
+              "body": "<p>Your tutor leads a workshop on segmentation, targeting and positioning. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Segmentation, targeting and positioning",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K2"
+              ],
+              "body": "<p>You can't serve everyone well. Choose segments you can reach and win.</p><h3>Key ideas</h3><ul><li>Ways to segment a market</li><li>Choosing target segments</li><li>Writing a positioning statement</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "The marketing mix",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: The marketing mix",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K1",
+                "S1"
+              ],
+              "body": "<p>Your tutor leads a workshop on the marketing mix. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: The marketing mix",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K1"
+              ],
+              "body": "<p>The mix turns your positioning into product, price, place and promotion decisions.</p><h3>Key ideas</h3><ul><li>The extended mix for services</li><li>Pricing approaches</li><li>Channel choices</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "Budgets and measurement",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Budgets and measurement",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K3",
+                "S3"
+              ],
+              "body": "<p>Your tutor leads a workshop on budgets and measurement. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Budgets and measurement",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K3"
+              ],
+              "body": "<p>Every plan needs a budget and a way to tell if it worked.</p><h3>Key ideas</h3><ul><li>Setting a marketing budget</li><li>Leading and lagging measures</li><li>Return on marketing spend</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            },
+            {
+              "kind": "quiz",
+              "title": "Quiz: Marketing Strategy & Planning",
+              "otj_min": 20,
+              "cpd_min": 20,
+              "pass_mark_pct": 70,
+              "ksbs": [
+                "K1",
+                "K2",
+                "K3"
+              ],
+              "questions": [
+                {
+                  "kind": "single_choice",
+                  "prompt": "Where should marketing objectives come from?",
+                  "options": [
+                    {
+                      "body": "The business plan",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "The latest trend",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Competitors' adverts",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "The agency",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "true_false",
+                  "prompt": "Targeting means choosing the segments you can reach and win.",
+                  "options": [
+                    {
+                      "body": "True",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "False",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "multiple_choice",
+                  "prompt": "Which are part of the extended marketing mix for services?",
+                  "options": [
+                    {
+                      "body": "People",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Process",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Physical evidence",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Patents",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "single_choice",
+                  "prompt": "Which is a lagging measure?",
+                  "options": [
+                    {
+                      "body": "Revenue from the campaign",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "This week's click-through rate",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Email open rate",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Website visits today",
+                      "is_correct": false
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "kind": "assignment",
+              "title": "Module task: Marketing Strategy & Planning",
+              "otj_min": 180,
+              "cpd_min": 180,
+              "ksbs": [
+                "K1",
+                "S1"
+              ],
+              "instructions": "<p>Write a 12-month marketing plan for a product or service you work on, with objectives, segments, channels and a budget.</p><p>Submit a short report (about 1,500 words) or a slide deck with speaker notes. Your tutor gives feedback within two weeks.</p>"
+            }
+          ]
+        }
+      ]
     },
     {
       "title": "Customer Journey Optimisation",
-      "weeks": 4
+      "weeks": [
+        {
+          "title": "Mapping the customer journey",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Mapping the customer journey",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K2",
+                "S2"
+              ],
+              "body": "<p>Your tutor leads a workshop on mapping the customer journey. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Mapping the customer journey",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K2"
+              ],
+              "body": "<p>A journey map shows every step a customer takes, and how they feel at each one.</p><h3>Key ideas</h3><ul><li>Touchpoints and moments of truth</li><li>Personas from real data</li><li>Journey mapping workshops</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "Conversion and experience",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Conversion and experience",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "S2",
+                "S3"
+              ],
+              "body": "<p>Your tutor leads a workshop on conversion and experience. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Conversion and experience",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [],
+              "body": "<p>Small changes at the right step can lift conversion more than a new campaign.</p><h3>Key ideas</h3><ul><li>Funnels and drop-off</li><li>Usability basics</li><li>Removing friction</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "Testing and experimentation",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Testing and experimentation",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "S3",
+                "B1"
+              ],
+              "body": "<p>Your tutor leads a workshop on testing and experimentation. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Testing and experimentation",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [],
+              "body": "<p>A/B tests replace opinions with evidence. Test one thing at a time.</p><h3>Key ideas</h3><ul><li>Writing a hypothesis</li><li>Sample size in plain terms</li><li>Reading test results</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "Retention and loyalty",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Retention and loyalty",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K2",
+                "S2"
+              ],
+              "body": "<p>Your tutor leads a workshop on retention and loyalty. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Retention and loyalty",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K2"
+              ],
+              "body": "<p>Keeping a customer usually costs less than winning a new one.</p><h3>Key ideas</h3><ul><li>Lifetime value</li><li>Onboarding and engagement</li><li>Loyalty programmes</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            },
+            {
+              "kind": "quiz",
+              "title": "Quiz: Customer Journey Optimisation",
+              "otj_min": 20,
+              "cpd_min": 20,
+              "pass_mark_pct": 70,
+              "ksbs": [
+                "K2"
+              ],
+              "questions": [
+                {
+                  "kind": "single_choice",
+                  "prompt": "What does a customer journey map show?",
+                  "options": [
+                    {
+                      "body": "Every step, and how the customer feels at each one",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Only the purchase step",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "The sales team's targets",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "The marketing budget",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "true_false",
+                  "prompt": "An A/B test should change one thing at a time.",
+                  "options": [
+                    {
+                      "body": "True",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "False",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "single_choice",
+                  "prompt": "What does customer lifetime value measure?",
+                  "options": [
+                    {
+                      "body": "The total value a customer brings over the relationship",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "The first order value",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "The cost of an advert",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "The number of visits",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "multiple_choice",
+                  "prompt": "Which reduce friction in a journey?",
+                  "options": [
+                    {
+                      "body": "Fewer form fields",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Clear next steps",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "A guest checkout",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Forcing people to create an account first",
+                      "is_correct": false
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "kind": "assignment",
+              "title": "Module task: Customer Journey Optimisation",
+              "otj_min": 180,
+              "cpd_min": 180,
+              "ksbs": [
+                "S2",
+                "B1"
+              ],
+              "instructions": "<p>Map one customer journey end to end, find the three biggest pain points and propose tested fixes.</p><p>Submit a short report (about 1,500 words) or a slide deck with speaker notes. Your tutor gives feedback within two weeks.</p>"
+            }
+          ]
+        }
+      ]
     },
     {
       "title": "Commercial Intelligence",
-      "weeks": 4
+      "weeks": [
+        {
+          "title": "Market research methods",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Market research methods",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K2",
+                "S3"
+              ],
+              "body": "<p>Your tutor leads a workshop on market research methods. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Market research methods",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K2"
+              ],
+              "body": "<p>Good research answers a clear question. Mix numbers with customer voices.</p><h3>Key ideas</h3><ul><li>Primary and secondary research</li><li>Surveys and interviews</li><li>Avoiding bias</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "Competitor analysis",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Competitor analysis",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "S3"
+              ],
+              "body": "<p>Your tutor leads a workshop on competitor analysis. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Competitor analysis",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [],
+              "body": "<p>Knowing your competitors helps you choose where to compete and where not to.</p><h3>Key ideas</h3><ul><li>Competitor profiles</li><li>Perceptual maps</li><li>Share of voice</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "Marketing analytics",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Marketing analytics",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K3",
+                "S3"
+              ],
+              "body": "<p>Your tutor leads a workshop on marketing analytics. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Marketing analytics",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K3"
+              ],
+              "body": "<p>Analytics turns campaign data into decisions about spend.</p><h3>Key ideas</h3><ul><li>Attribution models</li><li>Dashboards for marketers</li><li>Cohort analysis</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "Data protection and ethics",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Data protection and ethics",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K4",
+                "B1"
+              ],
+              "body": "<p>Your tutor leads a workshop on data protection and ethics. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Data protection and ethics",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K4"
+              ],
+              "body": "<p>Customer data is a trust, not just an asset. Use it lawfully and fairly.</p><h3>Key ideas</h3><ul><li>UK GDPR basics for marketers</li><li>Consent and legitimate interest</li><li>Ethical targeting</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            },
+            {
+              "kind": "quiz",
+              "title": "Quiz: Commercial Intelligence",
+              "otj_min": 20,
+              "cpd_min": 20,
+              "pass_mark_pct": 70,
+              "ksbs": [
+                "K2",
+                "K3",
+                "K4"
+              ],
+              "questions": [
+                {
+                  "kind": "multiple_choice",
+                  "prompt": "Which are primary research methods?",
+                  "options": [
+                    {
+                      "body": "Surveys",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Interviews",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Published industry reports",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Focus groups",
+                      "is_correct": true
+                    }
+                  ]
+                },
+                {
+                  "kind": "single_choice",
+                  "prompt": "What does a perceptual map show?",
+                  "options": [
+                    {
+                      "body": "How customers see brands on two attributes",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "The office layout",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "The sales funnel",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "The media plan",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "true_false",
+                  "prompt": "Under UK GDPR, consent is the only lawful basis for marketing.",
+                  "options": [
+                    {
+                      "body": "True",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "False",
+                      "is_correct": true
+                    }
+                  ]
+                },
+                {
+                  "kind": "single_choice",
+                  "prompt": "What do attribution models decide?",
+                  "options": [
+                    {
+                      "body": "Which touchpoints get credit for a sale",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "The price of a product",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Who approves the budget",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "The brand colours",
+                      "is_correct": false
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "kind": "assignment",
+              "title": "Module task: Commercial Intelligence",
+              "otj_min": 180,
+              "cpd_min": 180,
+              "ksbs": [
+                "K3",
+                "S3"
+              ],
+              "instructions": "<p>Build a short competitor and market analysis, then recommend where to invest next year's marketing budget.</p><p>Submit a short report (about 1,500 words) or a slide deck with speaker notes. Your tutor gives feedback within two weeks.</p>"
+            }
+          ]
+        }
+      ]
     },
     {
       "title": "AI In Marketing",
-      "weeks": 4
+      "weeks": [
+        {
+          "title": "What AI can do for marketers",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: What AI can do for marketers",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "B2"
+              ],
+              "body": "<p>Your tutor leads a workshop on what ai can do for marketers. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: What AI can do for marketers",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [],
+              "body": "<p>AI is good at drafts, patterns and predictions. People still own judgement and brand.</p><h3>Key ideas</h3><ul><li>Generative and predictive AI</li><li>Common marketing uses</li><li>Limits and errors</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            },
+            {
+              "kind": "video",
+              "title": "Video: AI in marketing",
+              "video_file": "AI - In Marketing Manager .mp4",
+              "ksbs": []
+            }
+          ]
+        },
+        {
+          "title": "Content with AI assistance",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Content with AI assistance",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "S2",
+                "B2"
+              ],
+              "body": "<p>Your tutor leads a workshop on content with ai assistance. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Content with AI assistance",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [],
+              "body": "<p>AI can speed up content, but every piece still needs human review.</p><h3>Key ideas</h3><ul><li>Writing good prompts</li><li>Brand voice checks</li><li>Fact-checking output</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "Personalisation and prediction",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Personalisation and prediction",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "K4",
+                "S3"
+              ],
+              "body": "<p>Your tutor leads a workshop on personalisation and prediction. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Personalisation and prediction",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [
+                "K4"
+              ],
+              "body": "<p>Predictive models help decide who to contact, with what, and when.</p><h3>Key ideas</h3><ul><li>Propensity and churn models</li><li>Next best action</li><li>Avoiding creepy personalisation</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            }
+          ]
+        },
+        {
+          "title": "Leading AI adoption",
+          "components": [
+            {
+              "kind": "live_session",
+              "title": "Live session: Leading AI adoption",
+              "otj_min": 120,
+              "cpd_min": 120,
+              "ksbs": [
+                "S4",
+                "B2"
+              ],
+              "body": "<p>Your tutor leads a workshop on leading ai adoption. Bring an example from your own work.</p>"
+            },
+            {
+              "kind": "article",
+              "title": "Reading: Leading AI adoption",
+              "otj_min": 90,
+              "cpd_min": 90,
+              "ksbs": [],
+              "body": "<p>New tools change how teams work. Lead the change with pilots and clear rules.</p><h3>Key ideas</h3><ul><li>Running a pilot</li><li>Policies and guardrails</li><li>Upskilling the team</li></ul><p>Read this before the live session. Note one question to ask your tutor.</p>"
+            },
+            {
+              "kind": "quiz",
+              "title": "Quiz: AI In Marketing",
+              "otj_min": 20,
+              "cpd_min": 20,
+              "pass_mark_pct": 70,
+              "ksbs": [
+                "K4"
+              ],
+              "questions": [
+                {
+                  "kind": "true_false",
+                  "prompt": "AI-generated content still needs human review before it is published.",
+                  "options": [
+                    {
+                      "body": "True",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "False",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "single_choice",
+                  "prompt": "Which is a predictive use of AI in marketing?",
+                  "options": [
+                    {
+                      "body": "Scoring which customers are likely to leave",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Writing a press release",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Designing a logo",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Booking a venue",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "multiple_choice",
+                  "prompt": "What belongs in an AI pilot?",
+                  "options": [
+                    {
+                      "body": "A clear success measure",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "A small, time-boxed scope",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Rules for data and privacy",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Rolling it out to everyone on day one",
+                      "is_correct": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "single_choice",
+                  "prompt": "What is the best first step when leading AI adoption?",
+                  "options": [
+                    {
+                      "body": "Run a small pilot and measure it",
+                      "is_correct": true
+                    },
+                    {
+                      "body": "Buy the most expensive tool",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Ban all AI tools",
+                      "is_correct": false
+                    },
+                    {
+                      "body": "Replace the team",
+                      "is_correct": false
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "kind": "assignment",
+              "title": "Module task: AI In Marketing",
+              "otj_min": 180,
+              "cpd_min": 180,
+              "ksbs": [
+                "S4",
+                "B2"
+              ],
+              "instructions": "<p>Pilot one AI tool in a marketing task. Report the time saved, the quality, the risks and whether to roll it out.</p><p>Submit a short report (about 1,500 words) or a slide deck with speaker notes. Your tutor gives feedback within two weeks.</p>"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
