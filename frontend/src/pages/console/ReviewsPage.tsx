@@ -16,6 +16,7 @@ import { cn } from '@/lib/cn'
 import { relativeDate } from '@/lib/format'
 import { reducedMotion } from '@/lib/motion'
 import { Link } from '@/lib/router'
+import { useUrlState } from '@/lib/url-state'
 
 const TABS = ['reported', 'review', 'question', 'answer'] as const
 const NOUN: Record<ModKind, string> = { review: 'review', question: 'question', answer: 'answer' }
@@ -86,11 +87,11 @@ function ItemCard({ it }: { it: ModItem }) {
 }
 
 function ItemsTab({ kind }: { kind: ModKind }) {
-  const [status, setStatus] = useState('')
-  const [rating, setRating] = useState(0)
-  const [q, setQ] = useState('')
+  const [status, setStatus] = useUrlState('visibility')
+  const [rating, setRating] = useUrlState<string>('rating', '0')
+  const [q, setQ] = useUrlState('q')
   const debounced = useDebounced(q)
-  const list = useModItems({ kind, status, q: debounced.trim(), max_rating: kind === 'review' ? rating : undefined })
+  const list = useModItems({ kind, status, q: debounced.trim(), max_rating: kind === 'review' ? Number(rating) : undefined })
   const rows = list.data?.pages.flatMap((p) => p.items) ?? []
   return (
     <Card className="min-w-0">
@@ -102,7 +103,7 @@ function ItemsTab({ kind }: { kind: ModKind }) {
           <option value="hidden">Hidden</option>
         </NativeSelect>
         {kind === 'review' ? (
-          <NativeSelect aria-label="Filter by rating" value={rating} onChange={(e) => setRating(Number(e.target.value))}>
+          <NativeSelect aria-label="Filter by rating" value={rating} onChange={(e) => setRating(e.target.value)}>
             <option value={0}>Any rating</option>
             <option value={2}>2 stars or fewer</option>
             <option value={3}>3 stars or fewer</option>
@@ -190,7 +191,7 @@ function ReportCard({ r, linked }: { r: ModReport; linked?: boolean }) {
 }
 
 function ReportedTab() {
-  const [status, setStatus] = useState('open')
+  const [status, setStatus] = useUrlState<string>('status', 'open')
   const list = useModReports(status)
   const rows = list.data?.pages.flatMap((p) => p.items) ?? []
   const [report] = useParam('report') // notifications link to ?tab=reported&report=<id>

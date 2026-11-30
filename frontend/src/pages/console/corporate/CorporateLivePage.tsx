@@ -1,5 +1,5 @@
 import { CalendarPlus, CheckCircle2, GraduationCap, Inbox, Plus, Trash2, UserPlus, Users } from 'lucide-react'
-import { type FormEvent, useEffect, useState } from 'react'
+import { type FormEvent, useState } from 'react'
 import { toast } from 'sonner'
 
 import { Badge } from '@/components/ui/badge'
@@ -40,6 +40,7 @@ import {
 } from '@/features/corporate/console'
 import { QueryBlock, StatusBadge } from '@/features/corporate/ui'
 import { useDebounced } from '@/features/org/ui'
+import { useUrlState } from '@/lib/url-state'
 
 const TABS = ['requests', 'groups', 'tutors'] as const
 type Tab = (typeof TABS)[number]
@@ -90,7 +91,7 @@ function PlaceRequest({ r, onClose }: { r: CnRequest; onClose: () => void }) {
 }
 
 function Requests() {
-  const [status, setStatus] = useState('')
+  const [status, setStatus] = useUrlState('status')
   const q = useCnRequests(status)
   const update = useCnUpdateRequest()
   const [placing, setPlacing] = useState<CnRequest | null>(null)
@@ -475,7 +476,7 @@ function NewGroup({ onClose }: { onClose: () => void }) {
 }
 
 function Groups() {
-  const [status, setStatus] = useState('')
+  const [status, setStatus] = useUrlState('groups_status')
   const q = useCnCohorts(status)
   const [openId, setOpenId] = useParam('group')
   const [creating, setCreating] = useState(false)
@@ -660,9 +661,6 @@ function Tutors() {
 
 export function ConsoleCorporateLivePage() {
   const [tab, setTab] = useTabParam(TABS, 'requests')
-  useEffect(() => {
-    document.title = 'Short-course live training · Console · LearnHub'
-  }, [])
   return (
     <>
       <PageHeader title="Short-course live training" description="Company requests, live groups, sessions and tutors." />

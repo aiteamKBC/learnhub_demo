@@ -1,6 +1,7 @@
-import { AlertTriangle, Star } from 'lucide-react'
+import { AlertTriangle, Lock, Star } from 'lucide-react'
 import type { ReactNode } from 'react'
 
+import { ApiError } from '@/api/client'
 import { cn } from '@/lib/cn'
 
 import { Button } from './button'
@@ -68,6 +69,18 @@ export function ErrorState({ message = 'Something went wrong loading this.', onR
       action={onRetry ? <Button variant="secondary" onClick={onRetry}>Try again</Button> : undefined}
     />
   )
+}
+
+/** A staff page the person's roles don't cover (the API said 403): say what to ask for,
+ * instead of an error with a pointless "Try again". */
+export function NoAccessState({ need }: { need: string }) {
+  return <EmptyState icon={<Lock />} title="You don't have access to this page" body={<>It needs the “{need}” permission. Ask an admin to add it to one of your roles in Staff roles.</>} />
+}
+
+/** A failed load: "no access" when the server refused (403), otherwise an error with retry. */
+export function LoadError({ error, need, onRetry }: { error: unknown; need: string; onRetry?: () => void }) {
+  if (error instanceof ApiError && error.status === 403) return <NoAccessState need={need} />
+  return <ErrorState message={(error as Error)?.message} onRetry={onRetry} />
 }
 
 export function Rating({ value, count, size = 'sm' }: { value: number; count?: number; size?: 'sm' | 'md' }) {

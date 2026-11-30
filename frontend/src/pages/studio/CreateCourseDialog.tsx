@@ -12,8 +12,8 @@ import { useNavigate } from '@/lib/router'
 import { slugSuggestion } from './course-status'
 
 /** Quick start (mockup 21): a title and an optional category, then straight into the builder. */
-export function CreateCourseDialog({ trigger }: { trigger: (open: () => void) => ReactNode }) {
-  const [open, setOpen] = useState(false)
+export function CreateCourseDialog({ trigger, defaultOpen = false, onClosed }: { trigger: (open: () => void) => ReactNode; defaultOpen?: boolean; onClosed?: () => void }) {
+  const [open, setOpen] = useState(defaultOpen)
   const [title, setTitle] = useState('')
   const [category, setCategory] = useState('')
   const [touched, setTouched] = useState(false)
@@ -47,6 +47,7 @@ export function CreateCourseDialog({ trigger }: { trigger: (open: () => void) =>
       open={open}
       onOpenChange={(o) => {
         setOpen(o)
+        if (!o) onClosed?.()
         if (!o) (setTitle(''), setCategory(''), setTouched(false))
       }}
     >

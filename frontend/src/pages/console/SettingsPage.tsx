@@ -1,5 +1,5 @@
 import { Bell, Check, ChevronRight, CreditCard, Eye, GraduationCap, ImageUp, Info, RotateCcw, Settings2, ShieldCheck, SlidersHorizontal, Trash2, Users, type LucideIcon } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -15,6 +15,7 @@ import { type BrandingKind, type SettingDef, type SettingValue, useBrandingRemov
 import { ConfirmDialog, useTabParam } from '@/features/console/ui'
 import { cn } from '@/lib/cn'
 import { relativeDate } from '@/lib/format'
+import { useUnsavedChanges } from '@/lib/unsaved'
 
 type TabKey = 'general' | 'payment' | 'learning' | 'notification' | 'instructor' | 'security'
 const TABS: { key: TabKey; label: string; icon: LucideIcon; hint: string; groups: string[] }[] = [
@@ -211,14 +212,8 @@ export function ConsoleSettingsPage() {
   const saved = useMemo(() => Object.fromEntries(defs.map((d) => [d.key, d.value as SettingValue])), [defs])
   const value = (key: string) => (key in draft ? draft[key]! : saved[key]!)
   const changed = Object.keys(draft).filter((k) => draft[k] !== saved[k])
+  useUnsavedChanges(changed.length > 0 && !save.isPending)
   const changedIn = (t: (typeof TABS)[number]) => changed.filter((k) => t.groups.includes(defs.find((d) => d.key === k)?.group ?? '')).length
-
-  useEffect(() => {
-    if (!changed.length) return
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault()
-    window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
-  }, [changed.length])
 
   const set = (key: string, v: SettingValue) => setDraft((d) => ({ ...d, [key]: v }))
   const doSave = () =>

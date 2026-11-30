@@ -31,6 +31,7 @@ import { PeopleSwitch, PersonCell, ProgressCell, personStatus } from '@/features
 import { ConfirmDialog, DetailSheet, InfoRow, KpiCard, LoadMore, StatusPill, useParam } from '@/features/console/ui'
 import { useDebounced } from '@/features/org/ui'
 import { Link } from '@/lib/router'
+import { useUrlState } from '@/lib/url-state'
 
 // ---------------------------------------------------------------- account actions (shared by the row menu and the panel)
 type Pending = { kind: 'suspend' | 'reactivate' | 'delete' | 'edit'; id: string; name: string; email: string } | null
@@ -314,10 +315,10 @@ function RowMenu({ r, onAction }: { r: StudentRow; onAction: (p: Pending) => voi
 
 export function ConsoleStudentsPage() {
   const [userId, setUserId] = useParam('user')
-  const [qText, setQText] = useState('')
+  const [qText, setQText] = useUrlState('q')
   const q = useDebounced(qText.trim())
-  const [status, setStatus] = useState<StudentFilters['status']>('')
-  const [enrolment, setEnrolment] = useState<StudentFilters['enrolment']>('')
+  const [status, setStatus] = useUrlState<NonNullable<StudentFilters['status']>>('status', '', { allowed: ['', 'active', 'suspended', 'deleted'] })
+  const [enrolment, setEnrolment] = useUrlState<NonNullable<StudentFilters['enrolment']>>('enrolment', '', { allowed: ['', 'none', 'any', 'active', 'completed'] })
   const filters: StudentFilters = { q, status, enrolment }
   const list = useStudents(filters)
   const rows = list.data?.pages.flatMap((p) => p.items) ?? []
@@ -349,13 +350,13 @@ export function ConsoleStudentsPage() {
         <Card>
           <Toolbar>
             <SearchBox value={qText} onChange={setQText} label="Search students" placeholder="Search students by name or email" className="sm:max-w-xs" />
-            <NativeSelect aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value as StudentFilters['status'])} className="w-auto">
+            <NativeSelect aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value as NonNullable<StudentFilters['status']>)} className="w-auto">
               <option value="">All statuses</option>
               <option value="active">Active</option>
               <option value="suspended">Suspended</option>
               <option value="deleted">Deleted</option>
             </NativeSelect>
-            <NativeSelect aria-label="Filter by enrolments" value={enrolment} onChange={(e) => setEnrolment(e.target.value as StudentFilters['enrolment'])} className="w-auto">
+            <NativeSelect aria-label="Filter by enrolments" value={enrolment} onChange={(e) => setEnrolment(e.target.value as NonNullable<StudentFilters['enrolment']>)} className="w-auto">
               <option value="">All enrolments</option>
               <option value="any">Enrolled in something</option>
               <option value="active">Learning now</option>

@@ -219,6 +219,10 @@
   #root {
     min-height: 100dvh;
   }
+  /* focus moves to the page content after each navigation (SiteRoot): no ring around it */
+  main[tabindex='-1']:focus {
+    outline: none;
+  }
 
   /* Native form popups are painted by the browser/OS, outside Tailwind's normal box.
      Give the controls and their popup rows explicit theme colours so Windows Chrome

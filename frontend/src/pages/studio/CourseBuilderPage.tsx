@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useMe } from '@/features/identity/auth'
 import { type StudioCourse, useStudioCourse } from '@/features/studio/api'
 import { cn } from '@/lib/cn'
+import { usePageName } from '@/lib/page-name'
 import { Link, NavLink } from '@/lib/router'
 
 import { CertificateTab } from './builder/CertificateTab'
@@ -98,16 +99,8 @@ export function CourseBuilderPage() {
 
   return (
     <div className="min-w-0 animate-reveal">
-      {staffMode ? (
-        <Link to="/console/courses?tab=company" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-text">
-          <ArrowLeft className="size-4" aria-hidden /> Console courses
-        </Link>
-      ) : (
-        <Link to="/studio/courses" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-text">
-          <ArrowLeft className="size-4" aria-hidden /> My courses
-        </Link>
-      )}
-      <div className="mt-2 mb-5 flex flex-wrap items-start justify-between gap-3">
+      <BuilderName title={course.title} staffMode={staffMode} />
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight break-words sm:text-[26px]">{course.title}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-[13px] text-muted">
@@ -172,4 +165,16 @@ export function CourseBuilderPage() {
       </div>
     </div>
   )
+}
+
+const CONSOLE_ROOT = [
+  { to: '/console', label: 'Console' },
+  { to: '/console/courses?tab=company', label: 'Courses' },
+]
+
+/** Names the tab and the breadcrumb after the course (the layout draws the breadcrumb and
+ * Back). Staff building a platform course came from Console › Courses, so it starts there. */
+function BuilderName({ title, staffMode }: { title: string; staffMode: boolean }) {
+  usePageName(title, undefined, staffMode ? CONSOLE_ROOT : undefined)
+  return null
 }

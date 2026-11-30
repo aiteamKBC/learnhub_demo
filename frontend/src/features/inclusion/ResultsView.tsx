@@ -1,5 +1,5 @@
 import { AlertTriangle, ChevronRight, HeartHandshake, Search, ShieldCheck, Users } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import { ApiError } from '@/api/client'
 import { Badge } from '@/components/ui/badge'
@@ -11,10 +11,12 @@ import { EmptyState, ErrorState, PageHeader, StatCard } from '@/components/ui/mi
 import { Skeleton } from '@/components/ui/skeleton'
 import { DetailSheet, InfoRow, LoadMore, useParam } from '@/features/console/ui'
 import { type InclusionDetail, type ResultsScope, useInclusionResult, useInclusionResults } from '@/features/inclusion/api'
+import { useDebounced } from '@/features/org/ui'
 import { cn } from '@/lib/cn'
 import { shortDate } from '@/lib/format'
 import { useFill } from '@/lib/motion'
 import { Link } from '@/lib/router'
+import { useUrlState } from '@/lib/url-state'
 
 const COPY = {
   console: {
@@ -34,15 +36,11 @@ const COPY = {
  * the company's current members (its owners and admins). Every opened result is audit-logged. */
 export function InclusionResultsView({ scope }: { scope: ResultsScope }) {
   const copy = COPY[scope]
-  const [q, setQ] = useParam('q')
   const [flagged, setFlagged] = useParam('flagged')
   const [section, setSection] = useParam('section')
   const [openId, setOpenId] = useParam('open')
-  const [term, setTerm] = useState(q)
-  useEffect(() => {
-    const t = setTimeout(() => term !== q && setQ(term.trim()), 300)
-    return () => clearTimeout(t)
-  }, [term, q, setQ])
+  const [term, setTerm] = useUrlState('q')
+  const q = useDebounced(term.trim(), 300)
   const res = useInclusionResults(scope, { q, flagged: flagged === 'yes' || flagged === 'no' ? flagged : '', section })
   const first = res.data?.pages[0]
   const rows = res.data?.pages.flatMap((p) => p.items) ?? []

@@ -33,6 +33,7 @@ import { PersonCell, personStatus } from '@/features/console/people-ui'
 import { ConfirmDialog, gbp, KpiCard, LoadMore, StatusPill, useTabParam } from '@/features/console/ui'
 import { useDebounced } from '@/features/org/ui'
 import { Link } from '@/lib/router'
+import { useUrlState } from '@/lib/url-state'
 
 const TABS = ['overview', 'instructors', 'courses', 'rules', 'pool', 'settings'] as const
 type Tab = (typeof TABS)[number]
@@ -363,9 +364,9 @@ function RateDialog({ row, onClose }: { row: InstructorCommission | null; onClos
 }
 
 function InstructorCommissions({ compact }: { compact?: boolean }) {
-  const [qText, setQText] = useState('')
+  const [qText, setQText] = useUrlState('q')
   const q = useDebounced(qText.trim())
-  const [status, setStatus] = useState('')
+  const [status, setStatus] = useUrlState('status')
   const list = useInstructorCommissions(q, status)
   const rows = list.data?.pages.flatMap((p) => p.items) ?? []
   const [editing, setEditing] = useState<InstructorCommission | null>(null)

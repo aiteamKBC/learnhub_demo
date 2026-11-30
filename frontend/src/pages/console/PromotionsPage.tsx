@@ -36,6 +36,7 @@ import { useDebounced } from '@/features/org/ui'
 import { cn } from '@/lib/cn'
 import { money } from '@/lib/format'
 import { Link } from '@/lib/router'
+import { useUrlState } from '@/lib/url-state'
 import { SettingRows } from './PricingPage'
 
 const TABS = ['codes', 'campaigns', 'rules', 'first', 'eligibility', 'settings'] as const
@@ -69,10 +70,12 @@ function Figures() {
 
 // ---------------------------------------------------------------- table
 function PromotionsCard({ title, kind, onOpen }: { title: string; kind?: string; onOpen: (id: string) => void }) {
-  const [text, setText] = useState('')
-  const [f, setF] = useState<PromoFilters>({ kind })
+  const [text, setText] = useUrlState('q')
+  const [type, setType] = useUrlState('type')
+  const [status, setStatus] = useUrlState('status')
+  const [target, setTarget] = useUrlState('target')
   const q = useDebounced(text, 250)
-  const filters = useMemo(() => ({ ...f, kind: kind ?? f.kind, q: q.trim() }), [f, kind, q])
+  const filters = useMemo<PromoFilters>(() => ({ kind: kind ?? type, status, target, q: q.trim() }), [kind, type, status, target, q])
   const list = usePromotions(filters)
   return (
     <Card>
@@ -80,16 +83,16 @@ function PromotionsCard({ title, kind, onOpen }: { title: string; kind?: string;
       <Toolbar>
         <SearchBox value={text} onChange={setText} label="Search promotions" placeholder="Search by code, name or description" className="sm:max-w-xs" />
         {kind === undefined ? (
-          <NativeSelect aria-label="Type" value={f.kind ?? ''} onChange={(e) => setF({ ...f, kind: e.target.value })} className="w-full sm:w-40">
+          <NativeSelect aria-label="Type" value={type} onChange={(e) => setType(e.target.value)} className="w-full sm:w-40">
             <option value="">All types</option>
             {Object.entries(KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </NativeSelect>
         ) : null}
-        <NativeSelect aria-label="Status" value={f.status ?? ''} onChange={(e) => setF({ ...f, status: e.target.value })} className="w-full sm:w-40">
+        <NativeSelect aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)} className="w-full sm:w-40">
           <option value="">All statuses</option>
           {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </NativeSelect>
-        <NativeSelect aria-label="Target" value={f.target ?? ''} onChange={(e) => setF({ ...f, target: e.target.value })} className="w-full sm:w-44">
+        <NativeSelect aria-label="Target" value={target} onChange={(e) => setTarget(e.target.value)} className="w-full sm:w-44">
           <option value="">All targets</option>
           {Object.entries(TARGET_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </NativeSelect>
@@ -444,7 +447,7 @@ function EligibilityCard({ onOpen }: { onOpen: (id: string) => void }) {
 
 // ---------------------------------------------------------------- page
 export function ConsolePromotionsPage() {
-  const [tab, setTab] = useTabParam(TABS, 'codes')
+  const [tab, setTab] = useTabParam(TABS, 'codes', { clear: ['q', 'type', 'status', 'target'] })
   const [, setPromo] = useParam('promo')
   const [form, setForm] = useState<{ promo: ConsolePromotion | null; kind: string } | null>(null)
   const tabKind = tab === 'campaigns' ? 'campaign' : tab === 'rules' ? 'subscription' : tab === 'first' ? 'first_purchase' : 'promo_code'

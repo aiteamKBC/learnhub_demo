@@ -6,6 +6,10 @@ detail panel (the pages read it):
     /console/students?user=<id>       /console/instructors?user=<id>
     /console/courses?course=<id>      /console/sales?order=<id>
     /console/communications?ticket=<id>   /console/certificates?q=<code>
+    /console/programs/<id>   /console/cohorts/<id>   /console/companies?company=<id>
+
+Programs and cohorts only show to staff whose roles can open them (programs.build or
+cohorts.manage), and every count is only filled in for the people who can act on it.
 """
 
 import re
@@ -19,7 +23,9 @@ from apps.commerce.models import Order
 from apps.engagement.models import ContentReport, Ticket
 from apps.identity.models import InstructorProfile, User
 from apps.learning.models import Certificate
+from apps.org.models import Organization
 from apps.payouts.models import PayoutRequest
+from core.staff_perms import has_perm
 
 from .common import router, staff
 
@@ -49,6 +55,12 @@ class ConsoleNavCountsOut(Schema):
     tickets_open: int
     reports_open: int
     payout_requests: int
+    # 0 for anyone whose roles can't open the page behind the count
+    otj_pending: int = 0
+    seat_swaps_open: int = 0
+    company_requests_open: int = 0
+    company_cancellations_open: int = 0
+    instructor_applications: int = 0
 
 
 def _people(q: str, n: int):
@@ -65,9 +77,25 @@ def _people(q: str, n: int):
     )  # fmt: skip
 
 
+def _programs(request, q: str, n: int):
+    """Programs and cohorts, for staff who may open them (otherwise none)."""
+    from apps.delivery.models import Cohort
+
+    if not (has_perm(request, "programs.build") or has_perm(request, "cohorts.manage")):
+        return [], []
+    programs = [{"id": c.id, "title": c.title, "subtitle": "Program", "url": f"/console/programs/{c.id}"}
+                for c in Course.objects.filter(kind=Course.Kind.PROGRAM, deleted_at__isnull=True, title__icontains=q)
+                .order_by("title")[:n]]  # fmt: skip
+    cohorts = [{"id": c.id, "title": f"{c.program.title} · {c.name}", "subtitle": c.get_status_display(),
+                "url": f"/console/cohorts/{c.id}"}
+               for c in Cohort.objects.filter(Q(name__icontains=q) | Q(program__title__icontains=q))
+               .select_related("program").order_by("-start_date", "id")[:n]]  # fmt: skip
+    return programs, cohorts
+
+
 @router.get("/search", response=ConsoleSearchOut)
 def search(request, q: str = "", limit: int = 5):
-    """Grouped results for the header search (at most `limit` per group, 6 small queries)."""
+    """Grouped results for the header search (at most `limit` per group, about 9 small queries)."""
     staff(request)
     q = q.strip()[:100]
     n = max(1, min(limit, 10))
@@ -76,7 +104,11 @@ def search(request, q: str = "", limit: int = 5):
     learners, instructors = _people(q, n)
     courses = [{"id": c.id, "title": c.title, "subtitle": c.get_status_display(), "url": f"/console/courses?course={c.id}"}
                for c in Course.objects.filter(Q(title__icontains=q) | Q(slug__icontains=q.lower()))
-               .order_by("title")[:n]]  # fmt: skip
+               .exclude(kind=Course.Kind.PROGRAM).order_by("title")[:n]]  # fmt: skip
+    programs, cohorts = _programs(request, q, n)
+    companies = [{"id": o.id, "title": o.name, "subtitle": f"/{o.slug}", "url": f"/console/companies?company={o.id}"}
+                 for o in Organization.objects.filter(Q(name__icontains=q) | Q(slug__icontains=q.lower()))
+                 .order_by("name")[:n]]  # fmt: skip
     order_q = Q(user__email__icontains=q) | Q(stripe_payment_intent_id__iexact=q)
     if UUID_PREFIX.match(q.lower()):
         order_q |= Q(id__startswith=q.lower()) if len(q) < 36 else Q(id=q.lower())
@@ -91,14 +123,17 @@ def search(request, q: str = "", limit: int = 5):
              for c in Certificate.objects.filter(Q(verification_code__iexact=q) | Q(recipient_name__icontains=q))
              .order_by("-issued_at")[:n]]  # fmt: skip
     groups = [("students", "Students", learners), ("instructors", "Instructors", instructors),
-              ("courses", "Courses", courses), ("orders", "Orders", orders), ("tickets", "Support tickets", tickets),
-              ("certificates", "Certificates", certs)]  # fmt: skip
+              ("courses", "Courses", courses), ("programs", "Programs", programs), ("cohorts", "Cohorts", cohorts),
+              ("companies", "Companies", companies), ("orders", "Orders", orders),
+              ("tickets", "Support tickets", tickets), ("certificates", "Certificates", certs)]  # fmt: skip
     return {"q": q, "groups": [{"key": k, "label": label, "hits": hits} for k, label, hits in groups if hits]}
 
 
 @router.get("/nav-counts", response=ConsoleNavCountsOut)
 def nav_counts(request):
     """Badges in the console sidebar (polled once a minute)."""
+    from apps.corporate.models import CancellationRequest, SeatSwapRequest, TrainingRequest
+
     staff(request)
     return {
         "approvals": CourseVersion.objects.filter(status="in_review").count()
@@ -106,4 +141,34 @@ def nav_counts(request):
         "tickets_open": Ticket.objects.filter(status__in=["open", "progress"]).count(),
         "reports_open": ContentReport.objects.filter(status="open").count(),
         "payout_requests": PayoutRequest.objects.filter(status="pending").count(),
-    }
+        "otj_pending": _otj_pending(request),
+        "seat_swaps_open": SeatSwapRequest.objects.filter(status=SeatSwapRequest.Status.PENDING_PROVIDER).count()
+        if has_perm(request, "seats.approve_swap") else 0,
+        "company_requests_open": TrainingRequest.objects.filter(
+            status__in=[TrainingRequest.Status.SUBMITTED, TrainingRequest.Status.UNDER_REVIEW]
+        ).count(),
+        "company_cancellations_open": CancellationRequest.objects.filter(
+            status__in=[CancellationRequest.Status.SUBMITTED, CancellationRequest.Status.UNDER_REVIEW]
+        ).count(),
+        "instructor_applications": InstructorProfile.objects.filter(status="pending").count(),
+    }  # fmt: skip
+
+
+def _otj_pending(request) -> int:
+    """The same rows as Hours to approve: every learner's (cohorts.manage) or those in the
+    groups this person tutors (groups.teach), never their own hours."""
+    from apps.learning.models import Enrollment, OtjEntry
+
+    if has_perm(request, "cohorts.manage"):
+        scope = Q()
+    elif has_perm(request, "groups.teach"):
+        scope = Q(group__tutor_id=request.user.id)
+    else:
+        return 0
+    return (
+        OtjEntry.objects.filter(
+            status=OtjEntry.Status.PENDING, enrollment_id__in=Enrollment.objects.filter(scope).values("id")
+        )
+        .exclude(user_id=request.user.id)
+        .count()
+    )

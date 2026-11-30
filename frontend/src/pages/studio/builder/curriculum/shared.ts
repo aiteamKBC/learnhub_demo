@@ -1,6 +1,4 @@
 import { ClipboardCheck, Download, ExternalLink, FileText, ListChecks, PlayCircle, Radio, type LucideIcon } from 'lucide-react'
-import { useEffect } from 'react'
-import { useBlocker } from 'react-router-dom'
 
 import { ApiError } from '@/api/client'
 import { startVideoUpload, type LECTURE_KINDS } from '@/features/studio/api'
@@ -53,25 +51,6 @@ export function fileSize(bytes?: number | null) {
 }
 
 export const DISCARD = 'You have unsaved changes. Leave without saving them?'
-
-/** While `dirty`: warn on tab close / reload, and before in-app navigation. */
-export function useUnsavedGuard(dirty: boolean) {
-  useEffect(() => {
-    if (!dirty) return
-    const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      e.preventDefault()
-      e.returnValue = ''
-    }
-    window.addEventListener('beforeunload', onBeforeUnload)
-    return () => window.removeEventListener('beforeunload', onBeforeUnload)
-  }, [dirty])
-  const blocker = useBlocker(dirty)
-  useEffect(() => {
-    if (blocker.state !== 'blocked') return
-    if (window.confirm(DISCARD)) blocker.proceed()
-    else blocker.reset()
-  }, [blocker])
-}
 
 /** Move one item of a list from one index to another (returns a new array). */
 export function moved<T>(list: T[], from: number, to: number) {

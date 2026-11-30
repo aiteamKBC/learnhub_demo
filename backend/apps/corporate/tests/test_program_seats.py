@@ -278,9 +278,11 @@ class AllocationTest(SeatBase):
         # the provider: a tutor can't; staff reject one and approve the other
         self.as_(self.tutor)
         self.assertEqual(self.call("get", "/console/seat-swaps").status_code, 403)
+        self.assertEqual(self.ok("get", "/console/nav-counts")["seat_swaps_open"], 0)  # no badge either
         self.as_(self.staff)
         queue = self.ok("get", "/console/seat-swaps")["items"]
         self.assertEqual({q["id"] for q in queue}, {s1["id"], s4["id"]})
+        self.assertEqual(self.ok("get", "/console/nav-counts")["seat_swaps_open"], 2)  # the menu badge
         self.ok("post", f"/console/seat-swaps/{s4['id']}/decide", {"approve": False, "note": "Not now"})
         self.assertEqual(self.enrolment(e4).status, "active")  # nothing moved
         self.ok("post", f"/console/seat-swaps/{s1['id']}/decide", {"approve": True})

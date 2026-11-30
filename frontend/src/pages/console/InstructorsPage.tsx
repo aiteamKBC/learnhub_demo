@@ -43,6 +43,7 @@ import { METHOD_NAME, REQUEST_STATUS } from '@/features/console/payouts'
 import { ConfirmDialog, DetailSheet, gbp, InfoRow, LoadMore, StatusPill, useParam, useTabParam } from '@/features/console/ui'
 import { useDebounced } from '@/features/org/ui'
 import { Link } from '@/lib/router'
+import { useUrlState } from '@/lib/url-state'
 
 type Pending = { kind: 'suspend' | 'reactivate' | 'edit'; id: string; name: string } | null
 
@@ -520,10 +521,10 @@ const TABS = ['all', 'applications', 'invitations'] as const
 export function ConsoleInstructorsPage() {
   const [tab, setTab] = useTabParam(TABS, 'all')
   const [userId, setUserId] = useParam('user')
-  const [qText, setQText] = useState('')
+  const [qText, setQText] = useUrlState('q')
   const q = useDebounced(qText.trim())
-  const [status, setStatus] = useState('')
-  const [permission, setPermission] = useState<InstructorFilters['permission']>('')
+  const [status, setStatus] = useUrlState('status')
+  const [permission, setPermission] = useUrlState<NonNullable<InstructorFilters['permission']>>('permission', '', { allowed: ['', 'publish_without_review', 'no_coupons', 'drm', 'course_limit', 'custom'] })
   const filters: InstructorFilters = { q, status, permission }
   const list = useInstructors(filters)
   const apps = useApplications()
@@ -584,7 +585,7 @@ export function ConsoleInstructorsPage() {
                   <option value="pending">Applied</option>
                   <option value="rejected">Rejected</option>
                 </NativeSelect>
-                <NativeSelect aria-label="Filter by permission" value={permission} onChange={(e) => setPermission(e.target.value as InstructorFilters['permission'])} className="w-auto">
+                <NativeSelect aria-label="Filter by permission" value={permission} onChange={(e) => setPermission(e.target.value as NonNullable<InstructorFilters['permission']>)} className="w-auto">
                   <option value="">All permissions</option>
                   <option value="publish_without_review">Publish without review</option>
                   <option value="no_coupons">Coupons off</option>

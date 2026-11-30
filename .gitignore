@@ -33,5 +33,7 @@ _design_review/
 # E2E harness output
 shots/
 tools/harness/*.log
-.claude/hooks/.goal_state.json
 logs/
+
+# Claude Code settings, agents, hooks and notes (local only)
+.claude/

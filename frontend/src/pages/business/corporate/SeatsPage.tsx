@@ -1,5 +1,5 @@
 import { Armchair, LifeBuoy, UserPlus } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { Avatar } from '@/components/ui/avatar'
@@ -137,9 +137,6 @@ function Holders({ row }: { row: InventoryRow }) {
 export function SeatsPage() {
   const q = useInventory()
   const [selected, setSelected] = useState<string | null>(null)
-  useEffect(() => {
-    document.title = 'Seats · LearnHub'
-  }, [])
   return (
     <>
       <PageHeader

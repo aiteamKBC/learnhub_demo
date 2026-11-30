@@ -15,6 +15,7 @@ import { cn } from '@/lib/cn'
 import { useCurrency } from '@/lib/currency'
 import { money, shortDate } from '@/lib/format'
 import { Link, useNavigate } from '@/lib/router'
+import { leavePage } from '@/lib/unsaved'
 
 type Detail = NonNullable<ReturnType<typeof useCourse>['data']>
 type Offer = Detail['offers'][number]
@@ -95,7 +96,7 @@ export function ProgramBuy({ course, progress }: { course: Detail; progress: num
     offer &&
     checkout.mutate(
       { offerId: offer.id, currency: offer.price?.currency ?? code ?? 'GBP', cohortId: needsIntake ? cohortId : null, instalments: monthly },
-      { onSuccess: (r) => (r.checkout_url ? window.location.assign(r.checkout_url) : navigate(`/checkout/success?order=${r.order_id}`)), onError: fail },
+      { onSuccess: (r) => (r.checkout_url ? leavePage(r.checkout_url) : navigate(`/checkout/success?order=${r.order_id}`)), onError: fail },
     )
   const spend = () =>
     offer &&

@@ -11,8 +11,7 @@ import { RichText } from './curriculum/RichText'
 import { Switch } from '@/components/ui/switch'
 import { useCategories } from '@/features/catalog/api'
 import { type CoursePatch, type StudioCourse, useUpdateCourse } from '@/features/studio/api'
-
-import { useUnsavedChanges } from './unsaved'
+import { useUnsavedChanges } from '@/lib/unsaved'
 
 const LEVELS = [
   { value: 'beginner', label: 'Beginner' },

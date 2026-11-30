@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/card'
 import { CountUp } from '@/components/ui/count-up'
 import { useWalletBalance } from '@/features/b2c/api'
 import { count } from '@/lib/format'
+import { usePageName } from '@/lib/page-name'
 import { Link } from '@/lib/router'
 
 /** Stripe returns here after a token pack or custom top-up. Payment is confirmed ONLY by the
@@ -27,6 +28,7 @@ export function TokenResultPage() {
 
   const balance = useWalletBalance({ poll: true, baseline: baseline ?? undefined })
   const credited = baseline != null && balance.data != null && balance.data.balance > baseline
+  usePageName(credited ? 'Tokens added' : null)
   const gained = credited ? balance.data!.balance - baseline! : 0
 
   // Without a pre-checkout balance we cannot see the credit land: say so at once
@@ -39,7 +41,6 @@ export function TokenResultPage() {
   // Clear the baseline once credited so a later visit doesn't mis-read an old value.
   useEffect(() => {
     if (credited) {
-      document.title = 'Tokens added · LearnHub'
       try {
         sessionStorage.removeItem('b2c-token-baseline')
       } catch {

@@ -13,6 +13,7 @@ import { GRANT_SOURCE_LABEL, LEDGER_KIND_LABEL } from '@/features/b2c/api'
 import { useAdjustWallet, useAdminStudentSearch, useAdminWallet, useAdminWalletLedger } from '@/features/b2c/console'
 import { dateTime, SearchBox } from '@/features/console/money-ui'
 import { ConfirmDialog } from '@/features/console/ui'
+import { useUrlState } from '@/lib/url-state'
 
 // staff read "our team" as themselves: name it plainly here
 const SOURCE: Record<string, string> = { ...GRANT_SOURCE_LABEL, admin: 'Staff adjustment' }
@@ -23,7 +24,7 @@ import { count } from '@/lib/format'
 /** Console > Wallet. Staff find a learner, read their token balance, grants and ledger, and
  * make a manual adjustment. A reason is always required and recorded in the audit trail. */
 export function AdminWalletPage() {
-  const [q, setQ] = useState('')
+  const [q, setQ] = useUrlState('q')
   const [selected, setSelected] = useState<{ id: string; name: string; email: string } | null>(null)
 
   return (

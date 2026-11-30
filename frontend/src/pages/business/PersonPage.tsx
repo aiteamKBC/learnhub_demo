@@ -1,4 +1,4 @@
-import { ArrowLeft, Award, BookOpen, Mail, Trash2, UserX } from 'lucide-react'
+import { Award, BookOpen, Mail, Trash2, UserX } from 'lucide-react'
 import { type FormEvent, useEffect, useMemo, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -22,6 +22,7 @@ import { HrLinkBadges } from '@/features/integrations/ui'
 import { type MemberPatch, ROLE_LABEL, useAssignableRoles, useIsOrgAdmin, useJobRoles, useRemovePerson, useUnits, useUpdatePerson } from '@/features/org/api'
 import { CheckList, RoleBadge, SavedTick, UnitPicker } from '@/features/org/ui'
 import { shortDate } from '@/lib/format'
+import { usePageName } from '@/lib/page-name'
 import { Link, useNavigate } from '@/lib/router'
 
 type PersonData = NonNullable<ReturnType<typeof usePersonCompliance>['data']>
@@ -272,16 +273,13 @@ export function PersonPage() {
   const isSelf = !!me && !!person && me.email.toLowerCase() === person.email.toLowerCase()
   const canRemove = admin && person && !isSelf && (org?.role === 'owner' || !['admin', 'owner'].includes(person.role))
 
-  const back = (
-    <Link to="/business/people" className="mb-2 inline-flex items-center gap-1.5 text-sm text-muted hover:text-text">
-      <ArrowLeft className="size-4" /> People
-    </Link>
-  )
+  // the layout's breadcrumb shows "People › name" and Back (to wherever you came from)
+  usePageName(person ? person.name || person.email : null)
 
   if (error) {
     return (
       <>
-        <PageHeader title="Person" back={back} />
+        <PageHeader title="Person" />
         <Card>
           <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
         </Card>
@@ -292,7 +290,6 @@ export function PersonPage() {
   if (isLoading || !person) {
     return (
       <>
-        {back}
         <div className="mb-6 flex items-center gap-4">
           <Skeleton className="size-14 rounded-full" />
           <div className="grid gap-2">
@@ -309,7 +306,6 @@ export function PersonPage() {
   return (
     <div className="animate-reveal">
       <PageHeader
-        back={back}
         title={
           <span className="flex min-w-0 items-center gap-4">
             <Avatar name={person.name || person.email} size="lg" />

@@ -1,5 +1,5 @@
 import { Activity, AlertTriangle, ArrowRight, Award, BookOpen, Check, ChevronRight, CircleCheck, Coins, Cpu, CreditCard, Database, FileClock, GraduationCap, HardDrive, Layers, LifeBuoy, Mail, PenLine, Receipt, ShoppingCart, Stamp, UserPlus, Users, Video, Wallet } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { type ReactNode, useMemo } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
@@ -7,10 +7,14 @@ import { CountUp } from '@/components/ui/count-up'
 import { EmptyState, ErrorState, PageHeader } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AreaChart } from '@/features/console/charts'
+import { useNavCounts } from '@/features/console/api'
 import { type ConsoleHealth, type ConsoleOverview, useConsoleActivity, useConsoleHealth, useConsoleOverview } from '@/features/console/dashboard'
+import { consoleNav } from '@/features/console/nav'
 import { DateRangeSelect, gbp, gbpShort, type Kpi, KpiCard, rangeLabel, useRangeParam } from '@/features/console/ui'
+import { useNavWho } from '@/features/identity/nav-access'
 import { cn } from '@/lib/cn'
 import { relativeDate } from '@/lib/format'
+import { visibleNav, waitingFor } from '@/lib/nav'
 import { Link } from '@/lib/router'
 
 /** "▲ 18%" next to a small figure; nothing when there is no earlier period to compare with. */
@@ -118,18 +122,50 @@ function PayoutRequests({ d }: { d: ConsoleOverview }) {
   )
 }
 
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
+// Work the menu badges count that has no card of its own on this page (approvals and payout
+// requests do). Each shows only if this person can open the page it links to.
+const WAITING: Record<string, { title: (n: number) => string; detail: string; to?: string }> = {
+  instructor_applications: { title: (n) => plural(n, 'instructor application', 'instructor applications'), detail: 'People asking to teach. Approve or turn them down.', to: '/console/instructors?tab=applications' },
+  company_requests_open: { title: (n) => plural(n, 'company training request', 'company training requests'), detail: 'Companies asking for live training.' },
+  company_cancellations_open: { title: (n) => plural(n, 'company refund or change request', 'company refund or change requests'), detail: 'Refunds, cancelled places and postponements waiting for a decision.' },
+  seat_swaps_open: { title: (n) => plural(n, 'seat swap to decide', 'seat swaps to decide'), detail: 'Companies asking to move a program seat to someone else.' },
+  otj_pending: { title: (n) => plural(n, 'off-the-job log to approve', 'off-the-job logs to approve'), detail: 'Hours apprentices have logged, waiting for a tutor.' },
+}
+
+type AttentionRow = ConsoleOverview['attention'][number]
+
+/** The server's list (reports, disputes, failed payments, stuck jobs, urgent tickets) plus
+ * the waiting work from the menu's live counts, already loaded for the badges. */
+function useAttention(d: ConsoleOverview): { rows: AttentionRow[]; waiting: boolean } {
+  const who = useNavWho()
+  const groups = useMemo(() => visibleNav(consoleNav, who), [who])
+  const { data: counts, isPending } = useNavCounts()
+  const rows = useMemo(() => {
+    const waiting = waitingFor(groups, { values: (counts ?? {}) as Record<string, number | undefined>, labels: {} })
+      .filter((w) => w.key in WAITING)
+      .map((w): AttentionRow => ({ key: w.key, count: w.n, title: WAITING[w.key]!.title(w.n), detail: WAITING[w.key]!.detail, url: WAITING[w.key]!.to ?? w.to, tone: 'warning' }))
+    return [...d.attention, ...waiting]
+  }, [d.attention, groups, counts])
+  return { rows, waiting: isPending }
+}
+
 function NeedsAttention({ d }: { d: ConsoleOverview }) {
+  const { rows, waiting } = useAttention(d)
   return (
     <Card className="lg:col-span-5">
       <CardHeader title="Needs attention" />
       <CardBody>
-        {d.attention.length === 0 ? (
+        {rows.length === 0 && waiting ? (
+          <Skeleton className="h-12" />
+        ) : rows.length === 0 ? (
           <p className="flex items-center gap-2 rounded-lg bg-success-soft px-3 py-3 text-sm text-success">
             <CircleCheck className="size-4" aria-hidden /> Nothing needs you right now.
           </p>
         ) : (
           <ul className="stagger grid gap-2">
-            {d.attention.map((a) => (
+            {rows.map((a) => (
               <li key={a.key}>
                 <Link to={a.url} className="group flex items-center gap-3 rounded-lg border border-border p-3 transition-colors hover:border-primary/40 hover:bg-surface-2">
                   <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-full [&_svg]:size-[18px]', a.tone === 'danger' ? 'bg-danger-soft text-danger' : 'bg-warning-soft text-warning')}>

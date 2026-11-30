@@ -362,7 +362,7 @@ class StudioApiTest(SchemaTransactionTestCase):
         )
 
         from apps.catalog.models import MediaAsset
-        from apps.engagement.models import Question
+        from apps.engagement.models import Question, Review
         from apps.learning import services as learning
         from apps.learning.models import Submission, SubmissionFile
 
@@ -372,6 +372,9 @@ class StudioApiTest(SchemaTransactionTestCase):
             e = learning.enrol(user=self.sara, course=Course.objects.get(pk=course.id), source="free")
             sub = learning.submit_assignment(enrollment=e, assignment=assignment, text_body="<p>Done</p>")
             Question.objects.create(user=self.sara, course_id=course.id, title="Why?", body="<p>Tell me</p>")
+            written = Review.objects.create(user=self.sara, course_id=course.id, rating=4, body="Clear")
+        with tenant_context(user_id=self.omar.id):  # a star rating alone needs no reply
+            Review.objects.create(user=self.omar, course_id=course.id, rating=5, body="")
         with tenant_context(user_id=self.staff.id, staff=True):
             asset = MediaAsset.objects.create(kind="file", status="ready", uploaded_by=self.sara,
                                               storage_key="submissions/x/report.pdf", original_filename="Report.pdf",
@@ -380,6 +383,16 @@ class StudioApiTest(SchemaTransactionTestCase):
 
         dash = self.call("get", "/dashboard").json()
         self.assertEqual((dash["to_mark"], dash["unanswered"], dash["students"] >= 0), (1, 1, True))
+        self.assertEqual(
+            self.call("get", "/nav-counts").json(), {"to_mark": 1, "unanswered": 1, "unreplied_reviews": 1}
+        )  # menu badges
+        # the "Waiting for a reply" filter lists exactly what the badge counts
+        self.assertEqual([rv["body"] for rv in self.call("get", "/reviews?unreplied=true").json()], ["Clear"])
+        r = self.client.post(f"/api/v1/engagement/reviews/{written.id}/reply", {"body": "Thanks"},
+                             content_type="application/json")  # fmt: skip
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(self.call("get", "/nav-counts").json()["unreplied_reviews"], 0)
+        self.assertEqual(self.call("get", "/reviews?unreplied=true").json(), [])
         inbox = self.call("get", "/questions").json()
         self.assertEqual((inbox[0]["course_id"], inbox[0]["has_instructor_answer"]), (str(course.id), False))
 

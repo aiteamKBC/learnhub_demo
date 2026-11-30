@@ -1,5 +1,4 @@
 import { BookOpen, CalendarDays, Clock, EyeOff, Flag, MapPin, Video } from 'lucide-react'
-import { useEffect } from 'react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -130,12 +129,9 @@ function ProgrammeCard({ p }: { p: MyProgramme }) {
 export function MyLiveTrainingPage() {
   const q = useMyLive()
   const programmes = useMyProgrammes()
-  useEffect(() => {
-    document.title = 'Company training · LearnHub'
-  }, [])
   return (
     <>
-      <PageHeader title="Company training" description="Live sessions and courses your company has arranged for you." />
+      <PageHeader title="My live training" description="Live sessions and courses your company has arranged for you." />
       <div className="grid gap-8">
         <section aria-labelledby="live-h" className="grid gap-4">
           <h2 id="live-h" className="text-lg font-semibold">

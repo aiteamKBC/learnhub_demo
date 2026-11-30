@@ -1,7 +1,8 @@
-import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, queryOptions, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 
 import { api, unwrap } from '@/api/client'
-import { useCurrency } from '@/lib/currency'
+import { queryClient } from '@/api/queryClient'
+import { currencyNow, useCurrency } from '@/lib/currency'
 
 export type CourseFilters = { q?: string; category?: string; level?: string; price?: 'free' | 'paid'; rating?: number; sort?: string; limit?: number }
 
@@ -42,9 +43,17 @@ export function useCourseFeed(filters: CourseFilters) {
   })
 }
 
+const courseQuery = (slug: string, code: string | undefined) =>
+  queryOptions({ queryKey: ['course', slug, code], queryFn: () => unwrap(api.GET('/api/v1/catalog/courses/{slug}', { params: { path: { slug }, query: { currency: code } } })) })
+
 export function useCourse(slug: string) {
   const { code } = useCurrency()
-  return useQuery({ queryKey: ['course', slug, code], queryFn: () => unwrap(api.GET('/api/v1/catalog/courses/{slug}', { params: { path: { slug }, query: { currency: code } } })) })
+  return useQuery(courseQuery(slug, code))
+}
+
+/** Load a course page's details early (a course link was pointed at: lib/preload.ts). */
+export function prefetchCourse(slug: string) {
+  void queryClient.prefetchQuery(courseQuery(slug, currencyNow()))
 }
 
 export function usePreview(slug: string, key: string | null) {

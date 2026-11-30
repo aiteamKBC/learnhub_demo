@@ -41,6 +41,13 @@ def _scoped_status(scope: Scope, **kw):
     )
 
 
+def people_overdue(scope: Scope) -> int:
+    """How many people in the caller's area have overdue or expired training (1 query)."""
+    return (
+        _scoped_status(scope).filter(status__in=[S.OVERDUE, S.EXPIRED]).values("member_id").distinct().count()
+    )
+
+
 def matrix(scope: Scope, *, unit=None, q=None, job_role_id=None, status=None, requirement_id=None,
            after=None, limit: int = 50) -> dict:  # fmt: skip
     """A page of people (keyset on name, id: alphabetical) x active requirements. 3 queries.

@@ -1,5 +1,5 @@
 import { Armchair, CalendarDays, ClipboardCheck, FileText, Inbox, PoundSterling, UserCheck } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { Badge } from '@/components/ui/badge'
@@ -160,9 +160,6 @@ function AttendanceReview() {
 
 export function ConsoleCorporateReportsPage() {
   const [range, setRange] = useState('30d')
-  useEffect(() => {
-    document.title = 'Company reports · Console · LearnHub'
-  }, [])
   return (
     <>
       <PageHeader

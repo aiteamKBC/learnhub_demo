@@ -43,6 +43,7 @@ from .schemas import (
     LibraryCourse,
     ManagersIn,
     MemberPatch,
+    OrgNavCountsOut,
     OrgOut,
     PersonPage,
     UnitIn,
@@ -289,6 +290,38 @@ def remove_person(request, member_id: str):
     services.remove_member(member=member, by_role=scope.role.value)
     audit_request(request, "member.remove", "member", member.id)
     return {"ok": True}
+
+
+# ---------------------------------------------------------------- menu badges
+@router.get("/nav-counts", response=OrgNavCountsOut)
+def nav_counts(request):
+    """Counts for the company menu (polled once a minute): what is waiting in the caller's
+    area. Managers see their units only; invitations, training requests and refunds are
+    admin pages, so only admins get those counts."""
+    from apps.compliance.selectors import people_overdue
+    from apps.corporate.models import CancellationRequest, SeatSwapRequest, TrainingRequest
+
+    scope = org_scope(request)
+    swaps = SeatSwapRequest.objects.filter(org_id=scope.org_id, status=SeatSwapRequest.Status.PENDING_COMPANY)
+    if not scope.is_admin:  # a manager decides swaps to someone in their area
+        swaps = swaps.filter(to_member_id__in=scope.members(OrgMember.objects.all()).values("id"))
+    out = {"people_overdue": people_overdue(scope), "swaps_waiting": swaps.count()}
+    if scope.is_admin:
+        out |= {
+            "invites_pending": Invite.objects.filter(
+                org_id=scope.org_id,
+                accepted_at__isnull=True,
+                revoked_at__isnull=True,
+                expires_at__gt=timezone.now(),
+            ).count(),
+            "requests_pending": TrainingRequest.objects.filter(
+                org_id=scope.org_id, status__in=["submitted", "under_review"]
+            ).count(),
+            "cancellations_open": CancellationRequest.objects.filter(
+                org_id=scope.org_id, status__in=["submitted", "under_review"]
+            ).count(),
+        }
+    return out
 
 
 # ---------------------------------------------------------------- invites

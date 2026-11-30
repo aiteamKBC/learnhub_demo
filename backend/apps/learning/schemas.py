@@ -33,6 +33,7 @@ class MyCourse(Schema):
     enrolled_at: datetime
     last_accessed_at: datetime | None
     last_lecture_key: UUID | None
+    last_lecture_title: str | None = None  # "Continue: <lesson>" (the live version's title)
     access_expires_at: datetime | None
     certificate_id: UUID | None
     # programs (M18), for a learner placed in a group

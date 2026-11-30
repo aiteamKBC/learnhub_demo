@@ -1,8 +1,9 @@
-import { ArrowLeft, CalendarClock, Clock, Plus, Trash2 } from 'lucide-react'
+import { CalendarClock, Clock, Plus, Trash2 } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
+import { BackLink } from '@/components/layout/BackLink'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader } from '@/components/ui/card'
@@ -14,6 +15,7 @@ import { useEnrollmentId, useLogOtj, useMyOtj, useMyRecord, useWithdrawOtj } fro
 import { CpdList, hours, KsbGrid, ModuleCertificates, OtjPanel } from '@/features/programs/record'
 import { Link } from '@/lib/router'
 import { dayWithWeekday } from '@/lib/schedule'
+import { useUnsavedChanges } from '@/lib/unsaved'
 
 const TABS = ['hours', 'ksbs', 'cpd', 'certificates'] as const
 type Tab = (typeof TABS)[number]
@@ -45,6 +47,8 @@ function LogHours({ enrollmentId, cap }: { enrollmentId: string; cap: number }) 
   const [h, setH] = useState('')
   const [m, setM] = useState('')
   const [note, setNote] = useState('')
+  // this form sits in the ?tab=hours panel
+  useUnsavedChanges(!!(h || m || note.trim()) && !log.isPending, { query: true })
   const minutes = (Number(h) || 0) * 60 + (Number(m) || 0)
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -138,11 +142,7 @@ export function ProgramRecordPage() {
   const rec = useMyRecord(lookup.enrollmentId)
   const [tab, setTab] = useTab()
   const error = lookup.error ?? rec.error
-  const back = (
-    <Link to={`/learn/${slug}`} className="inline-flex items-center gap-1 text-sm text-muted hover:text-text">
-      <ArrowLeft className="size-4" aria-hidden /> Back to the program
-    </Link>
-  )
+  const back = <BackLink fallback={{ to: `/learn/${slug}`, label: 'the program' }} className="mb-0" />
   if (lookup.notEnrolled) return <EmptyState icon={<Clock />} title="You're not on this program" action={<Button asChild><Link to="/learn">My learning</Link></Button>} />
   if (error) return <ErrorState message={(error as Error).message} onRetry={() => void (lookup.refetch(), rec.refetch())} />
   if (!rec.data)

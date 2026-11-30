@@ -22,8 +22,7 @@ import {
 } from '@/features/studio/api'
 import { cn } from '@/lib/cn'
 import { radioKeyDown, radioTabIndex } from '@/lib/radio'
-
-import { useUnsavedChanges } from './unsaved'
+import { useUnsavedChanges } from '@/lib/unsaved'
 
 const DEFAULT = 'default'
 const STATUS: Record<string, { tone: 'success' | 'warning' | 'danger'; label: string }> = {

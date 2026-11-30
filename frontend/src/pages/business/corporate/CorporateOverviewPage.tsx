@@ -1,5 +1,4 @@
 import { Armchair, CalendarDays, ClipboardList, GraduationCap, LifeBuoy, PoundSterling, Send, UserCheck } from 'lucide-react'
-import { useEffect } from 'react'
 
 import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -134,9 +133,6 @@ function AttendanceTab() {
 }
 
 export function CorporateOverviewPage() {
-  useEffect(() => {
-    document.title = 'Company training · LearnHub'
-  }, [])
   return (
     <>
       <PageHeader

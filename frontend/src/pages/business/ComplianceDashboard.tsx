@@ -1,4 +1,5 @@
-import { AlertOctagon, BellRing, CalendarClock, Download, GraduationCap, ShieldAlert, ShieldCheck, UserPlus, Users } from 'lucide-react'
+import { AlertOctagon, ArrowLeftRight, BellRing, CalendarClock, ChevronRight, Download, GraduationCap, Mail, ReceiptText, ShieldAlert, ShieldCheck, UserPlus, Users, type LucideIcon } from 'lucide-react'
+import { useMemo } from 'react'
 import { toast } from 'sonner'
 
 import { Avatar } from '@/components/ui/avatar'
@@ -12,10 +13,14 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Table, Td, Th, Tr } from '@/components/ui/table'
 import { Tooltip } from '@/components/ui/tooltip'
 import { type Dashboard, downloadExport, type RequirementSummary, STATUS, type StatusKey, useDashboard, useRemind, useSummary } from '@/features/compliance/api'
+import { useNavWho } from '@/features/identity/nav-access'
 import { useWorkspace } from '@/features/identity/workspace'
+import { useOrgNavCounts } from '@/features/org/api'
+import { businessNav } from '@/features/org/nav'
 import { cn } from '@/lib/cn'
 import { relativeDate } from '@/lib/format'
 import { useFill, useInView } from '@/lib/motion'
+import { visibleNav, waitingFor } from '@/lib/nav'
 import { Link } from '@/lib/router'
 
 const ORDER: StatusKey[] = ['compliant', 'expiring_soon', 'in_progress', 'not_started', 'overdue', 'expired', 'exempt']
@@ -160,6 +165,48 @@ function Attention({ rows }: { rows: Dashboard['attention'] }) {
   )
 }
 
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
+// The menu badges' work, other than overdue training (the table below covers that). Seat
+// swaps need a decision here; requests and refunds wait for the training provider's reply.
+const WAITING: Record<string, { Icon: LucideIcon; title: (n: number) => string; detail: string; act?: boolean }> = {
+  swaps_waiting: { Icon: ArrowLeftRight, title: (n) => plural(n, 'seat swap needs', 'seat swaps need') + ' your approval', detail: 'Someone in your company asked to pass on a program seat.', act: true },
+  invites_pending: { Icon: Mail, title: (n) => plural(n, 'invitation', 'invitations') + ' not accepted yet', detail: 'Send them again, or cancel the ones not needed.' },
+  requests_pending: { Icon: CalendarClock, title: (n) => plural(n, 'training request', 'training requests') + ' sent', detail: 'Waiting for a reply from the training provider.' },
+  cancellations_open: { Icon: ReceiptText, title: (n) => plural(n, 'refund or change request', 'refund or change requests') + ' sent', detail: 'Waiting for a decision from the training provider.' },
+}
+
+/** What is waiting outside the compliance numbers, from the counts the menu already loaded.
+ * Only pages this person can open are listed (managers see seat swaps in their area). */
+function Waiting() {
+  const who = useNavWho()
+  const groups = useMemo(() => visibleNav(businessNav, who), [who])
+  const { data } = useOrgNavCounts()
+  const items = waitingFor(groups, { values: (data ?? {}) as Record<string, number | undefined>, labels: {} }).filter((w) => w.key in WAITING)
+  if (!items.length) return null
+  return (
+    <ul className="stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Waiting">
+      {items.map((w) => {
+        const { Icon, title, detail, act } = WAITING[w.key]!
+        return (
+          <li key={w.key} className="min-w-0">
+            <Link to={w.to} className="group flex h-full items-center gap-3 rounded-lg border border-border bg-surface p-3 transition-colors hover:border-primary/40 hover:bg-surface-2">
+              <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-full [&_svg]:size-[18px]', act ? 'bg-warning-soft text-warning' : 'bg-info-soft text-info')}>
+                <Icon aria-hidden />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold">{title(w.n)}</span>
+                <span className="block text-[13px] text-muted">{detail}</span>
+              </span>
+              <ChevronRight className="size-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden />
+            </Link>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 export function ComplianceDashboard() {
   const { org } = useWorkspace()
   const { data: d, isLoading, error, refetch } = useDashboard()
@@ -186,6 +233,7 @@ export function ComplianceDashboard() {
         <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
       ) : (
         <div className="grid gap-6">
+          <Waiting />
           <div className={cn('grid gap-4 sm:grid-cols-2 xl:grid-cols-[1.3fr_1fr_1fr_1fr]', d && 'stagger')}>
             <Card className="flex items-center gap-6 p-5 sm:col-span-2 xl:col-span-1">
               {isLoading || !d ? <Skeleton className="size-[132px] rounded-full" /> : <Ring value={d.compliance_pct} label="compliant" color={toneFill[toneFor(d.compliance_pct)]} />}

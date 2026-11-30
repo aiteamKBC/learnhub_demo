@@ -1,8 +1,15 @@
 """Pydantic In/Out schemas for the identity API."""
 
+from typing import Literal
 from uuid import UUID
 
 from ninja import Field, Schema
+
+# core.staff_perms.PERMISSIONS, spelled out so the generated TypeScript type is a union:
+# a typo in a frontend menu rule then fails the type check (test_me_permissions keeps the two in step).
+StaffPerm = Literal[
+    "programs.build", "cohorts.manage", "groups.teach", "roles.manage", "reports.view", "seats.approve_swap"
+]
 
 
 class MembershipOut(Schema):
@@ -28,6 +35,9 @@ class MeOut(Schema):
     is_instructor: bool
     instructor_status: str  # none | pending | approved | suspended | rejected
     memberships: list[MembershipOut]
+    # the staff permission codes this person holds (empty for everyone who isn't staff);
+    # the console hides menu items they can't open. The endpoints check again.
+    staff_permissions: list[StaffPerm] = []
 
 
 class MePatchIn(Schema):

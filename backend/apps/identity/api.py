@@ -30,6 +30,7 @@ def _instructor_status(user) -> str:
 
 def _me(user) -> dict:
     from apps.org.models import OrgBranding, OrgMember
+    from core.staff_perms import user_permissions
 
     members = list(
         OrgMember.objects.filter(user=user, removed_at__isnull=True)
@@ -46,6 +47,8 @@ def _me(user) -> dict:
         # only approved instructors may use the studio; the rest see "apply" or "pending"
         "is_instructor": _instructor_status(user) == "approved",
         "instructor_status": _instructor_status(user),
+        # one query for staff, none for anyone else
+        "staff_permissions": sorted(user_permissions(user)),
         "memberships": [
             {"org_id": m.org_id, "name": m.org.name, "slug": m.org.slug, "role": m.role,
              "onboarding_state": m.org.onboarding_state,

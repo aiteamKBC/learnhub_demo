@@ -1,4 +1,4 @@
-import { Award, Bell, Building2, ChevronRight, ClipboardCheck, KeyRound, LifeBuoy, ReceiptText, Trophy, User } from 'lucide-react'
+import { Building2, ChevronRight, KeyRound, User } from 'lucide-react'
 import { type FormEvent, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -7,29 +7,36 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Field, Input, NativeSelect } from '@/components/ui/input'
-import { PasswordInput, PasswordStrength } from '@/components/ui/password'
 import { ErrorState, PageHeader } from '@/components/ui/misc'
+import { PasswordInput, PasswordStrength } from '@/components/ui/password'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { useCurrencies } from '@/features/commerce/api'
 import { usePreferences, useSetPreference } from '@/features/engagement/api'
 import { AuthError, useChangePassword, useHasPassword, useMe, useUpdateMe } from '@/features/identity/auth'
+import { useNavWho } from '@/features/identity/nav-access'
+import { bottomNav, learnerNav } from '@/features/learning/nav'
 import { usePublicSettings } from '@/features/platform/api'
 import { useCurrency } from '@/lib/currency'
 import { reducedMotion } from '@/lib/motion'
+import { type NavLeaf, visibleNav } from '@/lib/nav'
 import { Link } from '@/lib/router'
+import { useUnsavedChanges } from '@/lib/unsaved'
 
 import { TwoStepCard } from './TwoStepCard'
 
-/** Phones have no sidebar: the account page doubles as the way to everything else. */
-const shortcuts = [
-  { to: '/learn/required', label: 'Required training', Icon: ClipboardCheck, company: true },
-  { to: '/learn/certificates', label: 'Certificates', Icon: Award },
-  { to: '/learn/achievements', label: 'Achievements', Icon: Trophy },
-  { to: '/notifications', label: 'Notifications', Icon: Bell },
-  { to: '/account/orders', label: 'Purchase history', Icon: ReceiptText },
-  { to: '/support', label: 'Help & support', Icon: LifeBuoy },
-]
+/** Phones have no sidebar: the account page doubles as the way to everything the bottom bar
+ * doesn't show (the same list as the sidebar, features/learning/nav.ts). */
+function usePhoneShortcuts() {
+  const who = useNavWho()
+  return useMemo(() => {
+    const onBar = new Set<string>(bottomNav.map((b) => b.to))
+    return visibleNav(learnerNav, who)
+      .flatMap((g) => g.entries)
+      .flatMap((e): NavLeaf[] => (e.children ? e.children.map((c) => ({ ...c, Icon: c.Icon ?? e.Icon })) : [e]))
+      .filter((e) => !onBar.has(e.to))
+  }, [who])
+}
 
 function zones(): string[] {
   try {
@@ -55,8 +62,9 @@ function Profile() {
   useEffect(() => {
     if (me) (setName(me.full_name), setTz(me.timezone || 'UTC'), setCur(me.preferred_currency))
   }, [me])
+  const dirty = !!me && (name.trim() !== me.full_name || tz !== (me.timezone || 'UTC') || cur !== me.preferred_currency)
+  useUnsavedChanges(dirty && !update.isPending)
   if (!me) return null
-  const dirty = name.trim() !== me.full_name || tz !== (me.timezone || 'UTC') || cur !== me.preferred_currency
 
   const save = (e: FormEvent) => {
     e.preventDefault()
@@ -131,6 +139,7 @@ function Password() {
   const [next, setNext] = useState('')
   const [confirm, setConfirm] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
+  useUnsavedChanges(!!(current || next || confirm) && !change.isPending)
   const save = (e: FormEvent) => {
     e.preventDefault()
     setErrors({})
@@ -230,6 +239,7 @@ const roles: Record<string, string> = { owner: 'Owner', admin: 'Admin', manager:
 export function AccountPage() {
   const { data: me } = useMe()
   const companies = me?.memberships ?? []
+  const shortcuts = usePhoneShortcuts()
   useEffect(() => {
     // arriving from "Settings" on the notifications page: go to that section
     const id = location.hash.slice(1)
@@ -237,15 +247,13 @@ export function AccountPage() {
   }, [])
   return (
     <>
-      <PageHeader title="Settings" description="Your profile, sign-in and notifications." />
+      <PageHeader title="Account" description="Your profile, sign-in and notifications." />
       <nav aria-label="Account" className="mb-6 overflow-hidden rounded-lg border border-border bg-surface shadow-sm md:hidden">
-        {shortcuts
-          .filter((s) => !s.company || companies.length)
-          .map(({ to, label, Icon }) => (
-            <Link key={to} to={to} className="flex items-center gap-3 border-b border-border px-4 py-3 text-sm last:border-0 hover:bg-surface-2">
-              <Icon className="size-[18px] text-muted" /> <span className="flex-1">{label}</span> <ChevronRight className="size-4 text-subtle" />
-            </Link>
-          ))}
+        {shortcuts.map(({ to, label, Icon }) => (
+          <Link key={to} to={to} className="flex items-center gap-3 border-b border-border px-4 py-3 text-sm last:border-0 hover:bg-surface-2">
+            {Icon ? <Icon className="size-[18px] text-muted" aria-hidden /> : null} <span className="flex-1">{label}</span> <ChevronRight className="size-4 text-subtle" aria-hidden />
+          </Link>
+        ))}
       </nav>
       <div className="stagger grid max-w-3xl scroll-mt-24 gap-6 [&>*]:scroll-mt-24">
         <Profile />
