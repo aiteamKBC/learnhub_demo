@@ -33,6 +33,19 @@ export function useLibrary(source?: string) {
   return useQuery({ queryKey: ['org', 'library', currentOrgId(), source ?? ''], queryFn: () => fetchLibrary(source) })
 }
 
+/** Company menu badges (overdue people, invitations, requests…), refreshed once a minute.
+ * Off (`enabled: false`) for a manager who manages no team yet: the API refuses them. */
+export function useOrgNavCounts(enabled = true) {
+  return useQuery({
+    queryKey: ['org', 'nav-counts', currentOrgId()],
+    queryFn: () => unwrap(api.GET('/api/v1/org/nav-counts')),
+    refetchInterval: 60_000,
+    staleTime: 30_000,
+    retry: false,
+    enabled,
+  })
+}
+
 /** Admins (and owners) may change things; managers only read and remind inside their
  * units. The API enforces this; the UI just doesn't offer what would be refused. */
 export function useIsOrgAdmin() {

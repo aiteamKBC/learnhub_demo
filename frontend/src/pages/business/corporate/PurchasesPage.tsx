@@ -1,5 +1,5 @@
 import { CheckCircle2, ExternalLink, FileText, Loader2, Paperclip, Receipt, ShoppingBag } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 import { Badge } from '@/components/ui/badge'
@@ -170,9 +170,6 @@ export function PurchasesPage() {
   const admin = useIsOrgAdmin()
   const [params] = useSearchParams()
   const back = params.get('success') === '1'
-  useEffect(() => {
-    document.title = 'Purchases · LearnHub'
-  }, [])
   return (
     <>
       <PageHeader

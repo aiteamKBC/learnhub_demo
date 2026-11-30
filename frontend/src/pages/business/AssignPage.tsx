@@ -14,12 +14,14 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { DeliveryPicker, SeatNotice } from '@/features/corporate/AssignDelivery'
 import { type Delivery, useLiveOption } from '@/features/corporate/liveOption'
 import { useSubmitTrainingRequest } from '@/features/corporate/api'
+import { AssignCourseDetails } from '@/features/org/AssignCourseDetails'
 import { type AssignResult, unitLevel, useAssign, useAssignPreview, useLibrary, usePeopleSearch, useUnits } from '@/features/org/api'
 import { CheckList, RoleBadge, useDebounced } from '@/features/org/ui'
 import { cn } from '@/lib/cn'
 import { duration } from '@/lib/format'
 import { radioKeyDown, radioTabIndex } from '@/lib/radio'
 import { Link } from '@/lib/router'
+import { useUnsavedChanges } from '@/lib/unsaved'
 
 const STEPS = ['Course', 'People and units', 'Confirm'] as const
 
@@ -67,6 +69,8 @@ export function AssignPage() {
   const [delivery, setDelivery] = useState<Delivery>('recorded')
   const [liveSent, setLiveSent] = useState<number | null>(null)
   const requestLive = useSubmitTrainingRequest()
+  // people chosen but nothing sent yet: picking them again is the tedious part
+  useUnsavedChanges((memberIds.length > 0 || unitIds.length > 0) && !result && liveSent === null && !assign.isPending && !requestLive.isPending, { message: "You haven't assigned this training yet. If you leave now, the people you picked will be lost." })
 
   const course = library?.find((c) => c.id === courseId) ?? null
   const courses = useMemo(() => (courseQ.trim() ? (library ?? []).filter((c) => c.title.toLowerCase().includes(courseQ.trim().toLowerCase())) : (library ?? [])), [library, courseQ])
@@ -122,7 +126,7 @@ export function AssignPage() {
   return (
     <>
       <PageHeader title="Assign training" description="Give a course to people or whole teams. They get a notification and it appears in their learning." />
-      <div className="mx-auto max-w-4xl">
+      <div className="mx-auto max-w-5xl">
         <Stepper step={result || liveSent !== null ? 3 : step} />
 
         {liveSent !== null ? (
@@ -176,49 +180,55 @@ export function AssignPage() {
           </Card>
         ) : step === 0 ? (
           <Card className="animate-reveal">
-            <CardHeader title="Choose a course" description="From your company library" />
-            <CardBody className="grid gap-4">
-              <Input icon={<Search />} type="search" value={courseQ} onChange={(e) => setCourseQ(e.target.value)} placeholder="Search courses" aria-label="Search courses" />
-              {libError ? (
-                <ErrorState message={(libError as Error).message} onRetry={() => void refetch()} />
-              ) : libLoading || !library ? (
-                <div className="grid gap-2">
-                  {Array.from({ length: 4 }, (_, i) => (
-                    <Skeleton key={i} className="h-16" />
-                  ))}
-                </div>
-              ) : courses.length === 0 ? (
-                <EmptyState className="py-6" icon={<BookOpen />} title="No courses found" body="Try another word." />
-              ) : (
-                <ul role="radiogroup" aria-label="Courses" className="stagger grid max-h-[28rem] gap-2 overflow-y-auto">
-                  {courses.map((c, i) => {
-                    const on = c.id === courseId
-                    return (
-                      <li key={c.id} role="none">
-                        <button
-                          type="button"
-                          role="radio"
-                          aria-checked={on}
-                          tabIndex={radioTabIndex(i, checkedCourse)}
-                          onKeyDown={(e) => radioKeyDown(e, i, courses.length, (j) => setCourseId(courses[j].id))}
-                          onClick={() => setCourseId(c.id)}
-                          className={cn('flex w-full items-center gap-3 rounded-lg border p-2 text-left transition-colors', on ? 'border-primary bg-primary-soft/50 ring-1 ring-primary/30' : 'border-border hover:bg-surface-2/60')}
-                        >
-                          <CourseThumb src={c.thumbnail_url} title={c.title} className="w-24 shrink-0" />
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm font-medium">{c.title}</span>
-                            <span className="block truncate text-xs text-muted">
-                              {c.lecture_count} lessons · {duration(c.total_duration_sec)} · {c.assigned} assigned
+            <CardHeader title="Choose a course" description="From your company library. Pick one to see what it covers." />
+            <CardBody className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
+              <div className="grid min-w-0 content-start gap-4">
+                <Input icon={<Search />} type="search" value={courseQ} onChange={(e) => setCourseQ(e.target.value)} placeholder="Search courses" aria-label="Search courses" />
+                {libError ? (
+                  <ErrorState message={(libError as Error).message} onRetry={() => void refetch()} />
+                ) : libLoading || !library ? (
+                  <div className="grid gap-2">
+                    {Array.from({ length: 4 }, (_, i) => (
+                      <Skeleton key={i} className="h-16" />
+                    ))}
+                  </div>
+                ) : courses.length === 0 ? (
+                  <EmptyState className="py-6" icon={<BookOpen />} title="No courses found" body="Try another word." />
+                ) : (
+                  <ul role="radiogroup" aria-label="Courses" aria-controls="assign-course-details" className="stagger grid max-h-[28rem] gap-2 overflow-y-auto">
+                    {courses.map((c, i) => {
+                      const on = c.id === courseId
+                      return (
+                        <li key={c.id} role="none">
+                          <button
+                            type="button"
+                            role="radio"
+                            aria-checked={on}
+                            tabIndex={radioTabIndex(i, checkedCourse)}
+                            onKeyDown={(e) => radioKeyDown(e, i, courses.length, (j) => setCourseId(courses[j].id))}
+                            onClick={() => setCourseId(c.id)}
+                            className={cn('flex w-full items-center gap-3 rounded-lg border p-2 text-left transition-colors', on ? 'border-primary bg-primary-soft/50 ring-1 ring-primary/30' : 'border-border hover:bg-surface-2/60')}
+                          >
+                            <CourseThumb src={c.thumbnail_url} title={c.title} className="w-24 shrink-0" />
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-sm font-medium">{c.title}</span>
+                              <span className="block truncate text-xs text-muted">
+                                {c.lecture_count} lessons · {duration(c.total_duration_sec)} · {c.assigned} assigned
+                              </span>
                             </span>
-                          </span>
-                          {on ? <Check className="size-5 shrink-0 text-primary" /> : null}
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
-              )}
-              <div className="flex justify-end">
+                            {on ? <Check className="size-5 shrink-0 text-primary" /> : null}
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+              </div>
+              {/* details of the chosen course: beside the list on wide screens, below it on phones */}
+              <aside id="assign-course-details" className="min-w-0 border-t border-border pt-5 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-8rem)] lg:self-start lg:overflow-y-auto lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
+                <AssignCourseDetails course={course} />
+              </aside>
+              <div className="flex justify-end lg:col-span-2">
                 <Button disabled={!courseId} onClick={() => setStep(1)}>
                   Next <ArrowRight />
                 </Button>

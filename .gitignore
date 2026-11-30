@@ -33,8 +33,10 @@ _design_review/
 # E2E harness output
 shots/
 tools/harness/*.log
-.claude/hooks/.goal_state.json
 logs/
+
+# Claude Code settings, agents, hooks and notes (local only)
+.claude/
 
 # Claude Code: personal settings and local state (shared rules stay in .claude/settings.json)
 .claude/settings.local.json

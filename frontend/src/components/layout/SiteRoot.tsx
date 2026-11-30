@@ -1,13 +1,16 @@
 import { Megaphone, Wrench, X } from 'lucide-react'
-import { useEffect, useLayoutEffect, useState } from 'react'
-import { Navigate, Outlet, useLocation, useMatches } from 'react-router-dom'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { type Location, Navigate, Outlet, ScrollRestoration, useLocation, useMatches } from 'react-router-dom'
 
 import { Backdrop } from '@/components/art/backdrops'
 import { Button } from '@/components/ui/button'
 import { Logo } from '@/components/ui/logo'
+import { UnsavedChangesPrompt } from '@/components/ui/unsaved'
 import { setSignupAudience, useLogout, useMe } from '@/features/identity/auth'
 import { usePublicSettings, useSiteBanner } from '@/features/platform/api'
 import { setDatePrefs } from '@/lib/format'
+import { useCurrentPageName } from '@/lib/page-name'
+import { areaOf, recentKeyFor, recordVisit } from '@/lib/visits'
 import { Link } from '@/lib/router'
 
 // Pages a visitor can open while guest browsing is off are sign-in pages only; the
@@ -39,16 +42,59 @@ function useBranding(name: string, favicon: string) {
   }, [favicon])
 }
 
-/** Every route names its browser tab with `handle: { title }` ("Title · LearnHub"). A layout
- * effect runs before page effects, so a page that sets a more specific title (a course name)
- * still wins. useBranding then swaps in a renamed platform. */
-function usePageTitle() {
+// The area a page belongs to, added to its browser tab title ("Students · Console").
+const AREAS: [RegExp, string][] = [[/^\/console(\/|$)/, 'Console'], [/^\/studio(\/|$)/, 'Studio'], [/^\/business(?!\/start)(\/|$)/, 'Business']]
+
+/** Every route names its browser tab with `handle: { title }`; a page with a more specific
+ * name (a course, a person) sets it with usePageName. The tab reads "Name · Area · LearnHub".
+ * useBranding then swaps in a renamed platform. */
+function usePageTitle(userId: string | undefined) {
   const matches = useMatches()
+  const { pathname, search, state } = useLocation()
+  // a list filter writing itself into the address (lib/url-state): not a new visit for "recent"
+  const filterWrite = (state as { urlState?: boolean } | null)?.urlState === true
+  const pageName = useCurrentPageName()
   let title: string | undefined
   for (let i = matches.length - 1; i >= 0 && !title; i--) title = (matches[i]!.handle as { title?: string } | undefined)?.title
+  const name = (pageName ?? title ?? '').replace(/ · (Console|Studio)$/, '')
+  const area = AREAS.find(([re]) => re.test(pathname))?.[1]
   useLayoutEffect(() => {
-    document.title = title ? `${title} · LearnHub` : 'LearnHub'
-  }, [title])
+    document.title = name ? `${name}${area ? ` · ${area}` : ''} · LearnHub` : 'LearnHub'
+  }, [name, area])
+  // remember the visit (Back links name it; search lists recent pages), once named
+  useEffect(() => {
+    if (!name || AUTH_PAGES.test(pathname)) return
+    recordVisit({ path: pathname + search, name }, userId && !filterWrite ? recentKeyFor(userId, areaOf(pathname)) : null)
+  }, [name, pathname, search, userId, filterWrite])
+}
+
+/** After moving to another page: put keyboard focus at the start of the new page's content
+ * (so Tab doesn't start again from the old link) and tell screen readers where they are.
+ * Not on the first load, and not when only the query string changes (filters, tabs). */
+function RouteAnnouncer() {
+  const { pathname } = useLocation()
+  const first = useRef(true)
+  const [said, setSaid] = useState('')
+  useEffect(() => {
+    if (first.current) {
+      first.current = false
+      return
+    }
+    const frame = requestAnimationFrame(() => {
+      const main = document.getElementById('main')
+      if (main && !main.contains(document.activeElement)) {
+        if (!main.hasAttribute('tabindex')) main.tabIndex = -1
+        main.focus({ preventScroll: true })
+      }
+      setSaid(document.title.split(' · ')[0] ?? '')
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [pathname])
+  return (
+    <p aria-live="polite" aria-atomic className="sr-only">
+      {said}
+    </p>
+  )
 }
 
 /** Links like /plans#teams or /privacy#cookies: once the page has drawn the target (it may
@@ -148,11 +194,25 @@ function SiteBanner() {
  * (name, favicon, banner) and its switches (maintenance page for everyone but staff;
  * catalogue needs sign-in when guest browsing is off). The API enforces both too.
  */
+/* Scroll positions are kept per history entry, so a new page opens at the top and Back
+ * returns to the place in a list. A change of query string only (a filter, a tab, a
+ * detail panel such as ?user=…) stays on the same page, so it shares the page's entry and
+ * the page doesn't jump to the top. */
+const sameScroll = new Map<string, string>()
+let lastScroll: { path: string; key: string } | null = null
+function scrollKey(loc: Location): string {
+  const known = sameScroll.get(loc.key)
+  const key = known ?? (lastScroll?.path === loc.pathname ? lastScroll.key : loc.key)
+  sameScroll.set(loc.key, key)
+  lastScroll = { path: loc.pathname, key }
+  return key
+}
+
 export function SiteRoot() {
   const { settings } = usePublicSettings()
   const { data: me, isLoading } = useMe()
   const { pathname, search } = useLocation()
-  usePageTitle()
+  usePageTitle(me?.id)
   useHashScroll()
   // M25: someone is signed in, so their account exists: an organisation sign-up choice left in
   // this browser (email, Google or Microsoft) can never make the next new account a company one
@@ -178,6 +238,11 @@ export function SiteRoot() {
     <>
       <SiteBanner />
       <Outlet />
+      {/* a new page opens at the top; Back returns to where you were in a list */}
+      <ScrollRestoration getKey={scrollKey} />
+      <RouteAnnouncer />
+      {/* the one "Leave without saving?" question; forms report edits via useUnsavedChanges */}
+      <UnsavedChangesPrompt />
     </>
   )
 }

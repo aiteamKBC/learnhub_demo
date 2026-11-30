@@ -15,6 +15,7 @@ import { useWorkspace } from '@/features/identity/workspace'
 import { useCompany, useCompanyBillingPortal, useCompanyInvoices, useCompanySubscriptions, useIsOrgAdmin } from '@/features/org/api'
 import { money, shortDate } from '@/lib/format'
 import { Link } from '@/lib/router'
+import { leavePage } from '@/lib/unsaved'
 
 const MIN_SEATS = 5
 const LIVE = ['active', 'trialing', 'past_due']
@@ -80,7 +81,7 @@ function BuySeats() {
       </div>
       <Button
         loading={subscribe.isPending}
-        onClick={() => org && subscribe.mutate({ planId: team.plan_id, currency: team.currency, seats: n, orgId: org.org_id }, { onSuccess: (r) => window.location.assign(r.checkout_url), onError: fail })}
+        onClick={() => org && subscribe.mutate({ planId: team.plan_id, currency: team.currency, seats: n, orgId: org.org_id }, { onSuccess: (r) => leavePage(r.checkout_url), onError: fail })}
       >
         <CreditCard /> Buy {n} seats
       </Button>
@@ -93,7 +94,7 @@ function Subscription() {
   const { data: subs, isLoading, error, refetch } = useCompanySubscriptions(true)
   const portal = useCompanyBillingPortal()
   const live = subs?.find((s) => LIVE.includes(s.status)) ?? null
-  const openPortal = () => portal.mutate(undefined, { onSuccess: (r) => window.location.assign(r.url), onError: fail })
+  const openPortal = () => portal.mutate(undefined, { onSuccess: (r) => leavePage(r.url), onError: fail })
 
   return (
     <Card>

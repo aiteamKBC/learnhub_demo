@@ -15,6 +15,7 @@ import { JoinRequests } from '@/features/org/JoinRequests'
 import { RoleBadge } from '@/features/org/ui'
 import { relativeDate, shortDate } from '@/lib/format'
 import { Link } from '@/lib/router'
+import { useUnsavedChanges } from '@/lib/unsaved'
 
 /** Emails separated by commas, semicolons, spaces or new lines; duplicates removed. */
 function parseEmails(text: string) {
@@ -35,6 +36,7 @@ function InviteForm() {
   const [unitId, setUnitId] = useState('')
   const [jobRoleId, setJobRoleId] = useState('')
   const [sending, setSending] = useState(false)
+  useUnsavedChanges(text.trim() !== '' && !sending)
   const [results, setResults] = useState<Outcome[] | null>(null)
   const emails = parseEmails(text)
   const seatsLeft = company?.seat_limit ? company.seat_limit - company.seats_used : null

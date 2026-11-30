@@ -107,10 +107,10 @@ class RecordsTest(ProgramBase):
         with tenant_context(staff=True):
             Enrollment.objects.filter(pk=eid).update(enrolled_at=timezone.now() - timedelta(days=21))
         rec = self.ok("get", f"/learning/enrollments/{eid}/record")
-        # joined at the start: the two full teaching weeks have ended, plus this week once its
-        # Friday has passed (a week ends on its Friday), x 60 min; 90 is under 80% either way
+        # joined at the start: each teaching week that has ended (on its Friday) owes 60 min. Two
+        # have ended, three at the weekend; 90 counted is under 80% either way
         ended = 3 if timezone.localdate().weekday() >= 5 else 2
-        self.assertEqual((rec["otj"]["expected_min"], rec["otj"]["rag"]), (ended * 60, "at_risk"))
+        self.assertEqual((rec["otj"]["expected_min"], rec["otj"]["rag"]), (60 * ended, "at_risk"))
         self.assertEqual({k["code"]: k["status"] for k in rec["ksbs"]}, {"K1": "met", "S1": "not_mapped"})
         self.assertEqual(rec["cpd"]["earned_min"], 60)
         self.assertEqual(rec["certificates"], [])

@@ -13,6 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useAnswerQuestion, useQuestionInbox, useQuestionThread } from '@/features/studio/api'
 import { cn } from '@/lib/cn'
 import { relativeDate } from '@/lib/format'
+import { useUnsavedChanges } from '@/lib/unsaved'
 
 import { ListSkeleton, Segmented, preview } from './shared'
 
@@ -112,6 +113,8 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
   const q = useQuestionThread(id)
   const answer = useAnswerQuestion()
   const [body, setBody] = useState('')
+  // the open question is ?q=, so opening another one (or the Reviews tab) also asks
+  useUnsavedChanges(body.trim() !== '' && !answer.isPending, { query: true })
 
   if (q.isLoading)
     return (

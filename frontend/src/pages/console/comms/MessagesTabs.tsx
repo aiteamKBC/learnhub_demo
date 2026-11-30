@@ -15,6 +15,8 @@ import { ConfirmDialog, LoadMore, StatusPill } from '@/features/console/ui'
 import { useDebounced } from '@/features/org/ui'
 import { cn } from '@/lib/cn'
 import { relativeDate } from '@/lib/format'
+import { useUnsavedChanges } from '@/lib/unsaved'
+import { useUrlState } from '@/lib/url-state'
 
 // ---------------------------------------------------------------- composer (broadcasts and announcements)
 function Composer({ kind }: { kind: 'broadcast' | 'announcement' }) {
@@ -22,6 +24,8 @@ function Composer({ kind }: { kind: 'broadcast' | 'announcement' }) {
   const blank: BroadcastInput = { kind, title: '', body: '', audience: 'learners', org_id: null, send_in_app: true, send_email: false, url: '', show_as_banner: kind === 'announcement', banner_starts_at: null, banner_ends_at: null }
   const [v, setV] = useState<BroadcastInput>(blank)
   const [confirm, setConfirm] = useState(false)
+  // Communications' tabs are ?tab=, and switching tab drops the composer
+  useUnsavedChanges(!!(v.title.trim() || v.body.trim()) && !send.isPending, { query: true })
   const companies = useBroadcastCompanies(v.audience === 'company')
   const count = useAudienceCount(v.audience, v.org_id ?? undefined)
   const reaches = v.send_in_app || v.send_email
@@ -200,8 +204,8 @@ export function AnnouncementsTab() {
 
 // ---------------------------------------------------------------- notifications log
 function NotificationLog() {
-  const [kind, setKind] = useState('')
-  const [q, setQ] = useState('')
+  const [kind, setKind] = useUrlState('notifications_kind')
+  const [q, setQ] = useUrlState('notifications_q')
   const debounced = useDebounced(q)
   const { data: templates } = useTemplates()
   const log = useNotificationLog({ kind, q: debounced.trim() })
@@ -294,6 +298,7 @@ function TemplateEditor({ t }: { t: ConsoleTemplate }) {
   const [v, setV] = useState({ title: t.title, body: t.body, email_enabled: t.email_enabled, is_active: t.is_active })
   useEffect(() => setV({ title: t.title, body: t.body, email_enabled: t.email_enabled, is_active: t.is_active }), [t])
   const dirty = v.title !== t.title || v.body !== t.body || v.email_enabled !== t.email_enabled || v.is_active !== t.is_active
+  useUnsavedChanges(dirty && !save.isPending, { query: true })
   const debounced = useDebounced(v, 400)
   const { mutate: runPreview } = preview
   useEffect(() => runPreview({ title: debounced.title, body: debounced.body }), [debounced.title, debounced.body, runPreview])
@@ -349,8 +354,8 @@ function TemplateEditor({ t }: { t: ConsoleTemplate }) {
 
 export function TemplatesTab() {
   const { data, isLoading, error, refetch } = useTemplates()
-  const [audience, setAudience] = useState('')
-  const [q, setQ] = useState('')
+  const [audience, setAudience] = useUrlState('templates_audience')
+  const [q, setQ] = useUrlState('templates_q')
   const [code, setCode] = useState('')
   const rows = useMemo(() => (data ?? []).filter((t) => (!audience || t.audience === audience) && (!q || `${t.code} ${t.title}`.toLowerCase().includes(q.toLowerCase()))), [data, audience, q])
   const current = data?.find((t) => t.code === code) ?? rows[0]

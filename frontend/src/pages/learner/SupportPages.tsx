@@ -1,8 +1,9 @@
-import { ArrowLeft, ChevronRight, LifeBuoy, Lock, MessageSquarePlus, Paperclip, Send } from 'lucide-react'
+import { ChevronRight, LifeBuoy, Lock, MessageSquarePlus, Paperclip, Send } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useLocation, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
+import { BackLink } from '@/components/layout/BackLink'
 import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -16,6 +17,7 @@ import { usePlatformName } from '@/features/platform/api'
 import { cn } from '@/lib/cn'
 import { relativeDate } from '@/lib/format'
 import { Link, useNavigate } from '@/lib/router'
+import { useUnsavedChanges } from '@/lib/unsaved'
 
 const CATEGORIES = [
   ['course', 'Course content'],
@@ -33,7 +35,13 @@ const STATUS: Record<string, { label: string; tone: 'primary' | 'warning' | 'suc
   closed: { label: 'Closed', tone: 'neutral' },
 }
 
+/** Help pages live at /support, and inside the company area at /business/support. */
+function useSupportBase() {
+  return useLocation().pathname.startsWith('/business') ? '/business/support' : '/support'
+}
+
 function NewTicket({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+  const base = useSupportBase()
   const create = useOpenTicket()
   const navigate = useNavigate()
   const [subject, setSubject] = useState('')
@@ -49,7 +57,7 @@ function NewTicket({ open, onOpenChange }: { open: boolean; onOpenChange: (v: bo
           onOpenChange(false)
           setSubject('')
           setBody('')
-          navigate(`/support/${t.id}`)
+          navigate(`${base}/${t.id}`)
         },
         onError: (er) => toast.error(er.message),
       },
@@ -87,6 +95,7 @@ function NewTicket({ open, onOpenChange }: { open: boolean; onOpenChange: (v: bo
 }
 
 export function SupportPage() {
+  const base = useSupportBase()
   const q = useTickets()
   const [open, setOpen] = useState(false)
   return (
@@ -118,7 +127,7 @@ export function SupportPage() {
             const s = STATUS[t.status] ?? STATUS.open!
             return (
               <li key={t.id}>
-                <Link to={`/support/${t.id}`} className="group flex items-center gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm transition-all hover:-translate-y-px hover:shadow">
+                <Link to={`${base}/${t.id}`} className="group flex items-center gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm transition-all hover:-translate-y-px hover:shadow">
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium group-hover:text-primary">{t.subject}</p>
                     <p className="mt-0.5 text-xs text-muted">
@@ -145,13 +154,10 @@ export function TicketPage() {
   const close = useCloseTicket(id)
   const platform = usePlatformName()
   const [body, setBody] = useState('')
-  const back = (
-    <Button variant="ghost" size="sm" asChild className="-ml-2 mb-2">
-      <Link to="/support">
-        <ArrowLeft /> All requests
-      </Link>
-    </Button>
-  )
+  useUnsavedChanges(body.trim() !== '' && !reply.isPending)
+  const base = useSupportBase()
+  // in the company area the layout's breadcrumb already leads back
+  const back = base === '/support' ? <BackLink fallback={{ to: base, label: 'all requests' }} /> : null
   if (q.error)
     return (
       <>

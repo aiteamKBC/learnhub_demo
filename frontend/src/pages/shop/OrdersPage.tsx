@@ -16,6 +16,7 @@ import { usePublicSettings } from '@/features/platform/api'
 type Order = NonNullable<ReturnType<typeof useOrders>['data']>['pages'][number]['items'][number]
 import { money, shortDate } from '@/lib/format'
 import { Link } from '@/lib/router'
+import { leavePage } from '@/lib/unsaved'
 
 const STATUS: Record<string, { label: string; tone: 'success' | 'warning' | 'neutral' | 'danger' }> = {
   paid: { label: 'Paid', tone: 'success' },
@@ -46,7 +47,7 @@ function Instalments({ plan, currency, exponent }: { plan: NonNullable<Order['in
       {plan.status === 'past_due' ? (
         <p className="text-[13px] text-danger">
           Your last payment didn't go through.{plan.grace_until ? ` Update your card by ${shortDate(plan.grace_until)} to keep your access.` : ''}{' '}
-          <Button variant="link" size="sm" className="h-auto text-[13px] text-danger" loading={portal.isPending} onClick={() => portal.mutate(undefined, { onSuccess: (r) => window.location.assign(r.url), onError: (e) => toast.error((e as Error).message) })}>
+          <Button variant="link" size="sm" className="h-auto text-[13px] text-danger" loading={portal.isPending} onClick={() => portal.mutate(undefined, { onSuccess: (r) => leavePage(r.url), onError: (e) => toast.error((e as Error).message) })}>
             Update your card
           </Button>
         </p>

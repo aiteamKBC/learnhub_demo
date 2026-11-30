@@ -39,6 +39,7 @@ import { API_BASE_URL } from '@/lib/env'
 import { cn } from '@/lib/cn'
 import { relativeDate, shortDate } from '@/lib/format'
 import { Link } from '@/lib/router'
+import { useUrlState } from '@/lib/url-state'
 
 const CERT_STATUS: Record<string, { tone: string; label: string }> = {
   valid: { tone: 'valid', label: 'Valid' },
@@ -253,9 +254,8 @@ function Templates({ selected, onSelect, onEdit }: { selected: string; onSelect:
 
 // ---------------------------------------------------------------- issued table
 function Issued({ selected, onSelect, onRevoke, onExpiry }: { selected: string; onSelect: (c: IssuedCert) => void; onRevoke: (c: IssuedCert) => void; onExpiry: (c: IssuedCert) => void }) {
-  const [linked] = useParam('q') // search results link to ?q=<verification code>
-  const [q, setQ] = useState(linked)
-  const [status, setStatus] = useState('')
+  const [q, setQ] = useUrlState('q') // search results link to ?q=<verification code>
+  const [status, setStatus] = useUrlState('status')
   const term = useDebounced(q, 300)
   const list = useIssuedCerts({ q: term, status })
   const rows = useMemo(() => list.data?.pages.flatMap((p) => p.items) ?? [], [list.data])

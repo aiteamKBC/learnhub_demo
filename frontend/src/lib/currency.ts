@@ -5,8 +5,9 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useSyncExternalStore } from 'react'
 
 import { api } from '@/api/client'
+import { queryClient } from '@/api/queryClient'
 import { useMe } from '@/features/identity/auth'
-import { usePublicSettings } from '@/features/platform/api'
+import { DEFAULT_SETTINGS, type PublicSettings, usePublicSettings } from '@/features/platform/api'
 
 const KEY = 'currency'
 const listeners = new Set<() => void>()
@@ -39,4 +40,11 @@ export function useCurrency() {
     [me, qc],
   )
   return { code, setCurrency }
+}
+
+/** The same choice as `useCurrency`, outside React (warming a course page before it opens). */
+export function currencyNow(): string | undefined {
+  const me = queryClient.getQueryData<{ preferred_currency?: string | null } | null>(['me'])
+  const settings = { ...DEFAULT_SETTINGS, ...queryClient.getQueryData<Partial<PublicSettings>>(['platform', 'settings']) }
+  return read() || me?.preferred_currency || settings['general.default_currency'] || undefined
 }

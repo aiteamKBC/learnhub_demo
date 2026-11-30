@@ -12,6 +12,7 @@ import { CompanyProfileCard } from '@/features/corporate/CompanyProfileCard'
 import { type Company, useCompany, useIsOrgAdmin, useSaveBranding } from '@/features/org/api'
 import { brandStyle, contrast, HEX } from '@/features/org/branding'
 import { SavedTick } from '@/features/org/ui'
+import { useUnsavedChanges } from '@/lib/unsaved'
 
 /** Native colour picker + hex text box, kept in step. Empty means "use LearnHub's". */
 function ColourField({ label, hint, value, onChange, disabled }: { label: string; hint: string; value: string; onChange: (v: string) => void; disabled?: boolean }) {
@@ -102,6 +103,7 @@ function BrandingForm({ company }: { company: Company }) {
   useEffect(() => setForm({ logo_url: company.logo_url, primary_color: company.primary_color, accent_color: company.accent_color }), [company.logo_url, company.primary_color, company.accent_color])
   const logoBad = form.logo_url.trim() !== '' && !form.logo_url.trim().startsWith('https://')
   const dirty = form.logo_url.trim() !== initial.logo_url || form.primary_color !== initial.primary_color || form.accent_color !== initial.accent_color
+  useUnsavedChanges(dirty && !save.isPending)
   const lowContrast = form.accent_color && contrast(form.accent_color, '#ffffff') < 1.5
 
   const submit = (e: FormEvent) => {

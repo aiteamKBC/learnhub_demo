@@ -7,17 +7,14 @@
  *   - /business children:  ...corporateBusinessRoutes  (before the '*' route)
  *   - /console children:   ...corporateConsoleRoutes   (before the '*' route)
  *   - LearnerLayout children: ...corporateLearnerRoutes
- *   - businessNav:  ...corporateBusinessNav  (after 'Learning')
- * In pages/console/ConsoleShell.tsx consoleNav: ...corporateConsoleNav
+ * Menu entries: features/org/nav.ts (business) and features/console/nav.ts (console).
  */
-import { BarChart3, Building2, CalendarDays, GraduationCap, LayoutDashboard, Package, Receipt, Armchair, Store, Undo2, Users, Video } from 'lucide-react'
-import { lazy, Suspense, type ComponentType, type ReactNode } from 'react'
+import { Suspense, type ReactNode } from 'react'
 import type { RouteObject } from 'react-router-dom'
 
-import type { NavSection } from '@/components/layout/WorkspaceLayout'
 import { PageSpinner } from '@/app/guards'
+import { named } from '@/lib/preload'
 
-const named = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) => lazy(() => load().then((m) => ({ default: m[name] })))
 const page = (el: ReactNode) => <Suspense fallback={<PageSpinner />}>{el}</Suspense>
 
 const CorporateOverviewPage = named(() => import('@/pages/business/corporate/CorporateOverviewPage'), 'CorporateOverviewPage')
@@ -38,7 +35,7 @@ const ConsoleReports = named(() => import('@/pages/console/corporate/CorporateRe
 
 /** Children of /business (company owner, admin or manager; buying is admin-only inside). */
 export const corporateBusinessRoutes: RouteObject[] = [
-  { path: 'corporate', element: page(<CorporateOverviewPage />), handle: { title: 'Company training', art: 'seats' } },
+  { path: 'corporate', element: page(<CorporateOverviewPage />), handle: { title: 'Training overview', art: 'seats' } },
   { path: 'marketplace', element: page(<MarketplacePage />), handle: { title: 'Marketplace', art: 'seats' } },
   { path: 'packages', element: page(<PackagesPage />), handle: { title: 'Course packages', art: 'seats' } },
   { path: 'purchases', element: page(<PurchasesPage />), handle: { title: 'Purchases', art: 'ribbons' } },
@@ -60,33 +57,4 @@ export const corporateConsoleRoutes: RouteObject[] = [
   { path: 'corporate/live', element: page(<ConsoleLive />), handle: { title: 'Short-course live training', art: 'timetable' } },
   { path: 'corporate/cases', element: page(<ConsoleCases />), handle: { title: 'Refunds and departures', art: 'ribbons' } },
   { path: 'corporate/reports', element: page(<ConsoleReports />), handle: { title: 'Company reports', art: 'chartgrid' } },
-]
-
-export const corporateBusinessNav: NavSection[] = [
-  {
-    title: 'Company training',
-    items: [
-      { to: '/business/marketplace', label: 'Marketplace', Icon: Store },
-      { to: '/business/corporate', label: 'Overview', Icon: LayoutDashboard },
-      { to: '/business/packages', label: 'Course packages', Icon: Package },
-      { to: '/business/program-seats', label: 'Program seats', Icon: GraduationCap },
-      { to: '/business/team', label: 'My team', Icon: Users },
-      { to: '/business/seats', label: 'Course seats', Icon: Armchair },
-      { to: '/business/live-bookings', label: 'Short-course live training', Icon: Video },
-      { to: '/business/purchases', label: 'Purchases', Icon: Receipt },
-      { to: '/business/cancellations', label: 'Refunds and changes', Icon: Undo2 },
-    ],
-  },
-]
-
-export const corporateConsoleNav: NavSection[] = [
-  {
-    title: 'Companies',
-    items: [
-      { to: '/console/corporate', label: 'Company packages', Icon: Building2, end: true, perm: 'companies.manage' },
-      { to: '/console/corporate/live', label: 'Short-course live training', Icon: CalendarDays, perm: 'companies.manage' },
-      { to: '/console/corporate/cases', label: 'Refunds and departures', Icon: Undo2, perm: 'companies.manage' },
-      { to: '/console/corporate/reports', label: 'Company reports', Icon: BarChart3, perm: 'companies.manage' },
-    ],
-  },
 ]

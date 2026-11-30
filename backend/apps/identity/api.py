@@ -48,6 +48,7 @@ def _me(user) -> dict:
         # only approved instructors may use the studio; the rest see "apply" or "pending"
         "is_instructor": _instructor_status(user) == "approved",
         "instructor_status": _instructor_status(user),
+        # one query for staff, none for anyone else
         "staff_permissions": sorted(user_permissions(user)),
         "memberships": [
             {"org_id": m.org_id, "name": m.org.name, "slug": m.org.slug, "role": m.role,

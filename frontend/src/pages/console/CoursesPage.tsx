@@ -42,6 +42,7 @@ import { useDebounced } from '@/features/org/ui'
 import { cn } from '@/lib/cn'
 import { duration, shortDate } from '@/lib/format'
 import { Link, useNavigate } from '@/lib/router'
+import { useUrlState } from '@/lib/url-state'
 
 const TABS = ['all', 'company', 'instructor', 'categories', 'archived'] as const
 type PageTab = (typeof TABS)[number]
@@ -331,9 +332,9 @@ function CourseDetail({ id, languages, onClose }: { id: string; languages: { val
 
 // ---------------------------------------------------------------- list
 function CourseList({ tab }: { tab: CourseTab }) {
-  const [q, setQ] = useState('')
-  const [status, setStatus] = useState('')
-  const [category, setCategory] = useState('')
+  const [q, setQ] = useUrlState('q')
+  const [status, setStatus] = useUrlState('status')
+  const [category, setCategory] = useUrlState('category')
   const term = useDebounced(q, 300)
   const list = useConsoleCourses({ tab, status, category, q: term })
   const cats = useConsoleCategories()
@@ -571,7 +572,7 @@ function Categories() {
 
 // ---------------------------------------------------------------- page
 export function ConsoleCoursesPage() {
-  const [tab, setTab] = useTabParam(TABS, 'all')
+  const [tab, setTab] = useTabParam(TABS, 'all', { clear: ['q', 'status', 'category'] })
   const [creating, setCreating] = useState(false)
   return (
     <>

@@ -30,6 +30,7 @@ import { ConfirmDialog, DateRangeSelect, DetailSheet, ExportButton, gbp, gbpShor
 import { useDebounced } from '@/features/org/ui'
 import { cn } from '@/lib/cn'
 import { money } from '@/lib/format'
+import { useUrlState } from '@/lib/url-state'
 
 const TABS = ['overview', 'orders', 'refunds', 'invoices'] as const
 
@@ -92,15 +93,15 @@ function OrdersCard({ compact }: { compact?: boolean }) {
   const [, setOrder] = useParam('order')
   const [user, setUser] = useParam('user')
   const [status, setStatus] = useParam('status') // the dashboard links to ?tab=orders&status=failed
-  const [text, setText] = useState('')
-  const [f, setF] = useState<OrderFilters>({})
+  const [text, setText] = useUrlState('q')
+  const [method, setMethod] = useUrlState('method')
+  const [currency, setCurrency] = useUrlState('currency')
   const q = useDebounced(text, 300)
-  const filters: OrderFilters = { ...f, status: status || undefined, q: q.trim() || undefined, user: user || undefined }
+  const filters: OrderFilters = { method: method || undefined, currency: currency || undefined, status: status || undefined, q: q.trim() || undefined, user: user || undefined }
   const list = useConsoleOrders(filters)
   const facets = useSalesFacets()
   const rows = list.data?.pages.flatMap((p) => p.items) ?? []
   const total = list.data?.pages[0]?.total ?? 0
-  const set = (k: keyof OrderFilters) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value || undefined })
 
   return (
     <Card>
@@ -115,12 +116,12 @@ function OrdersCard({ compact }: { compact?: boolean }) {
           <option value="">All statuses</option>
           {Object.entries(ORDER_STATUSES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </NativeSelect>
-        <NativeSelect aria-label="Payment method" value={f.method ?? ''} onChange={set('method')} className="w-full sm:w-48">
+        <NativeSelect aria-label="Payment method" value={method} onChange={(e) => setMethod(e.target.value)} className="w-full sm:w-48">
           <option value="">All payment methods</option>
           {(facets.data?.methods ?? []).map((m) => <option key={m} value={m}>{METHOD_LABEL[m] ?? m}</option>)}
           <option value="unknown">{METHOD_LABEL.unknown}</option>
         </NativeSelect>
-        <NativeSelect aria-label="Currency" value={f.currency ?? ''} onChange={set('currency')} className="w-full sm:w-40">
+        <NativeSelect aria-label="Currency" value={currency} onChange={(e) => setCurrency(e.target.value)} className="w-full sm:w-40">
           <option value="">All currencies</option>
           {(facets.data?.currencies ?? []).map((c) => <option key={c} value={c}>{c}</option>)}
         </NativeSelect>
@@ -295,7 +296,7 @@ function OrderDetail({ d }: { d: ConsoleOrderDetail }) {
 
 // ---------------------------------------------------------------- refunds & invoices
 function RefundsCard() {
-  const [text, setText] = useState('')
+  const [text, setText] = useUrlState('refunds_q')
   const q = useDebounced(text, 300)
   const list = useConsoleRefunds(q.trim())
   const [, setOrder] = useParam('order')
@@ -341,8 +342,9 @@ function RefundsCard() {
 }
 
 export function InvoicesCard({ kind = '', title = 'Invoices', description = 'Stripe invoices for orders and subscriptions.' }: { kind?: '' | 'order' | 'subscription'; title?: string; description?: string }) {
-  const [text, setText] = useState('')
-  const [k, setK] = useState<string>(kind)
+  const [text, setText] = useUrlState('invoices_q')
+  const [type, setType] = useUrlState('invoices_type')
+  const k = kind || type
   const q = useDebounced(text, 300)
   const list = useConsoleInvoices(q.trim(), k)
   const rows = list.data?.pages.flatMap((p) => p.items) ?? []
@@ -352,7 +354,7 @@ export function InvoicesCard({ kind = '', title = 'Invoices', description = 'Str
       <Toolbar>
         <SearchBox value={text} onChange={setText} label="Search invoices" placeholder="Invoice number or email" className="sm:max-w-xs" />
         {kind ? null : (
-          <NativeSelect aria-label="Invoice type" value={k} onChange={(e) => setK(e.target.value)} className="w-full sm:w-48">
+          <NativeSelect aria-label="Invoice type" value={k} onChange={(e) => setType(e.target.value)} className="w-full sm:w-48">
             <option value="">Orders and subscriptions</option>
             <option value="order">Orders</option>
             <option value="subscription">Subscriptions</option>

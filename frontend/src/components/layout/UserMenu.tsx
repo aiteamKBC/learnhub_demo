@@ -1,27 +1,33 @@
-import { Building2, Check, Coins, Crown, GraduationCap, Heart, LayoutDashboard, LogOut, Package, PenTool, ReceiptText, Shield, Sparkles, User } from 'lucide-react'
+import { Bell, Coins, Crown, Heart, LifeBuoy, LogOut, Package, PenTool, ReceiptText, Sparkles, User } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
-import { toast } from 'sonner'
+import { useLocation } from 'react-router-dom'
 
 import { Avatar } from '@/components/ui/avatar'
-import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from '@/components/ui/menu'
+import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@/components/ui/menu'
 import { useLogout, useMe } from '@/features/identity/auth'
 import { useVisibility } from '@/features/identity/visibility'
 import { useWorkspace } from '@/features/identity/workspace'
 import { cn } from '@/lib/cn'
-import { Link, useNavigate } from '@/lib/router'
+import { Link } from '@/lib/router'
 
 // only company accounts ever open it: kept out of the main bundle
 const LearnForYourselfDialog = lazy(() => import('@/features/identity/LearnForYourself').then((m) => ({ default: m.LearnForYourselfDialog })))
 
-/** Avatar menu: where to go (learning, company, studio, console) and which space to use. */
+/** Avatar menu: your own things (account, orders, help) and signing out. Moving between
+ * areas (learning, a company, the studio, the console) is the "Switch to" menu's job.
+ * M25: a company account has no shop, so no wishlist, purchases or Teach. */
 export function UserMenu({ onDark }: { onDark?: boolean }) {
   const { data: me } = useMe()
-  const { org, memberships, switchTo } = useWorkspace()
+  const { org } = useWorkspace()
+  const { pathname } = useLocation()
   const logout = useLogout()
-  const navigate = useNavigate()
-  const { shop, company, manages } = useVisibility()
+  const { shop, company } = useVisibility()
   const [askPersonal, setAskPersonal] = useState(false)
   if (!me) return null
+  const inCompany = pathname.startsWith('/business') && !!org
+  // the company in use shows everywhere it applies (studio courses, tickets…), not only in Business
+  const role = org ? org.name : company ? 'Company account' : me.is_staff ? 'Staff' : me.is_instructor ? 'Instructor' : 'Learner'
+  const support = inCompany ? '/business/support' : '/support'
 
   return (
     <>
@@ -33,31 +39,23 @@ export function UserMenu({ onDark }: { onDark?: boolean }) {
         <Avatar name={me.full_name || me.email} src={me.avatar_url} size="sm" />
         <span className="hidden text-left leading-tight sm:block">
           <span className={cn('block max-w-36 truncate text-[13px] font-medium', onDark ? 'text-white' : 'text-text')}>{me.full_name || me.email}</span>
-          <span className={cn('block max-w-36 truncate text-[11px]', onDark ? 'text-nav-text' : 'text-muted')}>{org ? org.name : company ? 'Company account' : 'Personal'}</span>
+          <span className={cn('block max-w-36 truncate text-[11px]', onDark ? 'text-nav-text' : 'text-muted')}>{role}</span>
         </span>
       </MenuTrigger>
-      <MenuContent className="w-64">
+      <MenuContent className="max-h-[min(80dvh,var(--radix-dropdown-menu-content-available-height))] w-64 overflow-y-auto">
         <div className="px-2.5 py-2">
           <p className="truncate text-sm font-medium">{me.full_name || 'Your account'}</p>
           <p className="truncate text-xs text-muted">{me.email}</p>
         </div>
         <MenuSeparator />
-        {/* M25 (V4): the companies they run come first */}
-        {manages.map((m) => (
-          <MenuItem key={m.org_id} onSelect={() => (switchTo(m.org_id), navigate(m.onboarding_state === 'active' ? '/business' : '/business/start'))}>
-            <LayoutDashboard /> <span className="truncate">{m.onboarding_state === 'active' ? `${m.name} dashboard` : `Finish setting up ${m.name}`}</span>
-          </MenuItem>
-        ))}
-        {manages.length === 0 ? (
-          <MenuItem asChild>
-            <Link to="/business/start">
-              <Building2 /> {company ? 'Set up your company' : 'Train your team'}
-            </Link>
-          </MenuItem>
-        ) : null}
         <MenuItem asChild>
-          <Link to="/learn">
-            <GraduationCap /> My learning
+          <Link to="/account">
+            <User /> Account
+          </Link>
+        </MenuItem>
+        <MenuItem asChild>
+          <Link to="/notifications">
+            <Bell /> Notifications
           </Link>
         </MenuItem>
         {shop ? (
@@ -69,7 +67,7 @@ export function UserMenu({ onDark }: { onDark?: boolean }) {
             </MenuItem>
             <MenuItem asChild>
               <Link to="/account/orders">
-                <ReceiptText /> Purchase history
+                <ReceiptText /> Orders
               </Link>
             </MenuItem>
             <MenuSeparator />
@@ -85,31 +83,18 @@ export function UserMenu({ onDark }: { onDark?: boolean }) {
             </MenuItem>
             <MenuItem asChild>
               <Link to="/packages">
-                <Package /> Packages
+                <Package /> Course bundles
               </Link>
             </MenuItem>
           </>
         ) : null}
-        {me.is_instructor ? (
-          <MenuItem asChild>
-            <Link to="/studio">
-              <PenTool /> Instructor studio
-            </Link>
-          </MenuItem>
-        ) : shop ? (
+        {me.is_instructor || !shop ? null : (
           <MenuItem asChild>
             <Link to="/teach">
               <PenTool /> {me.instructor_status === 'pending' ? 'Application pending' : 'Teach on LearnHub'}
             </Link>
           </MenuItem>
-        ) : null}
-        {me.is_staff ? (
-          <MenuItem asChild>
-            <Link to="/console">
-              <Shield /> Admin console
-            </Link>
-          </MenuItem>
-        ) : null}
+        )}
         {company ? (
           <>
             <MenuSeparator />
@@ -118,24 +103,12 @@ export function UserMenu({ onDark }: { onDark?: boolean }) {
             </MenuItem>
           </>
         ) : null}
-        {memberships.length && (shop || memberships.length > 1) ? (
-          <>
-            <MenuSeparator />
-            <MenuLabel>Learning as</MenuLabel>
-            {shop ? (
-              <MenuItem onSelect={() => (switchTo(null), org && toast.success('Now learning as yourself'))}>
-                <User /> Personal {!org ? <Check className="ml-auto !text-primary" /> : null}
-              </MenuItem>
-            ) : null}
-            {memberships.map((m) => (
-              <MenuItem key={m.org_id} onSelect={() => (switchTo(m.org_id), org?.org_id !== m.org_id && toast.success(`Now learning as ${m.name}`))}>
-                <Building2 /> <span className="truncate">{m.name}</span>
-                {org?.org_id === m.org_id ? <Check className="ml-auto !text-primary" /> : null}
-              </MenuItem>
-            ))}
-          </>
-        ) : null}
         <MenuSeparator />
+        <MenuItem asChild>
+          <Link to={support}>
+            <LifeBuoy /> Help and support
+          </Link>
+        </MenuItem>
         <MenuItem onSelect={() => logout.mutate()}>
           <LogOut /> Sign out
         </MenuItem>

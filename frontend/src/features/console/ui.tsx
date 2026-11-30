@@ -241,7 +241,9 @@ export function ConfirmDialog({ open, onOpenChange, title, body, confirmLabel, t
 
 // ---------------------------------------------------------------- tabs in the URL
 /** The page's tab lives in ?tab= so links (search results, notifications) can open one. */
-export function useTabParam<T extends string>(tabs: readonly T[], fallback: T): [T, (t: T) => void] {
+/** `clear`: list filters (lib/url-state keys) that belong to one tab's view, dropped when the
+ * tab changes, so a new tab starts unfiltered (Courses: "Published" means nothing on Archived). */
+export function useTabParam<T extends string>(tabs: readonly T[], fallback: T, { clear = [] }: { clear?: readonly string[] } = {}): [T, (t: T) => void] {
   const [params, setParams] = useSearchParams()
   const raw = params.get('tab') as T | null
   const tab = raw && tabs.includes(raw) ? raw : fallback
@@ -251,6 +253,7 @@ export function useTabParam<T extends string>(tabs: readonly T[], fallback: T): 
         const next = new URLSearchParams(prev)
         if (t === fallback) next.delete('tab')
         else next.set('tab', t)
+        if (t !== tab) for (const k of clear) next.delete(k)
         return next
       },
       { replace: true },

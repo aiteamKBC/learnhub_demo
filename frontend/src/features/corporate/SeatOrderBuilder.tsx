@@ -14,6 +14,7 @@ import { EmptyState, ErrorState } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/cn'
 import { money, shortDate } from '@/lib/format'
+import { leavePage } from '@/lib/unsaved'
 
 import { type DraftLine, type SeatProgram, type SeatSetup, useSaveDraft, useSeatCatalogue, useSeatCheckout } from './programSeats'
 
@@ -357,7 +358,7 @@ export function SeatOrderBuilder({ setup }: { setup: SeatSetup }) {
     try {
       await save.mutateAsync(lines)
       const { checkout_url } = await pay.mutateAsync()
-      window.location.assign(checkout_url)
+      leavePage(checkout_url)
     } catch (e) {
       const err = e as ApiError
       // prices moved since the order was built: saving it again picks up today's prices

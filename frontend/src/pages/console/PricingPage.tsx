@@ -52,6 +52,7 @@ import { cn } from '@/lib/cn'
 import { money } from '@/lib/format'
 import { reducedMotion } from '@/lib/motion'
 import { Link } from '@/lib/router'
+import { useUrlState } from '@/lib/url-state'
 
 const TABS = ['courses', 'subscriptions', 'currencies', 'regional', 'settings'] as const
 type Tab = (typeof TABS)[number]
@@ -109,7 +110,7 @@ function PriceForm({ title, count, initial, loading, onSave }: { title: string; 
 
 // ---------------------------------------------------------------- course grid
 function CoursesCard({ filters, setFilters }: { filters: GridFilters; setFilters: (f: GridFilters) => void }) {
-  const [text, setText] = useState(filters.q ?? '')
+  const [text, setText] = useUrlState('q')
   const q = useDebounced(text, 250)
   const f = useMemo(() => ({ ...filters, q: q.trim() }), [filters, q])
   const grid = useCoursePrices(f)
@@ -471,7 +472,7 @@ function CurrenciesCard() {
   const update = useUpdateCurrency()
   const refresh = useRefreshRates()
   const [rate, setRate] = useState<CurrencyRow | null>(null)
-  const [show, setShow] = useState<'active' | 'all'>('active')
+  const [show, setShow] = useUrlState<'active' | 'all'>('show', 'active', { allowed: ['active', 'all'] })
   const rows = (cur.data ?? []).filter((c) => show === 'all' || c.is_active)
   return (
     <Card>
@@ -568,7 +569,7 @@ function TierEdit({ tier, currency, exponent, onClose }: { tier: TierRow | null;
 function TiersCard() {
   const cur = useCurrencies()
   const active = (cur.data ?? []).filter((c) => c.is_active)
-  const [code, setCode] = useState('USD')
+  const [code, setCode] = useUrlState<string>('currency', 'USD')
   const currency = active.find((c) => c.code === code) ?? active.find((c) => c.code !== 'GBP') ?? active[0]
   const tiers = useTiers(currency?.code ?? 'GBP')
   const [edit, setEdit] = useState<TierRow | null>(null)
@@ -774,7 +775,11 @@ export function SettingRows({ only }: { only?: string[] }) {
 // ---------------------------------------------------------------- page
 export function ConsolePricingPage() {
   const [tab, setTab] = useTabParam(TABS, 'courses')
-  const [filters, setFilters] = useState<GridFilters>({})
+  const [category, setCategory] = useUrlState('category')
+  const [status, setStatus] = useUrlState('status')
+  const [kind, setKind] = useUrlState('kind')
+  const filters = useMemo<GridFilters>(() => ({ category, status, kind }), [category, status, kind])
+  const setFilters = (f: GridFilters) => (setCategory(f.category ?? ''), setStatus(f.status ?? ''), setKind(f.kind ?? ''))
   const [rule, setRule] = useState(false)
   const [openRule, setOpenRule] = useState('')
   return (

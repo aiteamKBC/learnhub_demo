@@ -214,3 +214,13 @@ class JoinRequestOut(Schema):
 
 class JoinDecideIn(Schema):
     approve: bool
+
+
+class OrgNavCountsOut(Schema):
+    """Badges in the company workspace menu. Admin-only counts are 0 for managers."""
+
+    people_overdue: int
+    swaps_waiting: int
+    invites_pending: int = 0
+    requests_pending: int = 0
+    cancellations_open: int = 0

@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { Field, Textarea } from '@/components/ui/input'
-import { EmptyState, ErrorState, PageHeader } from '@/components/ui/misc'
+import { EmptyState, LoadError, PageHeader } from '@/components/ui/misc'
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -122,7 +122,7 @@ export function ConsoleSeatSwapsPage() {
         </TabsList>
       </Tabs>
       {q.error ? (
-        <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
+        <LoadError error={q.error} need="Approve company seat swaps" onRetry={() => void q.refetch()} />
       ) : !q.data ? (
         <div className="grid gap-3">
           {[0, 1, 2].map((i) => (

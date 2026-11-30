@@ -15,6 +15,7 @@ import { useWorkspace } from '@/features/identity/workspace'
 import { cn } from '@/lib/cn'
 import { COUNTRIES } from '@/lib/countries'
 import { Link, useNavigate } from '@/lib/router'
+import { useUnsavedChanges } from '@/lib/unsaved'
 
 const SIZES = ['1-10', '11-50', '51-200', '201-1000', '1000+']
 const ADDRESS = { line1: '', line2: '', city: '', state: '', postal_code: '', country: '' }
@@ -114,6 +115,7 @@ function CompanyForm({ onCreated }: { onCreated: (r: Created) => void }) {
     value: address[k],
     onChange: (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setAddress((a) => ({ ...a, [k]: e.target.value })),
   })
+  const release = useUnsavedChanges(name.trim() !== '' && !signup.isPending)
   const submit = (e: FormEvent) => {
     e.preventDefault()
     signup.mutate(
@@ -132,7 +134,7 @@ function CompanyForm({ onCreated }: { onCreated: (r: Created) => void }) {
         hr_api_key: hrKey.trim(),
         hr_environment: hrEnv,
       },
-      { onSuccess: (r) => onCreated(r), onError: (err) => toast.error((err as Error).message) },
+      { onSuccess: (r) => (release(), onCreated(r)), onError: (err) => toast.error((err as Error).message) },
     )
   }
   return (

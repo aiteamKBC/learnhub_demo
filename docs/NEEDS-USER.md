@@ -70,3 +70,13 @@ The database rule on courses lets a learner read a company's private courses onl
 - **C:** keep it as it is (learners switch themselves).
 
 Nothing has been changed. The M6 E2E script switches to the company first, as a learner would today.
+
+## 5. Navigation upgrade: a "Profile" page for instructors (asked 2026-11-28)
+
+Mockup 15's studio sidebar has a "Profile" entry. There is no instructor profile page yet: the bio, photo and
+links shown on course pages come from the account. The new studio menu leaves the entry out.
+
+**Options**
+- **A (recommended):** leave it out for the demo. Instructors edit their name and photo in Account.
+- **B:** build a studio Profile page (public bio, headline, links, photo), shown on course pages and a public
+  instructor page. This is a small milestone of its own.

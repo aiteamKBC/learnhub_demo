@@ -7,6 +7,7 @@ import { useIsOrgAdmin } from '@/features/org/api'
 
 import { cn } from '@/lib/cn'
 import { radioKeyDown, radioTabIndex } from '@/lib/radio'
+import { leavePage } from '@/lib/unsaved'
 
 import { useRecordedCheckout } from './api'
 import { gbp } from './format'
@@ -76,7 +77,7 @@ export function SeatNotice({ seats }: { seats: Seats }) {
     offeringId &&
     checkout.mutate(
       { offeringId, quantity: seats.short },
-      { onSuccess: (r) => window.location.assign(r.checkout_url), onError: (e) => toast.error((e as Error).message) },
+      { onSuccess: (r) => leavePage(r.checkout_url), onError: (e) => toast.error((e as Error).message) },
     )
   if (!seats.short)
     return (

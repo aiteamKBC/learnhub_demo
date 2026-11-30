@@ -1062,13 +1062,19 @@ def question_inbox(request, unanswered: bool = True, limit: int = 50):
              "has_instructor_answer": q.has_instructor_answer, "created_at": q.created_at} for q in rows]  # fmt: skip
 
 
+def _waiting_for_reply(qs):
+    """Written reviews with no reply yet: what the menu badge counts and the "Waiting for a
+    reply" filter lists (a star rating alone needs no answer)."""
+    return qs.filter(replied_at__isnull=True).exclude(body="")
+
+
 @router.get("/reviews", response=list[StudioReviewInboxOut])
 def review_inbox(request, unreplied: bool = False, limit: int = 50):
     from apps.engagement.models import Review
 
     qs = Review.objects.filter(course_id__in=_my_course_ids(request), status="published")
     if unreplied:
-        qs = qs.filter(replied_at__isnull=True)
+        qs = _waiting_for_reply(qs)
     rows = qs.select_related("user", "course").order_by("-created_at")[: max(1, min(limit, 200))]
     return [{"id": r.id, "course_id": r.course_id, "course_title": r.course.title, "rating": r.rating, "body": r.body, "author": r.user.full_name,
              "instructor_reply": r.instructor_reply, "created_at": r.created_at} for r in rows]  # fmt: skip
@@ -1149,11 +1155,43 @@ def grade_essay(request, attempt_id: str, body: EssayGradeIn):
 
 
 # ---------------------------------------------------------------- dashboard
+def _waiting(request, ids) -> tuple[int, int]:
+    """Work waiting on the instructor: answers to mark, and learner questions with no reply."""
+    from apps.engagement.models import Question
+
+    with _instructor_view(request):
+        to_mark = (
+            Submission.objects.filter(enrollment__course_id__in=ids, status="submitted").count()
+            + QuizAttempt.objects.filter(enrollment__course_id__in=ids, status="needs_grading").count()
+        )
+    unanswered = Question.objects.filter(
+        course_id__in=ids, hidden_at__isnull=True, has_instructor_answer=False
+    ).count()
+    return to_mark, unanswered
+
+
+class StudioNavCountsOut(Schema):
+    to_mark: int
+    unanswered: int
+    unreplied_reviews: int
+
+
+@router.get("/nav-counts", response=StudioNavCountsOut)
+def nav_counts(request):
+    """Badges in the studio menu (polled once a minute): the dashboard's counts, plus written
+    reviews with no reply yet (a star rating alone needs no answer)."""
+    from apps.engagement.models import Review
+
+    ids = _my_course_ids(request)
+    to_mark, unanswered = _waiting(request, ids)
+    unreplied = _waiting_for_reply(Review.objects.filter(course_id__in=ids, status="published")).count()
+    return {"to_mark": to_mark, "unanswered": unanswered, "unreplied_reviews": unreplied}
+
+
+# ---------------------------------------------------------------- dashboard
 @router.get("/dashboard", response=StudioDashboardOut)
 def dashboard(request):
     """The studio home's KPIs: a handful of aggregate queries, no per-course loops."""
-    from apps.engagement.models import Question
-
     ids = _my_course_ids(request)
     agg = Course.objects.filter(pk__in=ids, deleted_at__isnull=True).aggregate(
         students=Sum("student_count"), ratings=Sum("rating_count"),
@@ -1164,14 +1202,7 @@ def dashboard(request):
     month = Earning.objects.filter(user=request.user, earned_at__gte=month_start).aggregate(
         t=Sum("amount_gbp_minor")
     )
-    with _instructor_view(request):
-        to_mark = (
-            Submission.objects.filter(enrollment__course_id__in=ids, status="submitted").count()
-            + QuizAttempt.objects.filter(enrollment__course_id__in=ids, status="needs_grading").count()
-        )
-    unanswered = Question.objects.filter(
-        course_id__in=ids, hidden_at__isnull=True, has_instructor_answer=False
-    ).count()
+    to_mark, unanswered = _waiting(request, ids)
     ratings = agg["ratings"] or 0
     return {"courses": agg["courses"], "published": agg["live"], "students": agg["students"] or 0,
             "rating_avg": round(float(agg["weighted"] or 0) / ratings, 2) if ratings else 0.0, "rating_count": ratings,

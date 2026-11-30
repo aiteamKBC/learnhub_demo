@@ -1,5 +1,4 @@
 import { CalendarClock, Package as PackageIcon, ShieldAlert, Users, Video } from 'lucide-react'
-import { useEffect } from 'react'
 
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
@@ -66,9 +65,6 @@ function Grid({ items, admin, kind, search = '' }: { items: Package[]; admin: bo
 }
 
 export function PackagesPage() {
-  useEffect(() => {
-    document.title = 'Course packages · LearnHub'
-  }, [])
   return (
     <>
       <PageHeader title="Course packages" description="Buy seats on recorded courses, or ask for live training for your team." />

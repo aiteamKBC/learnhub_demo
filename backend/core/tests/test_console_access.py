@@ -64,7 +64,34 @@ class ConsoleAccessTest(SchemaTransactionTestCase):
         self.assertEqual([g["key"] for g in people["groups"]], ["instructors"])  # Tom teaches
         self.assertEqual(self.client.get(f"{API}/console/search?q=s").json()["groups"], [])  # 2+ characters
         counts = self.client.get(f"{API}/console/nav-counts").json()
-        self.assertEqual(set(counts), {"approvals", "tickets_open", "reports_open", "payout_requests"})
+        self.assertEqual(set(counts), {"approvals", "tickets_open", "reports_open", "payout_requests", "otj_pending",
+                                       "seat_swaps_open", "company_requests_open", "company_cancellations_open",
+                                       "instructor_applications"})  # fmt: skip
+        self.assertEqual(counts["otj_pending"], 0)  # no role that can approve hours
+
+    def test_search_finds_companies_and_programs_only_for_staff_who_can_open_them(self):
+        from apps.catalog import services as cat
+        from apps.identity.models import StaffRole, StaffRoleAssignment, User
+
+        with tenant_context(user_id=self.staff.id, staff=True):
+            cat.create_course(title="Acme apprenticeship", slug="acme-pcp", ownership="platform",
+                              created_by=self.staff, kind="program")  # fmt: skip
+        # self.staff holds Admin (everything): this needs someone who only looks after companies
+        accounts = User.objects.create_user(
+            "accounts@learnhub.example.com", "x", is_staff=True, full_name="Ann"
+        )
+        with tenant_context(staff=True):
+            role = StaffRole.objects.create(name="Company accounts only", permissions=["companies.manage"])
+            StaffRoleAssignment.objects.create(user=accounts, role=role)
+        self.client.force_login(accounts)
+        keys = lambda: [g["key"] for g in self.client.get(f"{API}/console/search?q=acme").json()["groups"]]  # noqa: E731
+        self.assertEqual(keys(), ["companies"])  # programs need programs.build or cohorts.manage
+        with tenant_context(staff=True):
+            role = StaffRole.objects.create(name="Curriculum designer", permissions=["programs.build"])
+            StaffRoleAssignment.objects.create(user=accounts, role=role)
+        self.assertEqual(keys(), ["programs", "companies"])  # and the program isn't listed as a course
+        hit = self.client.get(f"{API}/console/search?q=acme").json()["groups"][0]["hits"][0]
+        self.assertTrue(hit["url"].startswith("/console/programs/"))
 
 
 class SettingsRegistryTest(SchemaTransactionTestCase):

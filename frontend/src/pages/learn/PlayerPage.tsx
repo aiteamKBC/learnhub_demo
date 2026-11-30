@@ -15,6 +15,7 @@ import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { type Lecture, type Player, certificatePdfUrl, useEnrollmentId, useLecture, usePlayer } from '@/features/learning/api'
 import { cn } from '@/lib/cn'
 import { useCountUp, useFill } from '@/lib/motion'
+import { usePageName } from '@/lib/page-name'
 import { Link, useNavigate } from '@/lib/router'
 import { timetable } from '@/lib/schedule'
 
@@ -89,9 +90,7 @@ export function PlayerPage() {
     lastPct.current = p.progress_pct
   }, [p])
 
-  useEffect(() => {
-    if (p) document.title = `${lecture.data?.title ? `${lecture.data.title} · ` : ''}${p.title} · LearnHub`
-  }, [p, lecture.data?.title])
+  usePageName(p ? `${lecture.data?.title ? `${lecture.data.title} · ` : ''}${p.title}` : null)
 
   if (lookup.notEnrolled) {
     return <Navigate to={`/courses/${route.slug}`} replace />

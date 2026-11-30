@@ -196,6 +196,8 @@ class PlayerApiTest(ApiBase):
         video, article, quiz, assignment = (lec["key"] for lec in player["sections"][0]["lectures"])
 
         v = self.get(f"/learning/enrollments/{enrol}/lectures/{video}").json()
+        # "Continue: <lesson>" names the lesson just opened
+        self.assertEqual(self.get("/learning/my/courses").json()["items"][0]["last_lecture_title"], "Intro")
         self.assertEqual((v["video"]["kind"], v["next_key"]), ("placeholder", article))
         self.assertEqual(self.post(f"/learning/enrollments/{enrol}/heartbeat",
                                    {"lecture_key": video, "position_sec": 120, "watched_sec": 30}).status_code, 200)  # fmt: skip

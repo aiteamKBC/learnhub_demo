@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowLeft, CalendarDays, CalendarOff, ChevronDown, Pencil, Plus, Trash2, UserMinus, UserPlus, Users, UsersRound } from 'lucide-react'
+import { AlertTriangle, CalendarDays, CalendarOff, ChevronDown, Pencil, Plus, Trash2, UserMinus, UserPlus, Users, UsersRound } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -35,6 +35,7 @@ import {
   useUpdateGroup,
 } from '@/features/programs/api'
 import { ClosureDialog, ClosureRows, useClosureActions } from '@/features/programs/ui'
+import { usePageName } from '@/lib/page-name'
 import { Link } from '@/lib/router'
 import { dayRange, dayWithWeekday, timetable } from '@/lib/schedule'
 
@@ -602,6 +603,8 @@ export function ConsoleCohortPage() {
   const q = useCohort(cohortId)
   const [tab, setTab] = useTabParam(TABS, 'schedule')
   const [editing, setEditing] = useState(false)
+  // breadcrumb: Programs › the program › this cohort
+  usePageName(q.data?.name, q.data ? [{ to: `/console/programs/${q.data.program_id}`, label: q.data.program_title }] : undefined)
   if (q.error) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
   if (!q.data)
     return (
@@ -621,11 +624,6 @@ export function ConsoleCohortPage() {
   return (
     <div className="grid gap-6 animate-reveal">
       <PageHeader
-        back={
-          <Link to={`/console/programs/${c.program_id}`} className="inline-flex items-center gap-1 text-sm text-muted hover:text-text">
-            <ArrowLeft className="size-4" aria-hidden /> {c.program_title}
-          </Link>
-        }
         title={
           <span className="inline-flex flex-wrap items-center gap-3">
             {c.name} <StatusPill status={statusTone(c.status)} label={COHORT_STATUS[c.status]} />

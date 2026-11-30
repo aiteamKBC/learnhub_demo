@@ -20,6 +20,7 @@ import { API_BASE_URL } from '@/lib/env'
 import { cn } from '@/lib/cn'
 import { duration, relativeDate, shortDate } from '@/lib/format'
 import { reducedMotion } from '@/lib/motion'
+import { useUrlState } from '@/lib/url-state'
 
 const QUEUE_TABS = ['all', 'new', 'changes', 'templates'] as const
 const QUEUE_LABEL: Record<QueueTab, string> = { all: 'All', new: 'New courses', changes: 'Course changes', templates: 'Certificate templates' }
@@ -27,7 +28,7 @@ const LABEL_TONE: Record<string, 'primary' | 'warning' | 'info' | 'danger'> = { 
 
 // ---------------------------------------------------------------- queue (left)
 function Queue({ tab, setTab, selected, onPick }: { tab: QueueTab; setTab: (t: QueueTab) => void; selected: string; onPick: (i: QueueItem) => void }) {
-  const [q, setQ] = useState('')
+  const [q, setQ] = useUrlState('q')
   const term = useDebounced(q, 250)
   const { data, error, refetch, isLoading } = useApprovalQueue(tab, term)
   const counts = data?.counts

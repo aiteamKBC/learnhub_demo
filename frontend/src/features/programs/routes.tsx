@@ -1,17 +1,15 @@
 /** Programs (M18): console routes and navigation.
  *
  * In app/router.tsx, /console children: ...programsConsoleRoutes (before the '*' route).
- * In pages/console/ConsoleShell.tsx consoleNav: ...programsConsoleNav.
+ * Menu entries: features/console/nav.ts.
  * Each page is its own lazy chunk.
  */
-import { ArrowLeftRight, ClipboardCheck, GraduationCap, KeyRound, Presentation, School } from 'lucide-react'
-import { lazy, Suspense, type ComponentType, type ReactNode } from 'react'
+import { Suspense, type ReactNode } from 'react'
 import type { RouteObject } from 'react-router-dom'
 
 import { PageSpinner } from '@/app/guards'
-import type { NavSection } from '@/components/layout/WorkspaceLayout'
+import { named } from '@/lib/preload'
 
-const named = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) => lazy(() => load().then((m) => ({ default: m[name] })))
 const page = (el: ReactNode) => <Suspense fallback={<PageSpinner />}>{el}</Suspense>
 
 const ProgramsPage = named(() => import('@/pages/console/programs/ProgramsPage'), 'ConsoleProgramsPage')
@@ -63,19 +61,5 @@ export const programsConsoleRoutes: RouteObject[] = [
     path: 'roles',
     element: page(<RolesPage />),
     handle: { title: 'Staff roles · Console', art: 'orgchart' },
-  },
-]
-
-export const programsConsoleNav: NavSection[] = [
-  {
-    title: 'Programs',
-    items: [
-      { to: '/console/programs', label: 'Programs', Icon: GraduationCap, perm: ['programs.build', 'cohorts.manage'] },
-      { to: '/console/teaching', label: 'My teaching', Icon: School, perm: ['groups.teach', 'cohorts.manage'] },
-      { to: '/console/workshops', label: 'Workshops', Icon: Presentation, perm: ['cohorts.manage', 'groups.teach'] },
-      { to: '/console/otj', label: 'Hours to approve', Icon: ClipboardCheck, perm: ['cohorts.manage', 'groups.teach'] },
-      { to: '/console/seat-swaps', label: 'Seat swaps', Icon: ArrowLeftRight, perm: 'seats.approve_swap' },
-      { to: '/console/roles', label: 'Staff roles', Icon: KeyRound, perm: 'roles.manage' },
-    ],
   },
 ]

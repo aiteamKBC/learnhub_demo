@@ -82,10 +82,19 @@ def create_media(**fields) -> MediaAsset:
 
 
 # ---------------------------------------------------------------- courses
+# Fixed learner pages live at /learn/<word>; a course with one of these slugs could never be
+# opened at /learn/<slug> (the fixed page wins). Add a word here when a new /learn page lands.
+RESERVED_SLUGS = frozenset({"live", "required", "certificates", "achievements", "inclusion"})
+
+
 @authored
 def create_course(
     *, title: str, slug: str, ownership: str, created_by, owner_org_id=None, **fields
 ) -> Course:
+    if slug.strip().lower() in RESERVED_SLUGS:
+        raise ServiceError(
+            "slug_reserved", f"“{slug}” is used by a LearnHub page. Choose another web address."
+        )
     if (ownership == Course.Ownership.ORGANIZATION) != (owner_org_id is not None):
         raise ServiceError("ownership", "Company-private courses need an owner company, and only they do.")
     course = Course.objects.create(

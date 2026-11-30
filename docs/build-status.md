@@ -2,6 +2,24 @@
 
 Maintained by Claude Code (`/status`) and read by the planner session. Newest milestone first.
 
+## Merge of main (navigation upgrade) into company-signup (2026-11-30)
+
+Every conflict was resolved by keeping both sides:
+- **Kept from main:** the navigation structure (one menu list per area, tabs, Switch to, search and jump, leave-without-saving, live badges).
+- **Your rules, added to the new menus** in `lib/nav.ts` (`shop` and `instructor` flags) and `nav-access.ts`:
+  - company accounts see no shop links in the learner sidebar, avatar menu, phone drawer and bottom bar;
+  - only instructors see the studio Money pages;
+  - every console entry carries its area permission (`features/console/nav.ts`), matching the server since `identity 0007_console_area_permissions`. A page someone can't open shows "No access", and staff without the dashboard are sent to the first page they can open;
+  - Marketplace is in the business menu;
+  - the Switch to menu keeps company accounts in their company.
+- **Console search and badges:** main's new groups and counts, each behind its permission.
+- **`MeOut.staff_permissions`:** was declared twice after the merge. Now one typed list with all 15 codes, as `test_me_permissions` requires.
+- **Migrations:** `identity 0009_merge_admin_seat_swaps` joins the two `0007`s. It has no operations, because both only add codes after checking first.
+  - Dev already has both `0007`s; only `0009` (one row in `django_migrations`) is waiting.
+  - e2e and production still need main's `0007_admin_role_seat_swaps`.
+- **`NEEDS-USER.md`:** main's question is now #5.
+- **Checks:** ruff, the format check, `makemigrations --check`, `tsc -b` and `vite build` pass (entry 207.8 kB: main's 202 kB plus M24–M27). The end-to-end scripts haven't been re-run since the merge.
+
 ## Company library: only own, plan and bought courses (2026-11-30, user decision "option A")
 
 **Decision.** This replaces the old rule that every company could assign the whole LearnHub library for free. A company's library now has three kinds of course:
@@ -367,6 +385,205 @@ four programs written by us, inspired by LMS_v2's module titles and weekly rhyth
   inline tasks) for that one command. Not run on e2e or production.
 - The seed tests were cut off by Neon dropping the connection ("terminating connection due to administrator
   command"); the file checks passed. Re-run `apps.delivery.tests.test_seed_programs` when Neon is quiet.
+
+## Navigation upgrade (2026-11-28, user request)
+
+Plan: `/home/kent/.claude/plans/lovely-leaping-starlight.md`.
+
+User decisions:
+- build all four packages;
+- merge related pages into tabs, with URLs unchanged;
+- a fix migration for the Admin role;
+- "Switch to" replaces "Learning as", with a follow-up decision on the company in use (end of this section).
+
+### Built
+
+**One navigation list per area.**
+- Lists: `features/{console,org,studio,learning}/nav.ts`, using the types and helpers in `lib/nav.ts`.
+- What it drives: sidebars, the phone bottom bar, the Account page's phone shortcuts, the avatar menu, search and badges.
+- Who sees what: menus show only what the person can open.
+  - Console items are filtered by staff permission, using a new `staff_permissions` field on `/identity/me`.
+  - Business pages that are admin-only are hidden from managers.
+  - A shared "No access" state says which permission to ask for.
+  - Managers with no units get a friendly page.
+
+**Shorter menus.**
+
+| Area | Before | After | Notes |
+|---|---|---|---|
+| Console | 33 links | 16 entries | |
+| Business | 22 links | 12 entries | |
+| Learner | — | two groups | Adds "My live training" for company members, and the Inclusion test on phones. |
+
+- An entry's sub-pages show as a tab strip.
+- Groups fold and unfold (remembered).
+- An icon-only mode with tooltips (remembered).
+- Badges with live counts.
+
+**Switching area.**
+- One "Switch to" menu (`WorkspaceSwitcher`) replaces the Company dashboard and Admin console buttons (`AdminButtons.tsx` removed).
+- It sits in the workspace sidebar, the public header from 1024 px up, and every phone drawer.
+- The avatar menu keeps only personal items, now including Account, Orders and Help.
+
+**Finding your way.**
+- Scroll restoration:
+  - a new page opens at the top;
+  - Back returns to your place;
+  - a filter, tab or panel change only in the query string doesn't jump to the top (a custom `getKey`).
+- Focus moves to `<main>` with a page announcement.
+- A skip link in every layout.
+- Tab titles read "Name · Area · LearnHub" (`usePageName`). Hard-coded `document.title` was removed from 11 pages.
+- Breadcrumbs on workspace detail pages, with a history-aware `BackLink`.
+- Help and support works inside the business area (`/business/support`).
+- The 404 page and workspace logos go to that area's home.
+
+**Search and jump.**
+- `JumpSearch` in the console, business and studio headers groups its results as pages, records, "Needs attention" and recently opened.
+- The learner header search adds your pages, your courses, Continue and recent pages.
+- Ctrl K / ⌘K or "/" opens it. On phones it opens full screen.
+
+**Phone and tablet.**
+- A public-site drawer below 1024 px, with Log in / Sign up for visitors.
+
+**Live counts and "continue".**
+- Console `nav-counts` gains:
+  - hours to approve;
+  - seat swaps;
+  - company requests;
+  - company cancellations;
+  - instructor applications.
+
+  Each is filled in only for staff who hold its permission.
+- New `GET /org/nav-counts`:
+  - managers: people overdue, scoped to their units;
+  - admins also get invites, requests, swaps waiting and cancellations.
+- New `GET /studio/nav-counts`: to mark, unanswered questions and unreplied written reviews.
+- Badges refresh after any successful change (a `MutationCache` in `api/queryClient.ts`), as well as every 60 s.
+- `MyCourse.last_lecture_title` feeds a "Continue: lesson" card on the learner sidebar. It adds one query per page, not per row.
+
+**Other backend changes.**
+- Console search gets programs and cohorts groups (only for staff who can open them) and a companies group.
+- Reserved course slugs: `live`, `required`, `certificates`, `achievements` and `inclusion` are refused for new courses. A read-only check found no existing course on dev that uses one.
+
+**Bundle.**
+- The business and studio layouts now load lazily.
+- The entry file grew from 148 to 199 kB because Rolldown folded the former side chunks into it (sonner, the notification bell, menus, icons).
+- Measured as all the JavaScript loaded at start-up, it went **down** from 722 kB (225 kB gzipped, 34 files) to 718 kB (219 kB gzipped, 9 files).
+
+### Migration
+- `identity 0007_admin_role_seat_swaps` adds `seats.approve_swap` to the built-in Admin staff role. It changes one existing row (approved).
+- **Applied to dev on 2026-11-28** with `migrate --database owner`.
+- The first run failed safely and was rolled back. The project router sends model writes to `default`, so the save now passes `using=` explicitly.
+- **e2e and production:** still to run.
+
+### Review
+The `reviewer` agent found no isolation gap.
+
+Fixed:
+- Query-only URL changes scrolled to the top.
+- Badges stayed stale for up to a minute after a change.
+- The course builder showed two back links and the wrong breadcrumb. It is now named after the course, and in staff mode it reads Console › Courses.
+- `aria-current` was missing on highlighted entries for sub-pages.
+- Badges weren't announced to screen readers.
+- The studio badge claimed to count reviews; it now does.
+- A manager with no units polled the counts into 403s.
+- Duplicate ids between the drawer and the hidden sidebar.
+- Recent pages outlived sign-out (now cleared).
+
+Tests added:
+- a manager's overdue count covers their units only;
+- the seat-swap badge is filled only with the permission.
+
+### Checks
+- New backend tests:
+  - `identity/tests/test_me_permissions.py`;
+  - `catalog/tests/test_reserved_slugs.py`;
+  - `org/tests/test_nav_counts.py`;
+  - additions to the console access, studio, learner and program seat tests.
+- ruff is clean and `makemigrations --check` is clean.
+- `tsc -b` and `vite build` pass; oxlint shows warnings only.
+- **Not run:**
+  - E2E (`e2e_nav.js` is not written yet);
+  - the phone check;
+  - the light and dark screenshots.
+
+  `backend/.env.e2e` must point at learnhub's own e2e branch first.
+
+### Company in use (user decision, same day)
+"Learning as › Personal" was the only way back to the personal space. The company in use also decides:
+- whether a studio course is company-private;
+- which company enrolments a course page counts;
+- how support tickets are tagged.
+
+Decision: Marketplace, My learning, Admin console and "Train your team" in "Switch to" go back to the personal space. Instructor studio keeps the company, so company admins can still build its courses, and the menu says which company is in use. The avatar menu's subtitle shows the company in use everywhere. Required training and My live training list every company, so they don't depend on it.
+
+### Assign training: course details (user request, same day)
+Step 1 of `/business/assign` has a details panel for the picked course (`features/org/AssignCourseDetails.tsx`). On wide screens it sits beside the list and stays in view; on phones it sits below. It shows:
+- the company's assigned and finished numbers;
+- length, level, instructors, rating, learners, CPD hours and topics;
+- the description and the sections with their lessons;
+- a link to the full course page.
+
+It reuses the catalogue detail endpoint, so there was no backend change. tsc and the build pass. Not yet checked by screenshot or phone check.
+
+### Navigation, round 2 (2026-11-30, user picked ideas 1–4)
+Illustrated for reviewers in `docs/navigation-changes.md` (sections 8–11).
+
+1. **Preloading.**
+   - `lib/preload.ts`: `named()` replaces the four copies of the lazy helper.
+   - Links (`lib/router.tsx`) load the target page's chunks when pointed at for 80 ms, on focus or on touch. Skipped for new tabs and when the browser saves data.
+   - Route `handle.prefetch` also warms the data for `/courses/:slug` (`prefetchCourse`, with `currencyNow()`) and the business person page (`prefetchPerson`). Both share `queryOptions` with the page's hook.
+   - JumpSearch warms the highlighted result.
+2. **Filters in the address.**
+   - `lib/url-state.ts` `useUrlState`: local state, then a debounced history replace. Writes in the same moment are batched, and its own writes are marked. A foreign navigation or POP only wins when it changes that key.
+   - Applied to 25 console list files (key list in navigation-changes.md §9) by a helper agent, then reviewed.
+   - Fixed along the way: Inclusion results' old effect wrote a cleared search back.
+3. **Unsaved changes.**
+   - One store (`lib/unsaved.ts`) and one prompt (`components/ui/unsaved.tsx`, in SiteRoot, a single `useBlocker`) replace the builder's hook and the curriculum's own blocker. Two blockers on one page break each other.
+   - New on 16 forms; 5 existing ones (4 builder tabs, console Settings) moved onto it. List in §10.
+   - `release()` covers forms that move on after saving.
+4. **Needs attention.**
+   - All three dashboards already had the panel. They now also list the badge-counted work they missed (§11), via `waitingFor()` in `lib/nav.ts`, filtered like the menu.
+
+Also: `AssignPage.tsx` had been reformatted by prettier defaults (571 changed lines). It was rebuilt from HEAD plus the real change (93 lines), with identical behaviour. The repo has no prettier config; the house style is single quotes, no semicolons and long lines.
+
+Bundle: entry 199 → 202 kB (preloader and prompt). All start-up JavaScript went 718 → 706 kB (219 → 216 kB gzipped). `tsc -b` and `vite build` pass. No backend change.
+
+Reviewer findings, all fixed:
+- the browser's "Leave site?" fired on Stripe, portal, download and sign-out redirects; all now use `leavePage()`;
+- Q&A, Communications and log-hours forms lost text when only the query changed; they use `query: true`, and the prompt ignores filter writes;
+- filter typing flooded recent pages; now skipped, with one entry per page;
+- a late filter write could land on the next page; writes are dropped once the path changes;
+- the studio review count and its "Waiting for a reply" list now share one rule (backend `_waiting_for_reply`, test added);
+- dashboard wording now says "refund or change"; the instructor applications row opens its tab; no "nothing needs you" flash while counts load;
+- typed filters gained `allowed`; Courses and Promotions tabs clear their filters;
+- touch preloading waits for the finger to stay put;
+- import order and comment placement.
+
+Kept as they are, deliberately:
+- "Clear filters" makes one address replace per filter; the result is correct.
+- Badges refresh on any change; this was the earlier decision.
+
+The reviewer also showed that the marking "carry-over" bug reported earlier wasn't real: the form was already keyed by item. That change was reverted.
+
+Pre-existing issues the helper noticed, not fixed:
+- console Tickets: "All statuses" can't be chosen;
+- Pricing "Export CSV" ignores the search box;
+- Token pricing tabs aren't in the address;
+- Templates: typing in the template search can swap the open template without asking.
+
+Not run: E2E, the phone check and screenshots (the `.env.e2e` blocker, as above).
+
+### Backend suite (same day)
+The full run (537 tests) lost its Neon connection many times. Nearly every one of its 216 errors was a dropped connection. Re-running the affected apps (163 tests), then the remaining failures on their own, found:
+- **Fixed: the new studio badge test.** It expected an unreplied review that the test never created. It now creates a written review (counted) and a rating-only one (not counted), replies, and checks the count drops to 0.
+- **Fixed: a date bug in `delivery.tests.test_records`.** A teaching week ends on Friday, so at the weekend three weeks have ended, not two. The test failed every Saturday and Sunday. Only the test changed.
+- **Passes on its own: `integrations.tests.test_sync`** (26 tests). The earlier errors came from a deadlock while clearing tables, which then broke the following tests.
+- **Still failing, not from this work: 3 heartbeat tests in `learning.tests.test_learning`.** They import `fakeredis`, which is neither installed nor in `requirements-dev.txt` (since commit 8fc30a9). Adding it needs the user's yes.
+
+Neon was very slow throughout, at about a minute per test. A clean full run is still owed.
+
+After the review fixes: `core.tests.test_api_studio` passes (7 tests, including the shared "waiting for a reply" rule). Ruff, `tsc -b`, oxlint and `vite build` are clean. The entry file is 202 kB; all start-up JS is 707 KiB, down from 718.
 
 ## Inclusion test (2026-11-25, user request)
 

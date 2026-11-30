@@ -16,6 +16,7 @@ import { DetailSheet, LoadMore, StatusPill, useParam } from '@/features/console/
 import { useDebounced } from '@/features/org/ui'
 import { cn } from '@/lib/cn'
 import { relativeDate } from '@/lib/format'
+import { useUrlState } from '@/lib/url-state'
 import { RichText } from '@/pages/studio/builder/curriculum/RichText'
 
 const minutes = (m: number | null | undefined) => (m == null ? '–' : m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`)
@@ -270,7 +271,7 @@ export function TicketsTab() {
   const [status, setStatus] = useParam('status')
   const [category, setCategory] = useParam('category')
   const [priority, setPriority] = useParam('priority')
-  const [q, setQ] = useState('')
+  const [q, setQ] = useUrlState('q')
   const [creating, setCreating] = useState(false)
   const debounced = useDebounced(q)
   const filters = { status: status || 'active', category, priority, q: debounced.trim() }

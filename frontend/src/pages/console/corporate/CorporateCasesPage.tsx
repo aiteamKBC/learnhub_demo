@@ -1,5 +1,5 @@
 import { Building2, PoundSterling, ShieldAlert, Undo2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -29,6 +29,7 @@ import { fullDate } from '@/features/corporate/format'
 import { money } from '@/lib/format'
 import { QueryBlock, StatusBadge } from '@/features/corporate/ui'
 import { useDebounced } from '@/features/org/ui'
+import { useUrlState } from '@/lib/url-state'
 
 const TABS = ['requests', 'departures'] as const
 type Tab = (typeof TABS)[number]
@@ -102,7 +103,7 @@ function Refund({ c, onClose }: { c: CnCancellation; onClose: () => void }) {
 }
 
 function Requests() {
-  const [status, setStatus] = useState('')
+  const [status, setStatus] = useUrlState('status')
   const q = useCnCancellations(status)
   const review = useCnReviewCancellation()
   const [deciding, setDeciding] = useState<{
@@ -366,9 +367,6 @@ function Departures() {
 
 export function ConsoleCorporateCasesPage() {
   const [tab, setTab] = useTabParam(TABS, 'requests')
-  useEffect(() => {
-    document.title = 'Refunds and departures · Console · LearnHub'
-  }, [])
   return (
     <>
       <PageHeader title="Refunds and departures" description="Company refund requests, and what happens when an employee leaves." />

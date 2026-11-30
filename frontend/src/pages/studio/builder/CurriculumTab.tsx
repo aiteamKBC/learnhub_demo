@@ -9,12 +9,13 @@ import type { StudioCourse } from '@/features/studio/api'
 import { cn } from '@/lib/cn'
 import { reducedMotion } from '@/lib/motion'
 import { Link } from '@/lib/router'
+import { useUnsavedChanges } from '@/lib/unsaved'
 
 import { AddLessonDialog, type Adding } from './curriculum/AddLesson'
 import { BulkUploadDialog } from './curriculum/BulkUpload'
 import { CourseContent } from './curriculum/CourseContent'
 import { LessonEditor } from './curriculum/LessonEditor'
-import { DISCARD, useUnsavedGuard } from './curriculum/shared'
+import { DISCARD } from './curriculum/shared'
 
 /** Where a lesson sits: its module and its "1.2" number. */
 function locate(course: StudioCourse, id: string | null) {
@@ -45,7 +46,7 @@ export function CurriculumTab({ course }: { course: StudioCourse }) {
   const [bulk, setBulk] = useState(false)
   const [highlight, setHighlight] = useState<string | null>(null)
   // asks before leaving the page, and before switching lesson (that's a navigation too)
-  useUnsavedGuard(dirty && !!lecture)
+  useUnsavedChanges(dirty && !!lecture, { query: true, message: "Your changes to this lesson haven't been saved yet. If you open another lesson or page now, they'll be lost." })
 
   const select = (id: string | null) => {
     const next = new URLSearchParams(params)

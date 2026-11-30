@@ -39,6 +39,7 @@ import { dateTime, toMajor, toMinor } from '@/features/console/money-ui'
 import { ConfirmDialog, LoadMore } from '@/features/console/ui'
 import { useDebounced } from '@/features/org/ui'
 import { count } from '@/lib/format'
+import { useUrlState } from '@/lib/url-state'
 
 /** Console > Token pricing. Packs, exchange rate, custom top-up policy, bonus campaigns and the
  * audit trail. Everything is server-authoritative; the bonus-campaign funding model is not yet
@@ -100,7 +101,7 @@ function computeFair(gbpMinor: number | undefined, tokensPerGbpMinor: number | u
 }
 
 function CoursesTab() {
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useUrlState('q')
   const [selected, setSelected] = useState<string | null>(null)
   const courses = useTokenCourses(useDebounced(search.trim(), 300))
   const rows = courses.data?.pages.flatMap((p) => p.items) ?? []

@@ -1,24 +1,22 @@
-import { BookOpen, Building2, ClipboardCheck, CreditCard, DollarSign, FileBarChart, GraduationCap, HeartHandshake, LayoutDashboard, LifeBuoy, MessageSquare, Network, Plug, ShieldCheck, UserPlus, Users, Wallet } from 'lucide-react'
-import { lazy, Suspense, type ReactNode } from 'react'
+import { Suspense, type ReactNode } from 'react'
 import { createBrowserRouter, Navigate, Outlet } from 'react-router-dom'
 
-import { BusinessLayout } from '@/components/layout/BusinessLayout'
 import { useMe } from '@/features/identity/auth'
 import { LearnerLayout } from '@/components/layout/LearnerLayout'
 import { PublicLayout } from '@/components/layout/PublicLayout'
 import { SetupLayout } from '@/components/layout/SetupLayout'
 import { SiteRoot } from '@/components/layout/SiteRoot'
-import { type NavSection, WorkspaceLayout } from '@/components/layout/WorkspaceLayout'
-import { corporateBusinessNav, corporateBusinessRoutes, corporateConsoleRoutes, corporateLearnerRoutes } from '@/features/corporate/routes'
+import { prefetchCourse } from '@/features/catalog/api'
+import { corporateBusinessRoutes, corporateConsoleRoutes, corporateLearnerRoutes } from '@/features/corporate/routes'
 import { programsConsoleRoutes } from '@/features/programs/routes'
 import { inclusionConsoleRoutes } from '@/features/inclusion/routes'
+import { named, type PrefetchHandle, setPreloadRoutes } from '@/lib/preload'
 import { NotFoundPage } from '@/pages/StatusPages'
 
 import { PageSpinner, RequireAuth, RequireManager, RequireRole } from './guards'
 
-// Every page is its own chunk: visitors download the marketplace only.
-const named = <K extends string>(load: () => Promise<Record<K, React.ComponentType>>, name: K) =>
-  lazy(() => load().then((m) => ({ default: m[name] })))
+// Every page is its own chunk: visitors download the marketplace only. Links load a page's
+// chunk early when pointed at (lib/preload.ts).
 const HomePage = named(() => import('@/pages/HomePage'), 'HomePage')
 const CoursesPage = named(() => import('@/pages/CoursesPage'), 'CoursesPage')
 const CoursePage = named(() => import('@/pages/CoursePage'), 'CoursePage')
@@ -80,6 +78,8 @@ const GradingPage = named(() => import('@/pages/studio/GradingPage'), 'GradingPa
 const QuestionsPage = named(() => import('@/pages/studio/QuestionsPage'), 'QuestionsPage')
 const RevenuePage = named(() => import('@/pages/studio/RevenuePage'), 'RevenuePage')
 const PayoutsPage = named(() => import('@/pages/studio/PayoutsPage'), 'PayoutsPage')
+const BusinessLayout = named(() => import('@/components/layout/BusinessLayout'), 'BusinessLayout')
+const StudioLayout = named(() => import('@/components/layout/StudioLayout'), 'StudioLayout')
 const ConsoleShell = named(() => import('@/pages/console/ConsoleShell'), 'ConsoleShell')
 const ConsoleDashboardPage = named(() => import('@/pages/console/DashboardPage'), 'ConsoleDashboardPage')
 const ConsoleCoursesPage = named(() => import('@/pages/console/CoursesPage'), 'ConsoleCoursesPage')
@@ -103,61 +103,11 @@ const ConsoleTokenPricingPage = named(() => import('@/pages/console/b2c/TokenPri
 const ConsoleWalletsPage = named(() => import('@/pages/console/b2c/AdminWalletPage'), 'AdminWalletPage')
 const ConsolePackagesPage = named(() => import('@/pages/console/b2c/AdminPackagesPage'), 'AdminPackagesPage')
 
+type Handle = PrefetchHandle & { title?: string; art?: string }
 const page = (el: ReactNode) => <Suspense fallback={<PageSpinner />}>{el}</Suspense>
 
-const businessNav: NavSection[] = [
-  { items: [{ to: '/business', label: 'Overview', Icon: LayoutDashboard, end: true }] },
-  {
-    title: 'Compliance',
-    items: [
-      { to: '/business/matrix', label: 'Training matrix', Icon: ClipboardCheck },
-      { to: '/business/requirements', label: 'Requirements', Icon: ShieldCheck },
-      { to: '/business/reports', label: 'Reports', Icon: FileBarChart },
-    ],
-  },
-  {
-    title: 'People',
-    items: [
-      { to: '/business/people', label: 'People', Icon: Users },
-      { to: '/business/units', label: 'Locations & teams', Icon: Network },
-      { to: '/business/invites', label: 'Invitations', Icon: UserPlus },
-      { to: '/business/inclusion', label: 'Inclusion results', Icon: HeartHandshake },
-    ],
-  },
-  {
-    title: 'Learning',
-    items: [
-      { to: '/business/library', label: 'Course library', Icon: BookOpen },
-      { to: '/business/assign', label: 'Assign training', Icon: GraduationCap },
-    ],
-  },
-  ...corporateBusinessNav,
-  {
-    title: 'Company',
-    items: [
-      { to: '/business/billing', label: 'Billing', Icon: CreditCard },
-      { to: '/business/hr-system', label: 'HR system', Icon: Plug },
-      { to: '/business/settings', label: 'Settings', Icon: Building2 },
-      { to: '/support', label: 'B2B support', Icon: LifeBuoy },
-    ],
-  },
-]
-
-const studioNav: NavSection[] = [
-  { items: [{ to: '/studio', label: 'Dashboard', Icon: LayoutDashboard, end: true }, { to: '/studio/courses', label: 'My courses', Icon: BookOpen }] },
-  { title: 'Learners', items: [{ to: '/studio/students', label: 'Students', Icon: Users }, { to: '/studio/grading', label: 'Assignments', Icon: ClipboardCheck }, { to: '/studio/questions', label: 'Q&A and reviews', Icon: MessageSquare }] },
-  { title: 'Money', items: [{ to: '/studio/revenue', label: 'Sales & earnings', Icon: DollarSign }, { to: '/studio/payouts', label: 'Payouts', Icon: Wallet }] },
-]
-
-/** The studio frame. "Money" (an instructor's own sales, earnings and payouts) is only for
- * approved instructors: provider staff who build courses and programs here have none, and
- * must not be shown money screens (user decision 2026-11-28). */
-function StudioShell() {
-  const { data: me } = useMe()
-  const sections = me?.is_instructor ? studioNav : studioNav.filter((s) => s.title !== 'Money')
-  return <WorkspaceLayout area="Instructor" sections={sections} art="blueprint" />
-}
-
+/** Studio money pages are only for approved instructors: provider staff who build courses
+ * and programs there have none (user decision 2026-11-28). The menu hides them too. */
 function InstructorMoney({ children }: { children: ReactNode }) {
   const { data: me } = useMe()
   if (me && !me.is_instructor) return <Navigate to="/studio" replace />
@@ -172,7 +122,7 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
     children: [
       { path: '/', element: page(<HomePage />), handle: { title: 'Online courses and team training' } },
       { path: '/courses', element: page(<CoursesPage />), handle: { title: 'Browse courses' } },
-      { path: '/courses/:slug', element: page(<CoursePage />), handle: { title: 'Course' } },
+      { path: '/courses/:slug', element: page(<CoursePage />), handle: { title: 'Course', prefetch: ({ slug }) => slug && prefetchCourse(slug) } satisfies Handle },
       // component showcase with sample data: local development only, never in the client build
       ...(import.meta.env.DEV ? [{ path: '/design', element: page(<DesignPage />) }] : []),
       { path: '/plans', element: page(<PlansPage />), handle: { title: 'Plans' } },
@@ -238,7 +188,7 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
     element: (
       <RequireAuth>
         <RequireManager>
-          <BusinessLayout sections={businessNav} />
+          {page(<BusinessLayout />)}
         </RequireManager>
       </RequireAuth>
     ),
@@ -249,7 +199,7 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
       { path: 'reports', element: page(<ReportsPage />), handle: { title: 'Reports', art: 'chartgrid' } },
       { path: 'people', element: page(<PeoplePage />), handle: { title: 'People', art: 'orgchart' } },
       { path: 'inclusion', element: page(<CompanyInclusionResultsPage />), handle: { title: 'Inclusion results', art: 'spectrum' } },
-      { path: 'people/:memberId', element: page(<PersonPage />), handle: { title: 'Person', art: 'orgchart' } },
+      { path: 'people/:memberId', element: page(<PersonPage />), handle: { title: 'Person', art: 'orgchart', prefetch: ({ memberId }) => void import('@/features/compliance/api').then((m) => memberId && m.prefetchPerson(memberId)) } satisfies Handle },
       { path: 'units', element: page(<UnitsPage />), handle: { title: 'Locations and teams', art: 'floorplan' } },
       { path: 'hr-system', element: page(<HrSystemPage />), handle: { title: 'HR system', art: 'handover' } },
       { path: 'invites', element: page(<InvitesPage />), handle: { title: 'Invitations', art: 'orgchart' } },
@@ -257,6 +207,9 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
       { path: 'assign', element: page(<AssignPage />), handle: { title: 'Assign training', art: 'mosaic' } },
       { path: 'billing', element: page(<BillingPage />), handle: { title: 'Billing', art: 'ribbons' } },
       { path: 'settings', element: page(<CompanySettingsPage />), handle: { title: 'Company settings', art: 'dials' } },
+      // help stays inside the company area (the same pages as /support)
+      { path: 'support', element: page(<SupportPage />), handle: { title: 'Help and support', art: 'bubbles' } },
+      { path: 'support/:id', element: page(<TicketPage />), handle: { title: 'Support request', art: 'bubbles' } },
       ...corporateBusinessRoutes,
       { path: '*', element: <NotFoundPage art={false} /> },
     ],
@@ -266,7 +219,7 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
     element: (
       <RequireAuth>
         <RequireRole allowed="instructor">
-          <StudioShell />
+          {page(<StudioLayout />)}
         </RequireRole>
       </RequireAuth>
     ),
@@ -322,3 +275,6 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
   },
   { path: '*', element: <Outlet /> },
 ]}])
+
+// links match their path against these to load a page early
+setPreloadRoutes(router.routes)

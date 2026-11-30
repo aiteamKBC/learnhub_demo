@@ -54,6 +54,17 @@ export function useStudioDashboard() {
   return useQuery({ queryKey: ['studio', 'dashboard'], queryFn: () => unwrap(api.GET('/api/v1/studio/dashboard')) })
 }
 
+/** Menu badges (to mark, unanswered), refreshed once a minute, and after every change
+ * (the query client's mutation cache refreshes all "nav-counts" keys). */
+export function useStudioNavCounts() {
+  return useQuery({
+    queryKey: ['studio', 'nav-counts'],
+    queryFn: () => unwrap(api.GET('/api/v1/studio/nav-counts')),
+    refetchInterval: 60_000,
+    staleTime: 30_000,
+  })
+}
+
 export function useStudioCourses() {
   return useQuery({ queryKey: ['studio', 'courses'], queryFn: fetchCourses })
 }

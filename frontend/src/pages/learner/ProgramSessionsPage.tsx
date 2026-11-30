@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarClock, CheckCircle2, Clock, PlayCircle, Presentation, Radio, Users, Video } from 'lucide-react'
+import { CalendarClock, CheckCircle2, Clock, PlayCircle, Presentation, Radio, Users, Video } from 'lucide-react'
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -11,6 +11,7 @@ import { EmptyState, ErrorState, PageHeader } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
 import { type MySession, type MyWorkshop, useBookWorkshop, useEnrollmentId, useMySessions, useMyWorkshops } from '@/features/learning/api'
 import { hours } from '@/features/programs/record'
+import { BackLink } from '@/components/layout/BackLink'
 import { Link } from '@/lib/router'
 import { sessionWhen } from '@/lib/schedule'
 
@@ -143,11 +144,7 @@ export function ProgramSessionsPage() {
     title: string
     recording: Recording
   } | null>(null)
-  const back = (
-    <Link to={`/learn/${slug}`} className="inline-flex items-center gap-1 text-sm text-muted hover:text-text">
-      <ArrowLeft className="size-4" aria-hidden /> Back to the program
-    </Link>
-  )
+  const back = <BackLink fallback={{ to: `/learn/${slug}`, label: 'the program' }} className="mb-0" />
   if (lookup.notEnrolled)
     return (
       <EmptyState

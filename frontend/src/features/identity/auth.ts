@@ -5,6 +5,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError, api, csrfToken, unwrap } from '@/api/client'
 import { forgetInvite } from '@/lib/next'
 import { setCurrentOrgId } from '@/lib/workspace'
+import { leavePage } from '@/lib/unsaved'
+import { forgetVisits } from '@/lib/visits'
 
 const BASE = '/_allauth/browser/v1'
 
@@ -31,7 +33,7 @@ const fetchMe = () => unwrap(api.GET('/api/v1/identity/me'))
 
 /** Does the signed-in staff member hold this permission (core/staff_perms.py)? The server
  * checks it anyway: this only hides controls that would be refused. */
-export function useStaffPerm(code: string) {
+export function useStaffPerm(code: Me['staff_permissions'][number]) {
   const { data: me } = useMe()
   return !!me?.staff_permissions.includes(code)
 }
@@ -298,10 +300,12 @@ export function useLogout() {
       // an invitation, the chosen company and cached lists belong to whoever was signed in
       forgetSession(qc)
       setSignupAudience('learner') // a half-finished organisation sign-up never carries over
+      // recent pages and Back labels name people and records
+      forgetVisits()
       // A full reload to the home page guarantees a clean logged-out state with no stale,
       // user-scoped cache lingering (a client-side navigate can leave the UI showing the
       // old session until the next manual refresh).
-      window.location.assign('/')
+      leavePage('/')
     },
   })
 }

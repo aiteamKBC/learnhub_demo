@@ -8,7 +8,7 @@ import { Card } from '@/components/ui/card'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { Field, Input, NativeSelect, Textarea } from '@/components/ui/input'
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@/components/ui/menu'
-import { EmptyState, ErrorState, PageHeader } from '@/components/ui/misc'
+import { EmptyState, LoadError, PageHeader } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
 import { LoadMore } from '@/features/console/ui'
 import { type WorkshopRow, useMeetingNow, usePrograms, useProgram, useSaveWorkshop, useWorkshops } from '@/features/programs/api'
@@ -263,7 +263,7 @@ export function ConsoleWorkshopsPage() {
       />
       {upload.element}
       {q.error ? (
-        <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
+        <LoadError error={q.error} need="Manage cohorts or Teach groups" onRetry={() => void q.refetch()} />
       ) : !rows ? (
         <div className="grid gap-3" aria-busy="true">
           {Array.from({ length: 3 }, (_, i) => (
