@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardHeader } from '@/components/ui/card'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { Field, Input } from '@/components/ui/input'
-import { EmptyState, ErrorState, PageHeader } from '@/components/ui/misc'
+import { EmptyState, ErrorState, LoadError, PageHeader } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, Td, Th, Tr } from '@/components/ui/table'
 import { ConfirmDialog, StatusPill } from '@/features/console/ui'
@@ -16,6 +16,7 @@ import { useCreateProgram, usePrograms, useProviderClosures, useSyncHolidays } f
 import { ClosureDialog, ClosureRows, useClosureActions } from '@/features/programs/ui'
 import { shortDate } from '@/lib/format'
 import { Link, useNavigate } from '@/lib/router'
+import { useUrlState } from '@/lib/url-state'
 
 const err = (e: unknown) => toast.error((e as Error).message)
 
@@ -64,7 +65,7 @@ function ProgramList({ list, term, q, setQ }: { list: ReturnType<typeof useProgr
         </div>
       </div>
       {list.error ? (
-        <ErrorState message={(list.error as Error).message} onRetry={() => void list.refetch()} />
+        <LoadError error={list.error} need="Build programs or Manage cohorts" onRetry={() => void list.refetch()} />
       ) : !rows ? (
         <div className="grid gap-3 p-5" aria-busy="true">
           {Array.from({ length: 4 }, (_, i) => (
@@ -171,7 +172,7 @@ function ProviderClosures({ canManage }: { canManage: boolean }) {
 
 export function ConsoleProgramsPage() {
   const [creating, setCreating] = useState(false)
-  const [q, setQ] = useState('')
+  const [q, setQ] = useUrlState('q')
   const term = useDebounced(q)
   const list = usePrograms(term)
   const first = list.data?.pages[0]

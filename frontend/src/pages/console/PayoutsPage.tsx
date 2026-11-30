@@ -36,6 +36,7 @@ import { PersonCell } from '@/features/console/people-ui'
 import { ConfirmDialog, DetailSheet, gbp, InfoRow, KpiCard, LoadMore, StatusPill, useParam, useTabParam } from '@/features/console/ui'
 import { useDebounced } from '@/features/org/ui'
 import { Link } from '@/lib/router'
+import { useUrlState } from '@/lib/url-state'
 
 const TABS = ['overview', 'requests', 'balances', 'schedule', 'methods', 'history', 'settings'] as const
 type Tab = (typeof TABS)[number]
@@ -187,7 +188,7 @@ function RequestSheet({ id, onClose, ask }: { id: string; onClose: () => void; a
 function Requests() {
   const [status, setStatus] = useParam('status')
   const [requestId, setRequestId] = useParam('request')
-  const [qText, setQText] = useState('')
+  const [qText, setQText] = useUrlState('q')
   const q = useDebounced(qText.trim())
   const list = usePayoutRequests(status, q)
   const rows = list.data?.pages.flatMap((p) => p.items) ?? []
@@ -310,7 +311,7 @@ function Requests() {
 
 // ---------------------------------------------------------------- balances tab
 function Balances() {
-  const [qText, setQText] = useState('')
+  const [qText, setQText] = useUrlState('balances_q')
   const q = useDebounced(qText.trim())
   const b = usePayoutBalances(q)
   return (
@@ -519,7 +520,8 @@ function Schedule() {
 
 // ---------------------------------------------------------------- methods (verify accounts)
 function Methods() {
-  const [all, setAll] = useState(false)
+  const [allParam, setAllParam] = useUrlState('all')
+  const all = allParam === '1'
   const a = usePayoutAccounts(!all)
   const verify = useVerifyAccount()
   const [target, setTarget] = useState<{ id: string; name: string } | null>(null)
@@ -533,7 +535,7 @@ function Methods() {
             <Label htmlFor="show-all-accounts" className="text-sm">
               Show verified too
             </Label>
-            <Switch id="show-all-accounts" checked={all} onCheckedChange={setAll} />
+            <Switch id="show-all-accounts" checked={all} onCheckedChange={(v) => setAllParam(v ? '1' : '')} />
           </div>
         }
       />
@@ -592,8 +594,8 @@ function Methods() {
 
 // ---------------------------------------------------------------- history (scheduled payouts)
 function PayHistory() {
-  const [status, setStatus] = useState('')
-  const [qText, setQText] = useState('')
+  const [status, setStatus] = useUrlState('history_status')
+  const [qText, setQText] = useUrlState('history_q')
   const q = useDebounced(qText.trim())
   const h = usePayoutHistory(status, q)
   const rows = h.data?.pages.flatMap((p) => p.items) ?? []

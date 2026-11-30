@@ -66,3 +66,13 @@ phone check doesn't need it.
 
 Until then I'm running the full backend suite, writing the Programs E2E scripts and running the reviewer over all
 Programs work. None of that needs the branch.
+
+## 4. Navigation upgrade: a "Profile" page for instructors (asked 2026-11-28)
+
+Mockup 15's studio sidebar has a "Profile" entry. There is no instructor profile page yet: the bio, photo and
+links shown on course pages come from the account. The new studio menu leaves the entry out.
+
+**Options**
+- **A (recommended):** leave it out for the demo. Instructors edit their name and photo in Account.
+- **B:** build a studio Profile page (public bio, headline, links, photo), shown on course pages and a public
+  instructor page. This is a small milestone of its own.

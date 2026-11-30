@@ -149,6 +149,21 @@ def _check_unlocked(e: Enrollment, lec: Lecture) -> None:
 
 
 # ---------------------------------------------------------------- my learning
+def _last_lesson_titles(page) -> dict:
+    """(live version, lecture key) -> title for the lesson each enrolment stopped at (1 query)."""
+    from apps.catalog.models import Lecture
+
+    keys = {e.last_lecture_key for e in page if e.last_lecture_key}
+    versions = {e.course.live_version_id for e in page if e.last_lecture_key and e.course.live_version_id}
+    if not keys or not versions:
+        return {}
+    rows = Lecture.objects.filter(version_id__in=versions, lecture_key__in=keys).values_list(
+        "version_id", "lecture_key", "title"
+    )
+    return {(v, k): t for v, k, t in rows}
+
+
+# ---------------------------------------------------------------- my learning
 @router.get("/my/courses", response=MyCoursePage)
 def my_courses(
     request, status: str = "all", slug: str | None = None, cursor: str | None = None, limit: int = 24
@@ -183,6 +198,7 @@ def my_courses(
     rows = list(qs[: limit + 1])
     page = rows[:limit]
     certs = dict(Certificate.objects.filter(enrollment__in=page).values_list("enrollment_id", "id"))
+    lessons = _last_lesson_titles(page)
     items = [
         {
             "enrollment_id": e.id, "course_id": e.course_id, "slug": e.course.slug, "title": e.course.title,
@@ -191,6 +207,7 @@ def my_courses(
             "progress_pct": float(e.progress_pct), "status": e.status, "source": e.source, "org_id": e.org_id,
             "org_name": e.org.name if e.org_id else None, "enrolled_at": e.enrolled_at,
             "last_accessed_at": e.last_accessed_at, "last_lecture_key": e.last_lecture_key,
+            "last_lecture_title": lessons.get((e.course.live_version_id, e.last_lecture_key)),
             "access_expires_at": e.access_expires_at, "certificate_id": certs.get(e.id),
             **_placement(e),
         }

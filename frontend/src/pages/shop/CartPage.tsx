@@ -17,6 +17,7 @@ import { cn } from '@/lib/cn'
 import { useCurrency } from '@/lib/currency'
 import { money } from '@/lib/format'
 import { useNavigate } from '@/lib/router'
+import { leavePage } from '@/lib/unsaved'
 
 export function CartPage() {
   const refundDays = usePublicSettings().settings['payments.refund_window_days']
@@ -41,7 +42,7 @@ export function CartPage() {
       { courseIds: cart.lines.map((l) => l.course.id), currency: cart.currency, coupon: cart.coupon ?? undefined },
       {
         // Stripe hosts the card form: the card never touches LearnHub
-        onSuccess: (r) => (r.checkout_url ? window.location.assign(r.checkout_url) : navigate(`/checkout/success?order=${r.order_id}`)),
+        onSuccess: (r) => (r.checkout_url ? leavePage(r.checkout_url) : navigate(`/checkout/success?order=${r.order_id}`)),
         onError: (e) => toast.error((e as Error).message),
       },
     )

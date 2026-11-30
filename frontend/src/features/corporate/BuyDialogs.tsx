@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent } from '@/components/ui/dialog'
 import { Field, Input, NativeSelect } from '@/components/ui/input'
+import { leavePage } from '@/lib/unsaved'
 
 import { type Package, MODE_LABEL, useRecordedCheckout, useSubmitTrainingRequest } from './api'
 import { gbp } from './format'
@@ -42,7 +43,7 @@ export function SeatsForm({ pkg, footer }: { pkg: Package; footer?: ReactNode })
     checkout.mutate(
       { offeringId: pkg.id, quantity: qty },
       {
-        onSuccess: (r) => window.location.assign(r.checkout_url),
+        onSuccess: (r) => leavePage(r.checkout_url),
         onError: (e) => toast.error((e as Error).message),
       },
     )

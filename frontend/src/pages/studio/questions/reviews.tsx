@@ -11,6 +11,7 @@ import { EmptyState, ErrorState } from '@/components/ui/misc'
 import { useReplyToReview, useReviewInbox, type InboxReview } from '@/features/studio/api'
 import { cn } from '@/lib/cn'
 import { relativeDate } from '@/lib/format'
+import { useUnsavedChanges } from '@/lib/unsaved'
 
 import { ListSkeleton, Segmented } from './shared'
 
@@ -25,7 +26,7 @@ export function ReviewsTab() {
         value={show}
         options={[
           { value: 'all', label: 'All' },
-          { value: 'unreplied', label: 'No reply yet' },
+          { value: 'unreplied', label: 'Waiting for a reply' },
         ]}
         onChange={(v) =>
           setParams(
@@ -74,6 +75,7 @@ function ReviewCard({ review: r }: { review: InboxReview }) {
   const reply = useReplyToReview()
   const [editing, setEditing] = useState(false)
   const [body, setBody] = useState(r.instructor_reply)
+  useUnsavedChanges(editing && body.trim() !== r.instructor_reply.trim() && !reply.isPending)
   const fieldId = `reply-${r.id}`
 
   return (
@@ -105,7 +107,7 @@ function ReviewCard({ review: r }: { review: InboxReview }) {
           className="mt-4 grid gap-2"
           onSubmit={(e) => {
             e.preventDefault()
-            // mutateAsync: under "No reply yet" the card leaves the list once replied
+            // mutateAsync: under "Waiting for a reply" the card leaves the list once replied
             reply
               .mutateAsync({ reviewId: r.id, body: body.trim() })
               .then(() => {

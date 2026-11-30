@@ -38,6 +38,7 @@ import { type CnPurchase, useCnOfferings } from '@/features/corporate/console'
 import { FilesPanel } from '@/features/corporate/FilesPanel'
 import { QueryBlock, StatusBadge } from '@/features/corporate/ui'
 import { useDebounced } from '@/features/org/ui'
+import { useUrlState } from '@/lib/url-state'
 
 const err = (e: unknown) => toast.error((e as Error).message)
 const months = (n: number | null | undefined) => (n ? `${n} month${n === 1 ? '' : 's'}` : 'Not set')
@@ -385,9 +386,9 @@ const FILTERS: Record<string, string> = { '': 'Everyone', current: 'Still in the
 export function InventoryTab() {
   const [cq, setCq] = useState('')
   const companies = useCompanies({ q: useDebounced(cq) })
-  const [orgId, setOrgId] = useState('')
-  const [q, setQ] = useState('')
-  const [status, setStatus] = useState('')
+  const [orgId, setOrgId] = useUrlState('inventory_company')
+  const [q, setQ] = useUrlState('inventory_q')
+  const [status, setStatus] = useUrlState('inventory_status')
   const inv = useCnInventory(orgId, useDebounced(q.trim()), status)
   return (
     <div className="grid gap-6">

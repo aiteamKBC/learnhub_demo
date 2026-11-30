@@ -25,13 +25,14 @@ import {
   useUploadStandard,
 } from '@/features/programs/api'
 import { cn } from '@/lib/cn'
+import { useUrlState } from '@/lib/url-state'
 
 const err = (e: unknown) => toast.error((e as Error).message)
 const MAX_UPLOAD = 2_000_000 // bytes: a standard is a few dozen KB
 
 // ---------------------------------------------------------------- choosing a standard
 function ChooseStandard({ programId }: { programId: string }) {
-  const [q, setQ] = useState('')
+  const [q, setQ] = useUrlState('standards_q')
   const list = useKsbStandards(useDebounced(q))
   const save = useSaveProgramSettings(programId)
   const fetchStd = useFetchStandard()

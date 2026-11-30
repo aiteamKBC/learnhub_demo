@@ -36,6 +36,7 @@ import { ConfirmDialog, DateRangeSelect, DetailSheet, gbp, gbpShort, InfoRow, Kp
 import { useDebounced } from '@/features/org/ui'
 import { cn } from '@/lib/cn'
 import { money } from '@/lib/format'
+import { useUrlState } from '@/lib/url-state'
 import { InvoicesCard } from './SalesPage'
 
 const TABS = ['overview', 'plans', 'subscribers', 'payments', 'changes', 'revenue'] as const
@@ -55,9 +56,9 @@ function RenewalBadge({ renewal }: { renewal: string }) {
 
 // ---------------------------------------------------------------- plans table
 function PlansCard({ onOpen }: { onOpen: (id: string) => void }) {
-  const [text, setText] = useState('')
-  const [status, setStatus] = useState('')
-  const [currency, setCurrency] = useState('')
+  const [text, setText] = useUrlState('q')
+  const [status, setStatus] = useUrlState('status')
+  const [currency, setCurrency] = useUrlState('currency')
   const q = useDebounced(text, 250)
   const plans = usePlans({ q: q.trim(), status, currency })
   const codes = useMemo(() => [...new Set((plans.data ?? []).flatMap((p) => p.prices.map((x) => x.currency)))].sort(), [plans.data])
@@ -396,9 +397,9 @@ function PlanForm({ plan, onDone }: { plan: ConsolePlan | null; onDone: (id?: st
 // ---------------------------------------------------------------- subscribers, payments, changes
 function SubscribersCard({ highlight }: { highlight?: string }) {
   const plans = usePlans()
-  const [text, setText] = useState('')
-  const [plan, setPlan] = useState('')
-  const [status, setStatus] = useState('')
+  const [text, setText] = useUrlState('subscribers_q')
+  const [plan, setPlan] = useUrlState('subscribers_plan')
+  const [status, setStatus] = useUrlState('subscribers_status')
   const q = useDebounced(text, 300)
   const list = useSubscribers({ q: q.trim(), plan, status })
   const cancel = useCancelSubscriber()
@@ -472,7 +473,7 @@ function PaymentsCard() {
 }
 
 function ChangesCard() {
-  const [kind, setKind] = useState('')
+  const [kind, setKind] = useUrlState('type')
   const list = useSubEvents(kind)
   const rows = list.data?.pages.flatMap((p) => p.items) ?? []
   return (

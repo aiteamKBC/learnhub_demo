@@ -307,6 +307,28 @@ export interface paths {
         patch: operations["apps_org_api_update_person"];
         trace?: never;
     };
+    "/api/v1/org/nav-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Nav Counts
+         * @description Counts for the company menu (polled once a minute): what is waiting in the caller's
+         *     area. Managers see their units only; invitations, training requests and refunds are
+         *     admin pages, so only admins get those counts.
+         */
+        get: operations["apps_org_api_nav_counts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/org/invites": {
         parameters: {
             query?: never;
@@ -4249,6 +4271,27 @@ export interface paths {
         put?: never;
         /** Grade Essay */
         post: operations["apps_catalog_studio_grade_essay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/studio/nav-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Nav Counts
+         * @description Badges in the studio menu (polled once a minute): the dashboard's counts, plus written
+         *     reviews with no reply yet (a star rating alone needs no answer).
+         */
+        get: operations["apps_catalog_studio_nav_counts"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -9123,7 +9166,7 @@ export interface paths {
         };
         /**
          * Search
-         * @description Grouped results for the header search (at most `limit` per group, 6 small queries).
+         * @description Grouped results for the header search (at most `limit` per group, about 9 small queries).
          */
         get: operations["apps_platform_console_search_search"];
         put?: never;
@@ -9725,6 +9768,11 @@ export interface components {
             instructor_status: string;
             /** Memberships */
             memberships: components["schemas"]["MembershipOut"][];
+            /**
+             * Staff Permissions
+             * @default []
+             */
+            staff_permissions: ("programs.build" | "cohorts.manage" | "groups.teach" | "roles.manage" | "reports.view" | "seats.approve_swap")[];
         };
         /** MembershipOut */
         MembershipOut: {
@@ -9984,6 +10032,31 @@ export interface components {
             unit_ids?: string[] | null;
             /** Job Role Ids */
             job_role_ids?: string[] | null;
+        };
+        /**
+         * OrgNavCountsOut
+         * @description Badges in the company workspace menu. Admin-only counts are 0 for managers.
+         */
+        OrgNavCountsOut: {
+            /** People Overdue */
+            people_overdue: number;
+            /** Swaps Waiting */
+            swaps_waiting: number;
+            /**
+             * Invites Pending
+             * @default 0
+             */
+            invites_pending: number;
+            /**
+             * Requests Pending
+             * @default 0
+             */
+            requests_pending: number;
+            /**
+             * Cancellations Open
+             * @default 0
+             */
+            cancellations_open: number;
         };
         /** InviteOut */
         InviteOut: {
@@ -10588,6 +10661,8 @@ export interface components {
             last_accessed_at: string | null;
             /** Last Lecture Key */
             last_lecture_key: string | null;
+            /** Last Lecture Title */
+            last_lecture_title?: string | null;
             /** Access Expires At */
             access_expires_at: string | null;
             /** Certificate Id */
@@ -16001,6 +16076,15 @@ export interface components {
              * @default
              */
             feedback: string;
+        };
+        /** StudioNavCountsOut */
+        StudioNavCountsOut: {
+            /** To Mark */
+            to_mark: number;
+            /** Unanswered */
+            unanswered: number;
+            /** Unreplied Reviews */
+            unreplied_reviews: number;
         };
         /** StudioDashboardOut */
         StudioDashboardOut: {
@@ -22723,6 +22807,31 @@ export interface components {
             reports_open: number;
             /** Payout Requests */
             payout_requests: number;
+            /**
+             * Otj Pending
+             * @default 0
+             */
+            otj_pending: number;
+            /**
+             * Seat Swaps Open
+             * @default 0
+             */
+            seat_swaps_open: number;
+            /**
+             * Company Requests Open
+             * @default 0
+             */
+            company_requests_open: number;
+            /**
+             * Company Cancellations Open
+             * @default 0
+             */
+            company_cancellations_open: number;
+            /**
+             * Instructor Applications
+             * @default 0
+             */
+            instructor_applications: number;
         };
         /** ConsoleSeatSwapOut */
         ConsoleSeatSwapOut: {
@@ -24146,6 +24255,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OkOut"];
+                };
+            };
+        };
+    };
+    apps_org_api_nav_counts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgNavCountsOut"];
                 };
             };
         };
@@ -29874,6 +30003,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StudioEssayGradeOut"];
+                };
+            };
+        };
+    };
+    apps_catalog_studio_nav_counts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudioNavCountsOut"];
                 };
             };
         };

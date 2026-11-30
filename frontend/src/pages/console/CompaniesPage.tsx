@@ -29,6 +29,7 @@ import {
 import { ConfirmDialog, DetailSheet, InfoRow, StatusPill, useParam } from '@/features/console/ui'
 import { useDebounced } from '@/features/org/ui'
 import { count, shortDate } from '@/lib/format'
+import { useUrlState } from '@/lib/url-state'
 
 function Kpis() {
   const { data } = useCompanyKpis()
@@ -332,7 +333,7 @@ function CompanyCard({ c, onOpen }: { c: ConsoleCompany; onOpen: () => void }) {
 export function ConsoleCompaniesPage() {
   const [selected, setSelected] = useParam('company')
   const [status, setStatus] = useParam('status')
-  const [q, setQ] = useState('')
+  const [q, setQ] = useUrlState('q')
   const debounced = useDebounced(q)
   const [creating, setCreating] = useState(false)
   const list = useCompanies({ q: debounced.trim(), status })

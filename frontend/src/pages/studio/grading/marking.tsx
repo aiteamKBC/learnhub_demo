@@ -11,11 +11,15 @@ import { Field, Input, Textarea } from '@/components/ui/input'
 import { submissionFileUrl, useGradeEssay, useGradeSubmission, type GradingAttempt, type GradingSubmission } from '@/features/studio/api'
 import { cn } from '@/lib/cn'
 import { relativeDate, shortDate } from '@/lib/format'
+import { leavePage, useUnsavedChanges } from '@/lib/unsaved'
 import { Html } from '@/pages/learn/shared'
 
 type Criterion = { criterion: string; points: number; description?: string }
 
 const kb = (bytes: number) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`)
+
+// the item being marked is ?item=, so opening another one also asks
+const UNSAVED = "Your marking hasn't been saved yet. If you open another piece of work or page now, it will be lost."
 
 /** Plain text from the box becomes simple paragraphs (escaped; the server sanitises again). */
 function toParagraphs(text: string) {
@@ -52,6 +56,7 @@ export function SubmissionMarking({ item, onDone }: { item: GradingSubmission; o
   const [override, setOverride] = useState<string | null>(null)
   const [feedback, setFeedback] = useState('')
   const [downloading, setDownloading] = useState<string | null>(null)
+  const release = useUnsavedChanges((feedback.trim() !== '' || scores.some((v) => v !== '') || override !== null) && !grade.isPending, { query: true, message: UNSAVED })
 
   const rubricTotal = scores.reduce((t, s) => t + (Number(s) || 0), 0)
   const scoreText = override ?? (rubric.length ? String(rubricTotal) : '')
@@ -64,7 +69,7 @@ export function SubmissionMarking({ item, onDone }: { item: GradingSubmission; o
     setDownloading(fileId)
     try {
       const { url } = await submissionFileUrl(fileId)
-      window.location.assign(url) // a signed link that downloads as an attachment
+      leavePage(url) // a signed link that downloads as an attachment
     } catch (e) {
       toast.error(e instanceof ApiError && e.status === 503 ? 'File downloads are not set up on this server yet.' : (e as Error).message)
     } finally {
@@ -88,6 +93,7 @@ export function SubmissionMarking({ item, onDone }: { item: GradingSubmission; o
       })
       .then((r) => {
         toast.success(r.status === 'returned' ? `Returned to ${item.learner} to try again` : `Mark saved. ${item.learner} has been told.`)
+        release()
         onDone()
       })
       .catch((e: Error) => toast.error(e.message))
@@ -238,6 +244,7 @@ function EssayAnswer({ attemptId, questionId, number, prompt, max, answer, last,
   const grade = useGradeEssay()
   const [points, setPoints] = useState('')
   const [feedback, setFeedback] = useState('')
+  const release = useUnsavedChanges((points !== '' || feedback.trim() !== '') && !grade.isPending, { query: true, message: UNSAVED })
   const value = Number(points)
   const valid = points !== '' && value >= 0 && value <= max
   const text = typeof answer === 'string' ? answer : answer == null ? '' : JSON.stringify(answer)
@@ -248,6 +255,7 @@ function EssayAnswer({ attemptId, questionId, number, prompt, max, answer, last,
     grade
       .mutateAsync({ attemptId, body: { question_id: questionId, points: value, feedback: feedback.trim() } })
       .then((r) => {
+        release()
         if (last || r.status === 'graded') {
           toast.success(`Quiz marked: ${Math.round(r.score_pct)}%${r.passed ? ', a pass' : ''}. The learner has been told.`)
           onDone()

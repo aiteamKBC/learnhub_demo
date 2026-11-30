@@ -9,7 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Table, Td, Th, Tr } from '@/components/ui/table'
 import { Tooltip } from '@/components/ui/tooltip'
 import { useMe } from '@/features/identity/auth'
-import { type StudioRevenue, useStudioCourses, useStudioDashboard, useStudioRevenue } from '@/features/studio/api'
+import { type StudioRevenue, useStudioCourses, useStudioDashboard, useStudioNavCounts, useStudioRevenue } from '@/features/studio/api'
 import { cn } from '@/lib/cn'
 import { money, relativeDate } from '@/lib/format'
 import { useFill, useInView } from '@/lib/motion'
@@ -54,9 +54,12 @@ function EarningsChart({ rows }: { rows: StudioRevenue['by_month'] }) {
 }
 
 function Attention({ toMark, unanswered, drafts }: { toMark: number; unanswered: number; drafts: number }) {
+  // written reviews with no reply yet: the menu badge's count, already loaded for the menu
+  const reviews = useStudioNavCounts().data?.unreplied_reviews ?? 0
   const items = [
     { n: toMark, to: '/studio/grading', Icon: ClipboardCheck, text: (n: number) => `${n} ${n === 1 ? 'piece of work needs' : 'pieces of work need'} marking` },
     { n: unanswered, to: '/studio/questions', Icon: MessageSquare, text: (n: number) => `${n} ${n === 1 ? 'question is' : 'questions are'} waiting for your answer` },
+    { n: reviews, to: '/studio/questions?tab=reviews&show=unreplied', Icon: Star, text: (n: number) => `${n} ${n === 1 ? 'review is' : 'reviews are'} waiting for your reply` },
     { n: drafts, to: '/studio/courses', Icon: BookOpen, text: (n: number) => `${n} ${n === 1 ? 'course has' : 'courses have'} a draft in progress` },
   ].filter((i) => i.n > 0)
   return (

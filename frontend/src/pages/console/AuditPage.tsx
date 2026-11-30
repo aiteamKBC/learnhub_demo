@@ -12,6 +12,7 @@ import { useBroadcastCompanies } from '@/features/console/comms'
 import { ExportButton, LoadMore, useParam, usePatchParams } from '@/features/console/ui'
 import { useDebounced } from '@/features/org/ui'
 import { cn } from '@/lib/cn'
+import { useUrlState } from '@/lib/url-state'
 
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
@@ -55,31 +56,30 @@ function RowCard({ r, open, onToggle }: { r: AuditRow; open: boolean; onToggle: 
 /** Console > Audit log: who did what and when, with filters, the full detail of each
  * entry and a CSV export of the same view. */
 export function ConsoleAuditPage() {
-  const [actor, setActor] = useParam('actor')
   const [org, setOrg] = useParam('company')
   const [action, setAction] = useParam('action')
   const [start, setStart] = useParam('start')
   const [end, setEnd] = useParam('end')
   const patchParams = usePatchParams()
-  const [q, setQ] = useState('')
-  const [actorText, setActorText] = useState(actor)
+  const [q, setQ] = useUrlState('q')
+  const [actorText, setActorText] = useUrlState('actor')
   const debouncedQ = useDebounced(q)
   const debouncedActor = useDebounced(actorText)
-  const filters: AuditFilters = { actor: debouncedActor || actor, org_id: org, action, start, end, q: debouncedQ }
+  const filters: AuditFilters = { actor: debouncedActor, org_id: org, action, start, end, q: debouncedQ }
   const list = useAudit(filters)
   const actions = useAuditActions()
   const companies = useBroadcastCompanies(true)
   const [open, setOpen] = useState<number | null>(null)
   const rows = list.data?.pages.flatMap((p) => p.items) ?? []
   const filtered = Object.values(filters).some((v) => v && String(v).trim())
-  const clear = () => (patchParams({ actor: '', company: '', action: '', start: '', end: '' }), setActorText(''), setQ(''))
+  const clear = () => (patchParams({ actor: '', company: '', action: '', start: '', end: '', q: '' }), setActorText(''), setQ(''))
   return (
     <>
       <PageHeader title="Audit log" description="Every change made by staff and company admins: who, what, when and from where." actions={<ExportButton path={auditCsvPath(filters)} filename="audit-log.csv" label="Export CSV" />} />
       <Card className="min-w-0">
         <div className="grid gap-3 border-b border-border p-4 sm:grid-cols-2 xl:grid-cols-3">
           <Field label="Search">{(f) => <Input {...f} icon={<Search />} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Target, reason or any detail" />}</Field>
-          <Field label="Who">{(f) => <Input {...f} value={actorText} onChange={(e) => (setActorText(e.target.value), setActor(''))} placeholder="Name or email" />}</Field>
+          <Field label="Who">{(f) => <Input {...f} value={actorText} onChange={(e) => setActorText(e.target.value)} placeholder="Name or email" />}</Field>
           <Field label="Action">
             {(f) => (
               <NativeSelect {...f} value={action} onChange={(e) => setAction(e.target.value)}>

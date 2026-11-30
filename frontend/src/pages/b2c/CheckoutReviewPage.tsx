@@ -1,4 +1,4 @@
-import { ArrowLeft, Coins, Crown, Mail, MapPin, Package, Phone, ShieldCheck } from 'lucide-react'
+import { Coins, Crown, Mail, MapPin, Package, Phone, ShieldCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -18,7 +18,9 @@ import {
 import { useMe, useUpdateMe } from '@/features/identity/auth'
 import { COUNTRIES } from '@/lib/countries'
 import { count } from '@/lib/format'
-import { Link, useNavigate } from '@/lib/router'
+import { BackLink } from '@/components/layout/BackLink'
+import { useNavigate } from '@/lib/router'
+import { leavePage } from '@/lib/unsaved'
 
 // ------------------------------------------------------------------ types
 
@@ -48,13 +50,7 @@ export function CheckoutReviewPage() {
         <PageHeader
           title="Review your purchase"
           description="Check the details and confirm to proceed to payment."
-          back={
-            <Button variant="ghost" size="sm" asChild>
-              <Link to={item.cancelPath}>
-                <ArrowLeft className="mr-1 size-4" /> Back
-              </Link>
-            </Button>
-          }
+          back={<BackLink fallback={{ to: item.cancelPath, label: 'the previous page' }} />}
         />
         <div className="mt-6 space-y-5">
           <ItemSummary item={item} />
@@ -159,7 +155,7 @@ function BuyerForm({ item }: { item: ReviewItem }) {
     // 2. Call the appropriate checkout endpoint
     const customerEmail = email !== me?.email ? email : undefined
 
-    const onSuccess = (r: { url: string }) => window.location.assign(r.url)
+    const onSuccess = (r: { url: string }) => leavePage(r.url)
     const onError = (e: unknown) => {
       setSubmitting(false)
       toast.error((e as Error).message)

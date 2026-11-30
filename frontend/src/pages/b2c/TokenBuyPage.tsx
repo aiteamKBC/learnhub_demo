@@ -11,7 +11,8 @@ import { useMoney, useTokenPacks, useTokenRate, useTopUpLimits, useWalletBalance
 import type { ReviewItem } from '@/pages/b2c/CheckoutReviewPage'
 import { useCurrency } from '@/lib/currency'
 import { count, money } from '@/lib/format'
-import { Link, useNavigate } from '@/lib/router'
+import { BackLink } from '@/components/layout/BackLink'
+import { useNavigate } from '@/lib/router'
 
 const RESULT_PACK = '/wallet/result?kind=pack'
 const RESULT_TOPUP = '/wallet/result?kind=topup'
@@ -33,11 +34,7 @@ export function TokenBuyPage() {
         <PageHeader
           title="Buy tokens"
           description="Top up your wallet, then spend tokens to unlock exactly what you want."
-          back={
-            <Button variant="ghost" size="sm" asChild>
-              <Link to="/wallet">← Wallet</Link>
-            </Button>
-          }
+          back={<BackLink fallback={{ to: '/wallet', label: 'your wallet' }} />}
           actions={
             balance.data ? (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1.5 text-sm font-medium text-primary-soft-text">

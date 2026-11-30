@@ -2,7 +2,7 @@ import { CalendarClock, School, Users } from 'lucide-react'
 import { useState } from 'react'
 
 import { Card } from '@/components/ui/card'
-import { EmptyState, ErrorState, PageHeader } from '@/components/ui/misc'
+import { EmptyState, LoadError, PageHeader } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
 import { DetailSheet } from '@/features/console/ui'
 import { useMyTeaching } from '@/features/programs/api'
@@ -20,7 +20,7 @@ export function ConsoleTeachingPage() {
     <div className="grid gap-6">
       <PageHeader title="My teaching" description="The groups you tutor. Open one to add meeting links, mark attendance and upload recordings." />
       {q.error ? (
-        <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
+        <LoadError error={q.error} need="Teach groups" onRetry={() => void q.refetch()} />
       ) : !q.data ? (
         <div className="grid gap-3 sm:grid-cols-2" aria-busy="true">
           {Array.from({ length: 4 }, (_, i) => (

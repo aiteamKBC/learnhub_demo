@@ -1,6 +1,7 @@
-import { keepPreviousData, useInfiniteQuery, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, queryOptions, useInfiniteQuery, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api, unwrap } from '@/api/client'
+import { queryClient } from '@/api/queryClient'
 import type { components } from '@/api/schema'
 import { API_BASE_URL } from '@/lib/env'
 import { currentOrgId } from '@/lib/workspace'
@@ -55,13 +56,16 @@ export function useMatrix(filters: MatrixFilters) {
   })
 }
 
+const personQuery = (memberId: string) => queryOptions({ queryKey: ['compliance', 'person', currentOrgId(), memberId], queryFn: () => fetchPerson(memberId) })
+
 /** Everything about one person's required training (statuses, records, exemptions). */
 export function usePersonCompliance(memberId: string | undefined) {
-  return useQuery({
-    queryKey: ['compliance', 'person', currentOrgId(), memberId],
-    queryFn: () => fetchPerson(memberId!),
-    enabled: !!memberId,
-  })
+  return useQuery({ ...personQuery(memberId ?? ''), enabled: !!memberId })
+}
+
+/** Load a person's page early (their link was pointed at: lib/preload.ts). */
+export function prefetchPerson(memberId: string) {
+  void queryClient.prefetchQuery(personQuery(memberId))
 }
 
 export function useRequirements() {

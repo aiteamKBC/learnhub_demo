@@ -1,22 +1,25 @@
-import { Building2, Check, Coins, Crown, GraduationCap, Heart, LayoutDashboard, LogOut, Package, PenTool, ReceiptText, Shield, User } from 'lucide-react'
-
-import { toast } from 'sonner'
+import { Bell, Coins, Crown, Heart, LifeBuoy, LogOut, Package, PenTool, ReceiptText, User } from 'lucide-react'
+import { useLocation } from 'react-router-dom'
 
 import { Avatar } from '@/components/ui/avatar'
-import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from '@/components/ui/menu'
+import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@/components/ui/menu'
 import { useLogout, useMe } from '@/features/identity/auth'
 import { useWorkspace } from '@/features/identity/workspace'
 import { cn } from '@/lib/cn'
-import { Link, useNavigate } from '@/lib/router'
+import { Link } from '@/lib/router'
 
-/** Avatar menu: where to go (learning, company, studio, console) and which space to use. */
+/** Avatar menu: your own things (account, orders, help) and signing out. Moving between
+ * areas (learning, a company, the studio, the console) is the "Switch to" menu's job. */
 export function UserMenu({ onDark }: { onDark?: boolean }) {
   const { data: me } = useMe()
-  const { org, memberships, switchTo } = useWorkspace()
+  const { org } = useWorkspace()
+  const { pathname } = useLocation()
   const logout = useLogout()
-  const navigate = useNavigate()
   if (!me) return null
-  const manages = memberships.filter((m) => ['owner', 'admin', 'manager'].includes(m.role))
+  const inCompany = pathname.startsWith('/business') && !!org
+  // the company in use shows everywhere it applies (studio courses, tickets…), not only in Business
+  const role = org ? org.name : me.is_staff ? 'Staff' : me.is_instructor ? 'Instructor' : 'Learner'
+  const support = inCompany ? '/business/support' : '/support'
 
   return (
     <Menu>
@@ -27,18 +30,23 @@ export function UserMenu({ onDark }: { onDark?: boolean }) {
         <Avatar name={me.full_name || me.email} src={me.avatar_url} size="sm" />
         <span className="hidden text-left leading-tight sm:block">
           <span className={cn('block max-w-36 truncate text-[13px] font-medium', onDark ? 'text-white' : 'text-text')}>{me.full_name || me.email}</span>
-          <span className={cn('block max-w-36 truncate text-[11px]', onDark ? 'text-nav-text' : 'text-muted')}>{org ? org.name : 'Personal'}</span>
+          <span className={cn('block max-w-36 truncate text-[11px]', onDark ? 'text-nav-text' : 'text-muted')}>{role}</span>
         </span>
       </MenuTrigger>
-      <MenuContent className="w-64">
+      <MenuContent className="max-h-[min(80dvh,var(--radix-dropdown-menu-content-available-height))] w-64 overflow-y-auto">
         <div className="px-2.5 py-2">
           <p className="truncate text-sm font-medium">{me.full_name || 'Your account'}</p>
           <p className="truncate text-xs text-muted">{me.email}</p>
         </div>
         <MenuSeparator />
         <MenuItem asChild>
-          <Link to="/learn">
-            <GraduationCap /> My learning
+          <Link to="/account">
+            <User /> Account
+          </Link>
+        </MenuItem>
+        <MenuItem asChild>
+          <Link to="/notifications">
+            <Bell /> Notifications
           </Link>
         </MenuItem>
         <MenuItem asChild>
@@ -48,7 +56,7 @@ export function UserMenu({ onDark }: { onDark?: boolean }) {
         </MenuItem>
         <MenuItem asChild>
           <Link to="/account/orders">
-            <ReceiptText /> Purchase history
+            <ReceiptText /> Orders
           </Link>
         </MenuItem>
         <MenuSeparator />
@@ -64,57 +72,22 @@ export function UserMenu({ onDark }: { onDark?: boolean }) {
         </MenuItem>
         <MenuItem asChild>
           <Link to="/packages">
-            <Package /> Packages
+            <Package /> Course bundles
           </Link>
         </MenuItem>
-        {manages.map((m) => (
-          <MenuItem key={m.org_id} onSelect={() => (switchTo(m.org_id), navigate('/business'))}>
-            <LayoutDashboard /> <span className="truncate">{m.onboarding_state === 'active' ? `${m.name} dashboard` : `Finish setting up ${m.name}`}</span>
-          </MenuItem>
-        ))}
-        {manages.some((m) => m.onboarding_state !== 'active') ? null : (
-          <MenuItem asChild>
-            <Link to="/business/start">
-              <Building2 /> Train your team
-            </Link>
-          </MenuItem>
-        )}
-        {me.is_instructor ? (
-          <MenuItem asChild>
-            <Link to="/studio">
-              <PenTool /> Instructor studio
-            </Link>
-          </MenuItem>
-        ) : (
+        {me.is_instructor ? null : (
           <MenuItem asChild>
             <Link to="/teach">
               <PenTool /> {me.instructor_status === 'pending' ? 'Application pending' : 'Teach on LearnHub'}
             </Link>
           </MenuItem>
         )}
-        {me.is_staff ? (
-          <MenuItem asChild>
-            <Link to="/console">
-              <Shield /> Admin console
-            </Link>
-          </MenuItem>
-        ) : null}
-        {memberships.length ? (
-          <>
-            <MenuSeparator />
-            <MenuLabel>Learning as</MenuLabel>
-            <MenuItem onSelect={() => (switchTo(null), org && toast.success('Now learning as yourself'))}>
-              <User /> Personal {!org ? <Check className="ml-auto !text-primary" /> : null}
-            </MenuItem>
-            {memberships.map((m) => (
-              <MenuItem key={m.org_id} onSelect={() => (switchTo(m.org_id), org?.org_id !== m.org_id && toast.success(`Now learning as ${m.name}`))}>
-                <Building2 /> <span className="truncate">{m.name}</span>
-                {org?.org_id === m.org_id ? <Check className="ml-auto !text-primary" /> : null}
-              </MenuItem>
-            ))}
-          </>
-        ) : null}
         <MenuSeparator />
+        <MenuItem asChild>
+          <Link to={support}>
+            <LifeBuoy /> Help and support
+          </Link>
+        </MenuItem>
         <MenuItem onSelect={() => logout.mutate()}>
           <LogOut /> Sign out
         </MenuItem>

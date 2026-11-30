@@ -1,5 +1,5 @@
 import { LifeBuoy, ShieldAlert, Undo2 } from 'lucide-react'
-import { type FormEvent, useEffect, useState } from 'react'
+import { type FormEvent, useState } from 'react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -12,6 +12,7 @@ import { QueryBlock, StatusBadge } from '@/features/corporate/ui'
 import { useIsOrgAdmin } from '@/features/org/api'
 import { relativeDate, shortDate } from '@/lib/format'
 import { Link } from '@/lib/router'
+import { useUnsavedChanges } from '@/lib/unsaved'
 
 function RequestForm() {
   const purchases = usePurchases()
@@ -20,6 +21,7 @@ function RequestForm() {
   const [type, setType] = useState('recorded_refund')
   const [target, setTarget] = useState('')
   const [reason, setReason] = useState('')
+  useUnsavedChanges(reason.trim() !== '' && !submit.isPending)
   const recorded = type === 'recorded_refund'
   const options = recorded
     ? (purchases.data ?? []).filter((p) => p.status === 'paid' && p.delivery_type === 'recorded').map((p) => ({ id: p.id, label: `${p.course_title} · ${p.quantity} seats · ${shortDate(p.paid_at ?? p.created_at)}` }))
@@ -117,9 +119,6 @@ function History() {
 
 export function CancellationsPage() {
   const admin = useIsOrgAdmin()
-  useEffect(() => {
-    document.title = 'Refunds and changes · LearnHub'
-  }, [])
   return (
     <>
       <PageHeader title="Refunds and changes" description="Ask us to refund seats, or to cancel or move live training." />

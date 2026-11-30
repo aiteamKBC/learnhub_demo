@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { ApiError, api, csrfToken, unwrap } from '@/api/client'
 import { forgetInvite } from '@/lib/next'
+import { leavePage } from '@/lib/unsaved'
+import { forgetVisits } from '@/lib/visits'
 
 const BASE = '/_allauth/browser/v1'
 
@@ -239,11 +241,13 @@ export function useLogout() {
     onSettled: () => {
       // an invitation waiting in this browser belongs to whoever was signed in
       forgetInvite()
+      // recent pages and Back labels name people and records
+      forgetVisits()
       qc.clear()
       // A full reload to the home page guarantees a clean logged-out state with no stale,
       // user-scoped cache lingering (a client-side navigate can leave the UI showing the
       // old session until the next manual refresh).
-      window.location.assign('/')
+      leavePage('/')
     },
   })
 }

@@ -1,5 +1,5 @@
 import { FileText, Package, Plus, Receipt, Send, ShoppingBag, Trash2 } from 'lucide-react'
-import { type FormEvent, useEffect, useState } from 'react'
+import { type FormEvent, useState } from 'react'
 import { toast } from 'sonner'
 
 import { Badge } from '@/components/ui/badge'
@@ -36,6 +36,7 @@ import { gbp } from '@/features/corporate/format'
 import { AgreementSection, InstalmentPlanForm, InventoryTab } from './AgreementPanels'
 import { QueryBlock, StatusBadge } from '@/features/corporate/ui'
 import { useDebounced } from '@/features/org/ui'
+import { useUrlState } from '@/lib/url-state'
 
 const TABS = ['offerings', 'purchases', 'inventory', 'quotes'] as const
 type Tab = (typeof TABS)[number]
@@ -276,7 +277,7 @@ function PurchaseDetail({ p, onClose }: { p: CnPurchase; onClose: () => void }) 
 }
 
 function Purchases() {
-  const [status, setStatus] = useState('')
+  const [status, setStatus] = useUrlState('status')
   const q = useCnPurchases(status)
   const [openId, setOpenId] = useParam('purchase')
   const open = q.data?.find((p) => p.id === openId)
@@ -445,13 +446,13 @@ function QuoteForm({ onClose }: { onClose: () => void }) {
 }
 
 function Quotes() {
-  const [status, setStatus] = useState('')
+  const [status, setStatus] = useUrlState('quotes_status')
   const q = useCnQuotes(status)
   const send = useCnSendQuote()
   const voidQ = useCnVoidQuote()
   const [creating, setCreating] = useState(false)
   const [voiding, setVoiding] = useState<string | null>(null)
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useUrlState('quotes_q')
   return (
     <Card>
       <CardHeader title="Quotes" description="Custom prices sent as Stripe invoices" action={<Button size="sm" onClick={() => setCreating(true)}><Plus /> New quote</Button>} />
@@ -518,9 +519,6 @@ function Quotes() {
 
 export function ConsoleCorporatePackagesPage() {
   const [tab, setTab] = useTabParam(TABS, 'offerings')
-  useEffect(() => {
-    document.title = 'Company packages · Console · LearnHub'
-  }, [])
   return (
     <>
       <PageHeader title="Company packages" description="Packages companies can buy, their purchases, seats and quotes." />

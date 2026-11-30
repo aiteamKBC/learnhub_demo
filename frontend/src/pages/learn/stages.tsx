@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { emitPlayhead, embedUrl, loadPlayerJs, registerPlayer } from '@/features/learning/bunny'
 import { type Lecture, sendHeartbeat, useCompleteLecture, useDownloadResource, useRefreshProgress } from '@/features/learning/api'
 import { cn } from '@/lib/cn'
+import { leavePage } from '@/lib/unsaved'
 
 import { CompleteBar, Html, kindOf } from './shared'
 import { VideoMarks } from './video-marks'
@@ -341,7 +342,7 @@ export function Resources({ lecture, enrollmentId, className, compact }: StagePr
     setBusy(id)
     download.mutate(id, {
       onSuccess: (r) => {
-        window.location.assign(r.url)
+        leavePage(r.url)
       },
       onError: (e) => toast.error(e.message),
       onSettled: () => setBusy(null),

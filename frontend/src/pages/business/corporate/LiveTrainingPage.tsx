@@ -1,5 +1,5 @@
 import { CalendarDays, CheckCircle2, CreditCard, Loader2, MapPin, Send, Trash2, UserPlus, Users, Video, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
@@ -30,6 +30,7 @@ import { PersonPicker, QueryBlock, StatusBadge } from '@/features/corporate/ui'
 import { useIsOrgAdmin } from '@/features/org/api'
 import { relativeDate, shortDate } from '@/lib/format'
 import { Link } from '@/lib/router'
+import { leavePage } from '@/lib/unsaved'
 
 const PAYABLE = ['offered', 'pending_pay']
 const NAMEABLE = ['paid', 'active']
@@ -221,7 +222,7 @@ function PayButton({ b }: { b: LiveBooking }) {
   return (
     <Button
       loading={pay.isPending}
-      onClick={() => pay.mutate(b.id, { onSuccess: (r) => window.location.assign(r.checkout_url), onError: (e) => toast.error((e as Error).message) })}
+      onClick={() => pay.mutate(b.id, { onSuccess: (r) => leavePage(r.checkout_url), onError: (e) => toast.error((e as Error).message) })}
     >
       <CreditCard /> Pay {b.total_minor != null ? gbp(b.total_minor) : ''}
     </Button>
@@ -323,9 +324,6 @@ export function LiveTrainingPage() {
       },
       { replace: true },
     )
-  useEffect(() => {
-    document.title = 'Short-course live training · LearnHub'
-  }, [])
   return (
     <>
       <PageHeader title="Short-course live training" description="Group sessions led by a tutor. You pay once the dates are confirmed." />

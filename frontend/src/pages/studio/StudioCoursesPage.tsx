@@ -41,8 +41,23 @@ export function StudioCoursesPage() {
       { replace: true },
     )
 
+  // "Create course" in the studio menu links here with ?new=1
+  const asked = params.get('new') === '1'
   const create = (
     <CreateCourseDialog
+      key={asked ? 'asked' : 'idle'}
+      defaultOpen={asked}
+      onClosed={() =>
+        asked &&
+        setParams(
+          (prev) => {
+            const next = new URLSearchParams(prev)
+            next.delete('new')
+            return next
+          },
+          { replace: true },
+        )
+      }
       trigger={(open) => (
         <Button onClick={open}>
           <Plus /> Create course

@@ -1,90 +1,39 @@
-import { Award, BadgePercent, ShieldCheck, BarChart3, BookOpen, Building2, Coins, CreditCard, GraduationCap, History, LayoutDashboard, MessageSquare, Package as PackageIcon, Percent, Receipt, Settings, Stamp, Star, Tags, Users, Wallet, WalletCards } from 'lucide-react'
+import { ShieldCheck } from 'lucide-react'
+import { useMemo } from 'react'
 
 import { ApiError } from '@/api/client'
 import { Backdrop } from '@/components/art/backdrops'
-import { type NavSection, WorkspaceLayout } from '@/components/layout/WorkspaceLayout'
-import { corporateConsoleNav } from '@/features/corporate/routes'
-import { programsConsoleNav } from '@/features/programs/routes'
-import { inclusionConsoleNav } from '@/features/inclusion/routes'
+import { WorkspaceLayout } from '@/components/layout/WorkspaceLayout'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { Link } from '@/lib/router'
-import { ConsoleSearch } from '@/features/console/ConsoleSearch'
 import { useNavCounts } from '@/features/console/api'
-
-type CountKey = 'approvals' | 'tickets_open' | 'reports_open' | 'payout_requests'
-
-/** A live count in the sidebar (hidden at zero). */
-function NavCount({ k, label }: { k: CountKey; label: string }) {
-  const { data } = useNavCounts()
-  const n = data?.[k] ?? 0
-  if (!n) return null
-  return (
-    <span className="ml-auto inline-flex min-w-5 animate-pop-in items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-on-primary tabular" aria-label={`${n} ${label}`}>
-      {n > 99 ? '99+' : n}
-    </span>
-  )
-}
-
-// Order of mockups 15/26 (brief, Navigation). Currencies live inside Pricing, notification
-// templates inside Communications.
-const consoleNav: NavSection[] = [
-  {
-    items: [
-      { to: '/console', label: 'Dashboard', Icon: LayoutDashboard, end: true },
-      { to: '/console/courses', label: 'Courses', Icon: BookOpen },
-      { to: '/console/instructors', label: 'Instructors', Icon: GraduationCap },
-      { to: '/console/students', label: 'Students', Icon: Users },
-    ],
-  },
-  ...programsConsoleNav,
-  ...inclusionConsoleNav,
-  {
-    title: 'Money',
-    items: [
-      { to: '/console/sales', label: 'Sales & orders', Icon: Receipt },
-      { to: '/console/subscriptions', label: 'Subscriptions', Icon: CreditCard },
-      { to: '/console/pricing', label: 'Pricing', Icon: Tags },
-      { to: '/console/promotions', label: 'Promotions', Icon: BadgePercent },
-      { to: '/console/commissions', label: 'Commissions', Icon: Percent },
-      { to: '/console/payouts', label: 'Payouts', Icon: Wallet, badge: <NavCount k="payout_requests" label="payout requests waiting" /> },
-      { to: '/console/reports', label: 'Reports', Icon: BarChart3 },
-    ],
-  },
-  {
-    title: 'Tokens and bundles',
-    items: [
-      { to: '/console/token-pricing', label: 'Token pricing', Icon: Coins },
-      { to: '/console/wallets', label: 'Token wallets', Icon: WalletCards },
-      { to: '/console/packages', label: 'Packages', Icon: PackageIcon },
-    ],
-  },
-  {
-    title: 'Quality',
-    items: [
-      { to: '/console/approvals', label: 'Approvals', Icon: Stamp, badge: <NavCount k="approvals" label="items waiting for approval" /> },
-      { to: '/console/reviews', label: 'Reviews', Icon: Star, badge: <NavCount k="reports_open" label="open reports" /> },
-      { to: '/console/communications', label: 'Communications', Icon: MessageSquare, badge: <NavCount k="tickets_open" label="open tickets" /> },
-      { to: '/console/certificates', label: 'Certificates', Icon: Award },
-    ],
-  },
-  {
-    title: 'Platform',
-    items: [
-      { to: '/console/companies', label: 'Companies', Icon: Building2 },
-      { to: '/console/settings', label: 'Settings', Icon: Settings },
-      { to: '/console/audit', label: 'Audit log', Icon: History },
-    ],
-  },
-  ...corporateConsoleNav,
-]
+import { ConsoleSearch } from '@/features/console/ConsoleSearch'
+import { consoleCountLabels, consoleNav } from '@/features/console/nav'
+import { useNavWho } from '@/features/identity/nav-access'
+import { visibleNav } from '@/lib/nav'
+import { Link } from '@/lib/router'
 
 /** The admin console frame: navy sidebar (drawer on phones), circuit artwork by default,
- * the global search in the header. Loaded only by staff (its own chunk). */
+ * the global search in the header. Loaded only by staff (its own chunk). The menu lives in
+ * features/console/nav.ts. */
 export function ConsoleShell() {
-  const { error } = useNavCounts()
+  const { data, error } = useNavCounts()
+  const who = useNavWho()
+  // only what this staff member's roles let them open (the API checks again)
+  const groups = useMemo(() => visibleNav(consoleNav, who), [who])
+  const counts = useMemo(() => ({ values: (data ?? {}) as Record<string, number | undefined>, labels: consoleCountLabels }), [data])
   if (error instanceof ApiError && error.code === 'mfa_required') return <MfaRequired />
-  return <WorkspaceLayout area="Admin" sections={consoleNav} art="circuit" header={<ConsoleSearch />} />
+  return (
+    <WorkspaceLayout
+      area="Admin"
+      home="/console"
+      groups={groups}
+      counts={counts}
+      switcher={{ label: 'Admin console', detail: 'Run the platform' }}
+      art="circuit"
+      search={(p) => <ConsoleSearch {...p} />}
+    />
+  )
 }
 
 /** Settings > Security can require 2-step sign-in for staff: until it is on, the console API

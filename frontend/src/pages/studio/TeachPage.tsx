@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useMe } from '@/features/identity/auth'
 import { useApplyToTeach } from '@/features/studio/api'
 import { Link } from '@/lib/router'
+import { useUnsavedChanges } from '@/lib/unsaved'
 
 const STEPS = [
   { Icon: PenTool, title: 'Tell us about you', body: 'A headline and a short bio, as learners will see them.' },
@@ -24,6 +25,7 @@ function ApplyForm({ again, onDone }: { again?: boolean; onDone?: () => void }) 
   const [bio, setBio] = useState('')
   const [website, setWebsite] = useState('')
   const [touched, setTouched] = useState(false)
+  const release = useUnsavedChanges(!!(headline.trim() || bio.trim() || website.trim()) && !apply.isPending)
 
   const errors = {
     headline: headline.trim().length < 3 ? 'Use at least 3 characters.' : undefined,
@@ -36,7 +38,7 @@ function ApplyForm({ again, onDone }: { again?: boolean; onDone?: () => void }) 
     if (errors.headline || errors.website) return
     apply.mutate(
       { headline: headline.trim(), bio: bio.trim(), website_url: website.trim() },
-      { onSuccess: () => (toast.success(again ? 'Application updated' : 'Application sent'), onDone?.()), onError: (err) => toast.error((err as Error).message) },
+      { onSuccess: () => (release(), toast.success(again ? 'Application updated' : 'Application sent'), onDone?.()), onError: (err) => toast.error((err as Error).message) },
     )
   }
 

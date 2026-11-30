@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarPlus, CalendarRange, Layers, PencilRuler } from 'lucide-react'
+import { CalendarPlus, CalendarRange, Layers, PencilRuler } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -13,6 +13,7 @@ import { Table, Td, Th, Tr } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { StatusPill, useTabParam } from '@/features/console/ui'
 import { CALENDARS, COHORT_STATUS, type ProgramDetail, useCreateCohort, useProgram } from '@/features/programs/api'
+import { usePageName } from '@/lib/page-name'
 import { Link, useNavigate } from '@/lib/router'
 
 import { ProgramKsbs, ProgramSettingsTab } from './ProgramKsbs'
@@ -157,11 +158,7 @@ export function ConsoleProgramPage() {
   const q = useProgram(programId)
   const [tab, setTab] = useTabParam(TABS, 'cohorts')
   const [creating, setCreating] = useState(false)
-  const back = (
-    <Link to="/console/programs" className="inline-flex items-center gap-1 text-sm text-muted hover:text-text">
-      <ArrowLeft className="size-4" aria-hidden /> Programs
-    </Link>
-  )
+  usePageName(q.data?.title)
   if (q.error) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
   if (!q.data)
     return (
@@ -174,7 +171,6 @@ export function ConsoleProgramPage() {
   return (
     <div className="grid gap-6 animate-reveal">
       <PageHeader
-        back={back}
         title={p.title}
         description={p.published ? `${p.modules.length} modules · ${p.modules.reduce((a, m) => a + m.weeks.length, 0)} weeks` : 'Not published yet'}
         actions={

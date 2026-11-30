@@ -10,8 +10,7 @@ import { type StudioCourse, usePriceTiers, useSetPrice } from '@/features/studio
 import { cn } from '@/lib/cn'
 import { money } from '@/lib/format'
 import { radioKeyDown, radioTabIndex } from '@/lib/radio'
-
-import { useUnsavedChanges } from './unsaved'
+import { useUnsavedChanges } from '@/lib/unsaved'
 
 const FREE = 'free'
 

@@ -1,5 +1,5 @@
 import { Award, BarChart3, Check, ChevronDown, Clock, Coins, Crown, FileText, Globe, Heart, HelpCircle, Infinity as InfinityIcon, ListChecks, PlayCircle, Radio, RefreshCw, ShoppingCart, Smartphone, Users, type LucideIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
@@ -26,7 +26,9 @@ import { usePublicSettings } from '@/features/platform/api'
 import { cn } from '@/lib/cn'
 import { useCurrency } from '@/lib/currency'
 import { count, duration, relativeDate, shortDate } from '@/lib/format'
+import { usePageName } from '@/lib/page-name'
 import { Link, useNavigate } from '@/lib/router'
+import { leavePage } from '@/lib/unsaved'
 
 const kindIcon: Record<string, LucideIcon> = { video: PlayCircle, article: FileText, quiz: HelpCircle, assignment: ListChecks, live_session: Radio, external_link: Globe }
 
@@ -281,7 +283,7 @@ function BuyBox({ course, onPreview }: { course: Detail; onPreview?: () => void 
         // free courses need no payment: straight into the player
         onSuccess: (r) =>
           r.checkout_url
-            ? window.location.assign(r.checkout_url)
+            ? leavePage(r.checkout_url)
             : r.status === 'paid' && !r.total_minor
               ? (toast.success("You're enrolled. Enjoy the course!"), navigate(`/learn/${course.slug}`))
               : navigate(`/checkout/success?order=${r.order_id}`),
@@ -428,9 +430,7 @@ export function CoursePage() {
   const { data: c, isLoading, error, refetch } = useCourse(slug)
   const { data: cats } = useCategories()
   const [preview, setPreview] = useState<{ key: string; title: string } | null>(null)
-  useEffect(() => {
-    if (c?.title) document.title = `${c.title} · LearnHub`
-  }, [c?.title])
+  usePageName(c?.title)
   if (isLoading) return <CourseSkeleton />
   if (error || !c) return <ErrorState message={(error as Error)?.message} onRetry={() => void refetch()} />
   const firstPreview = c.sections.flatMap((s) => s.lectures).find((l) => l.is_preview && l.kind === 'video')

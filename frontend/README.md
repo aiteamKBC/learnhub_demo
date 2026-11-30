@@ -106,6 +106,55 @@ Subtle, 150–300 ms, and switched off for people who choose "reduce motion".
 New pages follow the same rules: import links from `@/lib/router`, add `stagger` to
 lists, `animate-reveal` to content that replaces a skeleton.
 
+## Navigation (standing rule)
+
+Each area has **one navigation list**. The sidebar, phone bottom bar, Account-page shortcuts, search and badges are all generated from it, so they can't drift apart.
+
+| Area | List |
+|---|---|
+| Console | `features/console/nav.ts` |
+| Business | `features/org/nav.ts` |
+| Studio | `features/studio/nav.ts` |
+| Learner | `features/learning/nav.ts` (also `bottomNav`) |
+
+* **A new page gets a link by adding a leaf to its area's list.** Don't hand-write links in a layout. A leaf has:
+  * `to`, `label`, `Icon`;
+  * who can see it: `perm` (any of the listed staff permissions), `admin` (company owner or admin), `company` (company members);
+  * `match` (extra path patterns that highlight it);
+  * `count` (a key from the area's `nav-counts` endpoint);
+  * `keywords` (extra words for search).
+* `visibleNav(list, useNavWho())` filters the list. Hiding is only for comfort: the backend still refuses on its own.
+* An entry with `children` is one sidebar item. Its pages show as a tab strip (`NavTabs`) at the top of the page, and their URLs stay the same. The sidebar badge is the total of its tabs.
+* `WorkspaceLayout` takes the filtered groups. It provides:
+  * folding groups and an icon-only mode (both remembered in `localStorage` per area);
+  * the "Switch to" menu (`WorkspaceSwitcher`);
+  * the skip link;
+  * breadcrumbs on pages below a menu entry.
+* **Page names:** call `usePageName(name, trail?)` once a record has loaded (for example the person's name). `SiteRoot` builds the tab title as "Name · Area · LearnHub", announces the page to screen readers and moves focus to `<main>`. Never set `document.title` by hand.
+* **Back links:** use `<BackLink fallback="/parent" />`. It returns to the previous page in the app, keeping scroll and filters, and falls back to the parent when the page was opened directly.
+* **Search and jump:** `JumpSearch` (`components/search/`) takes a `results(q)` hook that returns groups of `{label, detail, to, Icon}`. Each area's wrapper (`ConsoleSearch`, `BusinessSearch`, `StudioSearch`) mixes:
+  * matching pages (`matchPages`);
+  * records;
+  * work waiting (from the counts);
+  * recent pages (`useRecentPages`, stored per person and area in `localStorage`).
+
+  Ctrl K / ⌘K or "/" focuses the box. On phones it opens full screen. Only one box per page listens (`shortcut`).
+* **New routes:** declare page components with `named(() => import(…), 'Name')` from `@/lib/preload`, not `React.lazy`. Links then load the page's chunk when pointed at or focused.
+  * To warm its data as well, give the route `handle: { prefetch: (params) => … }`, calling a `prefetchX` built from the same `queryOptions` as the page's hook (see `prefetchCourse` in `features/catalog/api.ts`). If the key doesn't match exactly, the page fetches twice.
+* **List filters:** a list's search box and filter selects use `useUrlState(key, default)` from `@/lib/url-state` instead of `useState`, so Back, refresh and shared links keep them.
+  * Keep the debounce on the value it returns.
+  * Use short keys (`q`, `status`) and never reuse a key the page already reads for something else.
+  * Prefix keys for a second list mounted on the same page (`history_q`).
+  * Fixed options: pass `{ allowed: [...] }`, so an odd value from an old link falls back to the default.
+  * Tabs whose filters mean nothing on the next tab: `useTabParam(TABS, fallback, { clear: ['q', 'status'] })`.
+* **Unsaved edits:** a page-level form calls `useUnsavedChanges(dirty && !save.isPending)` from `@/lib/unsaved`. One prompt in `SiteRoot` asks "Leave without saving?" before leaving the page; the browser asks on reload.
+  * Never add another `useBlocker`: React Router supports only one.
+  * If the form moves on after saving, call the returned `release()` first.
+  * Pass `{ query: true }` when picking another item changes only the `?query` (curriculum lessons, the marking queue).
+  * Forms in side sheets don't need it.
+  * Leave the app with `leavePage(url)` (same file), never `window.location.assign`: Stripe checkout, billing portals, downloads and sign-out must not trigger the browser's "Leave site?".
+* **"Needs attention":** `waitingFor(visibleNav(list, who), counts)` (`lib/nav.ts`) lists the work behind an area's badge counts, with a link to each page this person can open. The console and company dashboards show the keys listed in their `WAITING` map: when you add a count, add its wording there.
+
 ## Learning area (M2)
 
 * `/learn/:slug/lecture/:key` is the full-screen player (`pages/learn/`): curriculum

@@ -13,6 +13,7 @@ import { useMoney, useMySubscription, useSubscriptionPlans } from '@/features/b2
 import type { ReviewItem } from '@/pages/b2c/CheckoutReviewPage'
 import { shortDate } from '@/lib/format'
 import { Link, useNavigate } from '@/lib/router'
+import { leavePage } from '@/lib/unsaved'
 
 const STATUS_LABEL: Record<string, string> = { active: 'Active', trialing: 'Free trial', past_due: 'Payment due' }
 
@@ -89,7 +90,7 @@ function ActiveCard({ sub, justCheckedOut }: { sub: NonNullable<ReturnType<typeo
           <Button asChild>
             <Link to="/courses">Browse included courses</Link>
           </Button>
-          <Button variant="secondary" loading={portal.isPending} onClick={() => portal.mutate(undefined, { onSuccess: (r) => window.location.assign(r.url), onError: (e) => toast.error((e as Error).message) })}>
+          <Button variant="secondary" loading={portal.isPending} onClick={() => portal.mutate(undefined, { onSuccess: (r) => leavePage(r.url), onError: (e) => toast.error((e as Error).message) })}>
             <Settings2 /> {sub.cancel_at_period_end ? 'Manage / resume' : 'Manage or cancel'}
           </Button>
         </div>

@@ -15,6 +15,7 @@ import { SeatOrderBuilder } from '@/features/corporate/SeatOrderBuilder'
 import { useWorkspace } from '@/features/identity/workspace'
 import { cn } from '@/lib/cn'
 import { Link } from '@/lib/router'
+import { useUnsavedChanges } from '@/lib/unsaved'
 
 const STEPS = ['Your company', 'Your order', 'Payment', 'Ready']
 
@@ -43,9 +44,10 @@ function CompanyForm({ onCreated }: { onCreated: (orgId: string) => void }) {
   const signup = useCompanySignup()
   const [name, setName] = useState('')
   const [currency, setCurrency] = useState('GBP')
+  const release = useUnsavedChanges(name.trim() !== '' && !signup.isPending)
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    signup.mutate({ name: name.trim(), currency }, { onSuccess: (r) => onCreated(r.org_id), onError: (err) => toast.error((err as Error).message) })
+    signup.mutate({ name: name.trim(), currency }, { onSuccess: (r) => (release(), onCreated(r.org_id)), onError: (err) => toast.error((err as Error).message) })
   }
   return (
     <Card className="max-w-xl p-5 animate-reveal">
