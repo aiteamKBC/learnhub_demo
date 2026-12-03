@@ -1,9 +1,12 @@
 """Engagement endpoints: reviews, Q&A, announcements, notifications and support."""
 
+from datetime import datetime
+from uuid import UUID
+
 from django.db.models import Exists, OuterRef, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
-from ninja import Router
+from ninja import Router, Schema
 
 from apps.catalog.models import Course
 from apps.identity.schemas import OkOut
@@ -324,3 +327,108 @@ def report(request, body: ReportIn):
     r = moderation.report(user=request.user, target_type=body.target_type, target_id=body.target_id,
                           reason=body.reason)  # fmt: skip
     return {"id": r.id, "status": r.status}
+
+
+# ---------------------------------------------------------------- knowledge base (M35, public)
+class HelpCategoryOut(Schema):
+    key: str
+    label: str
+    count: int
+
+
+class HelpArticleRowOut(Schema):
+    title: str
+    slug: str
+    category: str
+    category_label: str
+    summary: str
+
+
+class HelpArticlePageOut(Schema):
+    items: list[HelpArticleRowOut]
+    next_cursor: str | None
+
+
+class HelpArticleOut(HelpArticleRowOut):
+    body: str  # cleaned HTML
+    updated_at: datetime
+    related: list[HelpArticleRowOut]  # others in the same category
+
+
+def _help_row(a) -> dict:
+    from .models import HelpArticle
+
+    return {"title": a.title, "slug": a.slug, "category": a.category, "summary": a.summary,
+            "category_label": HelpArticle.Category(a.category).label}  # fmt: skip
+
+
+@router.get("/help/categories", response=list[HelpCategoryOut], auth=None)
+def help_categories(request):
+    """Categories with at least one published article, in the order staff see them."""
+    from django.db.models import Count
+
+    from .models import HelpArticle
+
+    counts = dict(
+        HelpArticle.objects.filter(status=HelpArticle.Status.PUBLISHED)
+        .values("category")
+        .annotate(n=Count("id"))
+        .values_list("category", "n")
+    )
+    return [
+        {"key": c.value, "label": c.label, "count": counts[c.value]}
+        for c in HelpArticle.Category
+        if counts.get(c.value)
+    ]
+
+
+@router.get("/help/articles", response=HelpArticlePageOut, auth=None)
+def help_articles(request, q: str = "", category: str = "", cursor: str | None = None, limit: int = 30):
+    """Published help articles by title; `q` matches every word in the title, summary or body."""
+    from . import selectors
+    from .models import HelpArticle
+
+    limit = max(1, min(limit, 50))
+    qs = selectors.published_articles(q, category)
+    if after := keyset.decode(cursor, 1):
+        # the cursor holds only the last id (a long title would not fit); its title comes back here
+        try:
+            title = HelpArticle.objects.filter(pk=UUID(after[0])).values_list("title", flat=True).first()
+        except (TypeError, ValueError):
+            title = None
+        if title is None:
+            raise ServiceError("bad_cursor", "Invalid page cursor.")
+        qs = qs.filter(Q(title__gt=title) | Q(title=title, id__gt=after[0]))
+    fetched = list(qs[: limit + 1])
+    page = fetched[:limit]
+    last = page[-1] if page else None
+    return {
+        "items": [_help_row(a) for a in page],
+        "next_cursor": keyset.encode(last.id) if len(fetched) > limit else None,
+    }
+
+
+class HelpSuggestionsOut(Schema):
+    items: list[HelpArticleRowOut]
+
+
+@router.get("/help/suggestions", response=HelpSuggestionsOut, auth=None)
+def help_suggestions(request, q: str = ""):
+    """Up to three published articles for a support request's subject: any meaningful word."""
+    from . import selectors
+
+    return {"items": [_help_row(a) for a in selectors.suggested_articles(q)]}
+
+
+@router.get("/help/articles/{slug}", response=HelpArticleOut, auth=None)
+def help_article(request, slug: str):
+    from . import selectors
+
+    a = get_object_or_404(selectors.published_articles(), slug=slug)
+    related = selectors.published_articles(category=a.category).exclude(pk=a.pk)[:4]
+    return {
+        **_help_row(a),
+        "body": a.body,
+        "updated_at": a.updated_at,
+        "related": [_help_row(r) for r in related],
+    }

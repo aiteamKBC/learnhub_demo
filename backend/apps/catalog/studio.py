@@ -4,7 +4,8 @@ Mounted at /api/v1/studio/. Who may edit a course (checked on EVERY call, answer
 404 rather than 403 so the API never confirms that someone else's course exists):
     marketplace course  -> a co-instructor with can_edit
     company course      -> an admin of the owning company (X-Org-Id)
-    platform course     -> platform staff (a PROGRAM also needs the programs.build permission)
+    platform course     -> platform staff with programs.build (a PROGRAM) or courses.manage (a
+                           course); its price also needs finance.manage (M28, plan R11)
 
 Learners' submissions, attempts and enrolments are private rows (RLS). An instructor
 reads or grades them only through a narrow, elevated context opened AFTER the course
@@ -24,14 +25,13 @@ from django.utils.text import slugify
 from ninja import Field, Router, Schema
 
 from apps.commerce.models import Coupon, CoursePrice, PriceTier
-from apps.identity.account_kind import require_personal
 from apps.identity.models import InstructorProfile
 from apps.identity.schemas import OkOut
 from apps.learning import services as learning
-from apps.learning.models import Enrollment, QuizAttempt, Submission, SubmissionFile
+from apps.learning.models import QuizAttempt, Submission, SubmissionFile
 from apps.payouts import selectors as revenue
 from apps.payouts import services as payouts
-from apps.payouts.models import Earning, Payout, PayoutAccount
+from apps.payouts.models import Payout, PayoutAccount
 from core import html, storage
 from core.auth import session_auth
 from core.errors import ServiceError
@@ -41,6 +41,7 @@ from core.tenancy import tenant_context
 
 from . import bunny, media, resources, services, teams
 from . import permissions as instructor_perms
+from . import studio_selectors as studio_reads
 from .models import (
     Assignment,
     Course,
@@ -55,6 +56,7 @@ from .models import (
     Section,
 )
 from .studio_schemas import (
+    StudioActivityOut,
     StudioCompanySalesIn,
     StudioCompanySalesOut,
     StudioCouponCreateOut,
@@ -83,7 +85,9 @@ from .studio_schemas import (
     StudioReviewInboxOut,
     StudioSectionCreateOut,
     StudioStatusOut,
+    StudioStudentDetailOut,
     StudioStudentOut,
+    StudioTransactionPageOut,
     StudioVideoDetailsOut,
     StudioVideoFetchOut,
     StudioVideoMetaOut,
@@ -104,9 +108,9 @@ def editable(request, course_id) -> Course:
         scope = org_scope(request, OrgRole.ADMIN)
         allowed = course.owner_org_id == scope.org_id
     elif course.ownership == Course.Ownership.PLATFORM:
-        allowed = request.user.is_staff and (
-            course.kind != Course.Kind.PROGRAM or has_perm(request, "programs.build")
-        )
+        # M28: only the Curriculum roles build the provider's own courses and programmes
+        need = "programs.build" if course.kind == Course.Kind.PROGRAM else "courses.manage"
+        allowed = request.user.is_staff and has_perm(request, need)
     else:
         allowed = CourseInstructor.objects.filter(course=course, user=request.user, can_edit=True).exists()
         if allowed:
@@ -370,7 +374,6 @@ class PayoutAccountIn(Schema):
 @router.post("/instructor-profile", response=StudioStatusOut)
 def apply_as_instructor(request, body: InstructorProfileIn):
     """Marketplace instructors are reviewed by staff before they can publish."""
-    require_personal(request.user)  # M25: company accounts don't shop
     if body.website_url and not body.website_url.startswith("https://"):
         raise ServiceError("bad_url", "Use an https:// link.")
     profile, created = InstructorProfile.objects.get_or_create(
@@ -391,7 +394,7 @@ def apply_as_instructor(request, body: InstructorProfileIn):
 
         name = request.user.full_name or request.user.email
         notify_staff("staff_instructor_application", {"name": name},
-                     url=f"/console/instructors?tab=applications&user={request.user.id}",
+                     url=f"/people/instructors?tab=applications&user={request.user.id}", perms=("people.manage",),
                      dedupe=f"apply:{profile.id}:{profile.updated_at:%Y%m%d%H%M}")  # fmt: skip
     return {"status": profile.status}
 
@@ -399,28 +402,8 @@ def apply_as_instructor(request, body: InstructorProfileIn):
 # ---------------------------------------------------------------- courses
 @router.get("/courses", response=list[StudioCourseRow])
 def my_courses(request):
-    ids = _my_course_ids(request)
-    courses = list(
-        Course.objects.filter(pk__in=ids, deleted_at__isnull=True)
-        .annotate(open_versions=Count("versions", filter=Q(versions__status__in=["draft", "in_review",
-                                                                                   "changes_requested"])))
-        .order_by("-updated_at")
-    )  # fmt: skip
-    # the newest open version's status: draft / in_review / changes_requested
-    open_status = {}
-    for course_id, status in (
-        CourseVersion.objects.filter(course_id__in=ids, status__in=["draft", "in_review", "changes_requested"])
-        .order_by("course_id", "-number").values_list("course_id", "status")
-    ):  # fmt: skip
-        open_status.setdefault(course_id, status)
-    earned = dict(
-        Earning.objects.filter(user=request.user, course_id__in=ids)
-        .values("course_id").annotate(total=Sum("amount_gbp_minor")).values_list("course_id", "total")
-    )  # fmt: skip
-    return [{"id": c.id, "slug": c.slug, "title": c.title, "ownership": c.ownership, "status": c.status,
-             "students": c.student_count, "rating_avg": float(c.rating_avg), "rating_count": c.rating_count,
-             "has_draft": c.open_versions > 0, "draft_status": open_status.get(c.id), "earned_gbp_minor": earned.get(c.id, 0), "updated_at": c.updated_at}
-            for c in courses]  # fmt: skip
+    """My courses with their sections, lessons, sales and earnings (mockups 01, 19)."""
+    return studio_reads.course_rows(ids=_my_course_ids(request), user_id=request.user.id)
 
 
 @router.post("/courses", response=StudioCourseCreateOut)
@@ -580,6 +563,8 @@ def set_price(request, course_id: str, body: PriceIn):
     c = editable(request, course_id)
     if c.ownership == Course.Ownership.ORGANIZATION:
         raise ServiceError("not_sold", "Company courses are not sold.")
+    if c.ownership == Course.Ownership.PLATFORM:
+        require_perm(request, "finance.manage")  # a provider course's price is money (M28)
     tier = None if body.free else get_object_or_404(PriceTier, pk=body.tier_id, is_active=True)
     with tenant_context(user_id=request.user.id, staff=True):  # narrow write after the editor check
         CoursePrice.objects.update_or_create(course=c, defaults={"is_free": body.free, "tier": tier})
@@ -1041,12 +1026,15 @@ def students(request, course_id: str, limit: int = 200):
     """Personal learners only: company learners' progress belongs to their company."""
     c = editable(request, course_id)
     with _instructor_view(request):
-        rows = list(
-            Enrollment.objects.filter(course=c, org__isnull=True, status__in=["active", "completed"])
-            .select_related("user").order_by("-enrolled_at")[: max(1, min(limit, 500))]
-        )  # fmt: skip
-        return [{"name": e.user.full_name, "progress_pct": float(e.progress_pct), "status": e.status,
-                 "enrolled_at": e.enrolled_at, "last_accessed_at": e.last_accessed_at} for e in rows]  # fmt: skip
+        return studio_reads.student_rows(course=c, limit=limit)
+
+
+@router.get("/courses/{course_id}/students/{enrollment_id}", response=StudioStudentDetailOut)
+def student_detail(request, course_id: str, enrollment_id: UUID):
+    """One learner's progress, quizzes and assignments on one of MY courses (mockup 24)."""
+    c = editable(request, course_id)
+    with _instructor_view(request):
+        return studio_reads.student_detail(course=c, enrollment_id=enrollment_id)
 
 
 @router.get("/questions", response=list[StudioQuestionInboxOut])
@@ -1085,34 +1073,41 @@ def grading_queue(request):
     """Assignments and essay answers waiting for the instructor, across my courses."""
     ids = _my_course_ids(request)
     with _instructor_view(request):
-        subs = (
-            Submission.objects.filter(enrollment__course_id__in=ids, status="submitted")
-            .select_related("enrollment__user", "enrollment__course", "assignment__lecture")
-            .prefetch_related("files__asset")
-            .order_by("submitted_at")[:200]
-        )
-        attempts = (
-            QuizAttempt.objects.filter(enrollment__course_id__in=ids, status="needs_grading")
-            .select_related("enrollment__user", "enrollment__course", "quiz__lecture")
-            .prefetch_related(Prefetch("quiz__questions", queryset=QuizQuestion.objects.filter(kind="essay")))
-            .order_by("submitted_at")[:200]
-        )
-        return {
-            "submissions": [{"id": s.id, "learner": s.enrollment.user.full_name, "course": s.enrollment.course.title,
-                             "lecture": s.assignment.lecture.title, "attempt_no": s.attempt_no, "text": s.text_body,
-                             "url": s.url, "submitted_at": s.submitted_at, "is_late": s.is_late,
-                             "course_id": s.enrollment.course_id,
-                             "max_score": s.assignment.max_score, "pass_score": s.assignment.pass_score,
-                             "rubric": s.assignment.rubric,
-                             "files": [{"id": f.id, "filename": f.asset.original_filename,
-                                        "size_bytes": f.asset.size_bytes} for f in s.files.all()]} for s in subs],
-            "attempts": [{"id": a.id, "learner": a.enrollment.user.full_name, "course": a.enrollment.course.title,
-                          "quiz": a.quiz.lecture.title, "submitted_at": a.submitted_at, "answers": a.answers,
-                          "results": a.results, "course_id": a.enrollment.course_id,
-                          "essays": [{"id": q.id, "prompt": q.prompt, "points": q.points}
-                                     for q in sorted(a.quiz.questions.all(), key=lambda q: q.position)]}
-                         for a in attempts],
-        }  # fmt: skip
+        return grading_rows(Q(enrollment__course_id__in=ids))
+
+
+def grading_rows(scope: Q) -> dict:
+    """The marking queue (StudioGradingQueueOut) for enrolments matching `scope`: the studio
+    (my courses) and Teaching (M32: my groups) share it. Call it inside an elevated context,
+    after the caller's own check."""
+    subs = (
+        Submission.objects.filter(scope, status="submitted")
+        .select_related("enrollment__user", "enrollment__course", "assignment__lecture")
+        .prefetch_related("files__asset")
+        .order_by("submitted_at")[:200]
+    )
+    attempts = (
+        QuizAttempt.objects.filter(scope, status="needs_grading")
+        .select_related("enrollment__user", "enrollment__course", "quiz__lecture")
+        .prefetch_related(Prefetch("quiz__questions", queryset=QuizQuestion.objects.filter(kind="essay")))
+        .order_by("submitted_at")[:200]
+    )
+    return {
+        "submissions": [{"id": s.id, "learner": s.enrollment.user.full_name, "course": s.enrollment.course.title,
+                         "lecture": s.assignment.lecture.title, "attempt_no": s.attempt_no, "text": s.text_body,
+                         "url": s.url, "submitted_at": s.submitted_at, "is_late": s.is_late,
+                         "course_id": s.enrollment.course_id,
+                         "max_score": s.assignment.max_score, "pass_score": s.assignment.pass_score,
+                         "rubric": s.assignment.rubric,
+                         "files": [{"id": f.id, "filename": f.asset.original_filename,
+                                    "size_bytes": f.asset.size_bytes} for f in s.files.all()]} for s in subs],
+        "attempts": [{"id": a.id, "learner": a.enrollment.user.full_name, "course": a.enrollment.course.title,
+                      "quiz": a.quiz.lecture.title, "submitted_at": a.submitted_at, "answers": a.answers,
+                      "results": a.results, "course_id": a.enrollment.course_id,
+                      "essays": [{"id": q.id, "prompt": q.prompt, "points": q.points}
+                                 for q in sorted(a.quiz.questions.all(), key=lambda q: q.position)]}
+                     for a in attempts],
+    }  # fmt: skip
 
 
 @router.post("/submissions/{submission_id}/grade", response=StudioGradeOut)
@@ -1198,31 +1193,50 @@ def dashboard(request):
         weighted=Sum(F("rating_avg") * F("rating_count"), output_field=DecimalField()),
         courses=Count("id"), live=Count("id", filter=Q(status="published")),
     )  # fmt: skip
-    month_start = timezone.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-    month = Earning.objects.filter(user=request.user, earned_at__gte=month_start).aggregate(
-        t=Sum("amount_gbp_minor")
-    )
+    with _instructor_view(request):  # new enrolments are learners' rows
+        trends = studio_reads.dashboard_trends(ids=ids, user_id=request.user.id)
     to_mark, unanswered = _waiting(request, ids)
     ratings = agg["ratings"] or 0
     return {"courses": agg["courses"], "published": agg["live"], "students": agg["students"] or 0,
             "rating_avg": round(float(agg["weighted"] or 0) / ratings, 2) if ratings else 0.0, "rating_count": ratings,
-            "earned_this_month_gbp_minor": month["t"] or 0, "to_mark": to_mark, "unanswered": unanswered}  # fmt: skip
+            "to_mark": to_mark, "unanswered": unanswered, **trends}  # fmt: skip
+
+
+@router.get("/activity", response=list[StudioActivityOut])
+def recent_activity(request, limit: int = 8):
+    """The latest enrolments, reviews, questions and hand-ins on my courses (mockup 19)."""
+    ids = _my_course_ids(request)
+    with _instructor_view(request):
+        return studio_reads.activity(ids=ids, limit=limit)
 
 
 # ---------------------------------------------------------------- revenue & payouts
 @router.get("/revenue", response=StudioRevenueOut)
-def my_revenue(request):
+def my_revenue(request, days: int = 30):
+    """Earnings by month and course, and the last `days` days against the days before them."""
     own = payouts.instructor_fees([request.user.id]).get(request.user.id)
     fee = own if own is not None else payouts.default_fee_bps()
     return {"balance": revenue.balance(user_id=request.user.id), "by_month": revenue.by_month(user_id=request.user.id),
             "by_course": list(revenue.by_course(user_id=request.user.id)[:100]),
-            "platform_fee_pct": round(fee / 100, 2), "fee_is_custom": own is not None}  # fmt: skip
+            "platform_fee_pct": round(fee / 100, 2), "fee_is_custom": own is not None,
+            "period": studio_reads.revenue_period(user_id=request.user.id, days=days)}  # fmt: skip
+
+
+@router.get("/transactions", response=StudioTransactionPageOut)
+def my_transactions(request, cursor: str | None = None, limit: int = 10):
+    """My latest sales and refunds, newest first (mockup 01). Keyset paged by `next_cursor`."""
+    with _instructor_view(request):  # the buyer's first name is on their (private) order
+        return studio_reads.transactions(user_id=request.user.id, cursor=cursor, limit=limit)
 
 
 @router.get("/payouts", response=list[StudioPayoutOut])
 def my_payouts(request):
-    return list(Payout.objects.filter(user=request.user).order_by("-period_end").values(
+    rows = list(Payout.objects.filter(user=request.user).order_by("-period_end").values(
         "id", "period_end", "amount_gbp_minor", "status", "method", "paid_at", "failure_reason")[:60])  # fmt: skip
+    spans = revenue.payout_periods([r["id"] for r in rows])
+    for r in rows:
+        r["earnings_from"], r["earnings_to"] = spans.get(r["id"], (None, None))
+    return rows
 
 
 @router.get("/payout-account", response=StudioPayoutAccountOut)

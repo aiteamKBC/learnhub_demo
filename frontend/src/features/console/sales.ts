@@ -6,7 +6,8 @@ import type { RangeQuery } from './ui'
 
 // Console > Sales & orders (mockup 22). Keys start with ['console', 'sales', …].
 
-export type OrderFilters = { q?: string; status?: string; method?: string; currency?: string; product?: string; user?: string; start?: string; end?: string }
+/** `range` (7d / 30d / 90d / 12m / custom with start and end) is the overview's date range; without it, start and end are plain dates. */
+export type OrderFilters = { q?: string; status?: string; method?: string; currency?: string; product?: string; user?: string; range?: string; start?: string; end?: string }
 
 const clean = <T extends Record<string, unknown>>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v !== undefined)) as Partial<T>
 
@@ -18,7 +19,7 @@ const fetchOrder = (id: string) => unwrap(api.GET('/api/v1/console/orders/{order
 export type ConsoleOrderDetail = Awaited<ReturnType<typeof fetchOrder>>
 const fetchRefunds = (q: string, cursor?: string) => unwrap(api.GET('/api/v1/console/refunds', { params: { query: { q: q || undefined, cursor, limit: 25 } } }))
 export type ConsoleRefundRow = Awaited<ReturnType<typeof fetchRefunds>>['items'][number]
-const fetchInvoices = (q: string, kind: string, cursor?: string) => unwrap(api.GET('/api/v1/console/invoices', { params: { query: { q: q || undefined, kind: kind || undefined, cursor, limit: 25 } } }))
+const fetchInvoices = (q: string, kind: string, plan: string, cursor?: string) => unwrap(api.GET('/api/v1/console/invoices', { params: { query: { q: q || undefined, kind: kind || undefined, plan: plan || undefined, cursor, limit: 25 } } }))
 export type ConsoleInvoiceRow = Awaited<ReturnType<typeof fetchInvoices>>['items'][number]
 
 export const ORDER_STATUSES: Record<string, string> = { paid: 'Paid', pending: 'Awaiting payment', partially_refunded: 'Partly refunded', refunded: 'Refunded', failed: 'Payment failed' }
@@ -61,10 +62,11 @@ export function useConsoleRefunds(q: string) {
   })
 }
 
-export function useConsoleInvoices(q: string, kind = '') {
+/** `plan`: only the payments of subscriptions to that plan. */
+export function useConsoleInvoices(q: string, kind = '', plan = '') {
   return useInfiniteQuery({
-    queryKey: ['console', 'sales', 'invoices', q, kind],
-    queryFn: ({ pageParam }) => fetchInvoices(q, kind, pageParam),
+    queryKey: ['console', 'sales', 'invoices', q, kind, plan],
+    queryFn: ({ pageParam }) => fetchInvoices(q, kind, plan, pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.next_cursor ?? undefined,
     placeholderData: keepPreviousData,

@@ -1,4 +1,4 @@
-import { ArrowLeft, ExternalLink } from 'lucide-react'
+import { ArrowLeft, ExternalLink, Send } from 'lucide-react'
 import { Navigate, useLocation, useParams } from 'react-router-dom'
 
 import { ApiError } from '@/api/client'
@@ -19,6 +19,7 @@ import { CurriculumTab } from './builder/CurriculumTab'
 import { DetailsTab } from './builder/DetailsTab'
 import { PricingTab } from './builder/PricingTab'
 import { PublishTab } from './builder/PublishTab'
+import { useBuilderRoot } from './builder/root'
 import { VERSION_STATUS } from './builder/status'
 
 type Tab = 'details' | 'curriculum' | 'pricing' | 'coupons' | 'certificate' | 'publish'
@@ -30,16 +31,18 @@ const COURSE_STATUS: Record<string, { label: string; tone: 'neutral' | 'success'
   archived: { label: 'Archived', tone: 'warning' },
 }
 
-/** Which tabs this course has: company courses aren't sold; coupons are for marketplace courses. */
-function tabsFor(course: StudioCourse) {
+/** Which tabs this course has: company courses aren't sold; coupons are for marketplace courses.
+ * A provider course's price is money: only staff with finance.manage see Pricing (M28). */
+function tabsFor(course: StudioCourse, canPrice: boolean) {
   const tabs: { id: Tab; label: string; to: string }[] = [
     { id: 'details', label: 'Details', to: '' },
     { id: 'curriculum', label: 'Curriculum', to: 'curriculum' },
   ]
-  if (course.ownership !== 'organization') tabs.push({ id: 'pricing', label: 'Pricing', to: 'pricing' })
+  if (course.ownership === 'instructor' || (course.ownership === 'platform' && canPrice)) tabs.push({ id: 'pricing', label: 'Pricing', to: 'pricing' })
   if (course.ownership === 'instructor') tabs.push({ id: 'coupons', label: 'Coupons', to: 'coupons' })
   tabs.push({ id: 'certificate', label: 'Certificate', to: 'certificate' })
-  tabs.push({ id: 'publish', label: 'Publish', to: 'publish' })
+  // instructors send a version for review; company and platform courses publish straight away
+  tabs.push({ id: 'publish', label: course.ownership === 'instructor' ? 'Review and submit' : 'Review and publish', to: 'publish' })
   return tabs
 }
 
@@ -49,7 +52,7 @@ function BuilderSkeleton() {
       <Skeleton className="h-4 w-28" />
       <Skeleton className="mt-3 h-8 w-2/3 max-w-md" />
       <Skeleton className="mt-6 h-10 w-full max-w-xl" />
-      <Skeleton className="mt-6 h-72 w-full rounded-xl" />
+      <Skeleton className="mt-6 h-72 w-full rounded-lg" />
     </div>
   )
 }
@@ -59,7 +62,8 @@ export function CourseBuilderPage() {
   const { pathname } = useLocation()
   const { data: course, isPending, error, refetch } = useStudioCourse(courseId)
   const { data: me } = useMe()
-  const base = `/studio/courses/${courseId}`
+  const { root, back, backLabel } = useBuilderRoot()
+  const base = `${root}/${courseId}`
 
   if (isPending) return <BuilderSkeleton />
   if (error || !course) {
@@ -73,7 +77,7 @@ export function CourseBuilderPage() {
             body="It may have been deleted, or it isn't one of your courses."
             action={
               <Button asChild variant="secondary">
-                <Link to="/studio/courses">Back to my courses</Link>
+                <Link to={back}>{backLabel}</Link>
               </Button>
             }
           />
@@ -84,7 +88,7 @@ export function CourseBuilderPage() {
     )
   }
 
-  const tabs = tabsFor(course)
+  const tabs = tabsFor(course, !!me?.staff_permissions?.includes('finance.manage'))
   const tab: Tab | null = pathname.endsWith('/curriculum') ? 'curriculum' : !tabParam ? 'details' : (tabs.find((t) => t.id === tabParam)?.id ?? null)
   if (!tab) return <Navigate to={base} replace />
 
@@ -99,7 +103,7 @@ export function CourseBuilderPage() {
 
   return (
     <div className="min-w-0 animate-reveal">
-      <BuilderName title={course.title} staffMode={staffMode} />
+      <BuilderName course={course} staffMode={staffMode} />
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight break-words sm:text-[26px]">{course.title}</h1>
@@ -114,16 +118,34 @@ export function CourseBuilderPage() {
               </span>
             ) : null}
             {course.ownership === 'organization' ? <Badge tone="outline">Company course</Badge> : null}
-            {staffMode ? <Badge tone="primary">Platform course · staff mode</Badge> : null}
+            {staffMode ? <Badge tone="primary">Platform course, staff mode</Badge> : null}
           </div>
         </div>
-        {live ? (
-          <Button asChild variant="secondary" size="sm">
-            <Link to={`/courses/${course.slug}`}>
-              <ExternalLink /> View on site
-            </Link>
-          </Button>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          {live ? (
+            <Button asChild variant="secondary" size="sm">
+              <Link to={`/courses/${course.slug}`}>
+                <ExternalLink /> View on site
+              </Link>
+            </Button>
+          ) : null}
+          {/* the next step, from any tab (mockups 12 and 21): the checklist and Submit live on the last tab */}
+          {v?.editable && tab !== 'publish' ? (
+            <Button asChild size="sm">
+              <Link to={`${base}/publish`}>
+                <Send /> {course.ownership === 'instructor' ? 'Review and submit' : 'Review and publish'}
+                {problems ? (
+                  <>
+                    <span className="rounded-full bg-on-primary/20 px-1.5 text-[11px] tabular" aria-hidden>
+                      {problems}
+                    </span>
+                    <span className="sr-only">: {problems} {problems === 1 ? 'thing' : 'things'} to fix first</span>
+                  </>
+                ) : null}
+              </Link>
+            </Button>
+          ) : null}
+        </div>
       </div>
 
       <nav aria-label="Course builder" className="-mx-4 mb-6 overflow-x-auto border-b border-border px-4 scrollbar-none sm:mx-0 sm:px-0">
@@ -142,7 +164,7 @@ export function CourseBuilderPage() {
                 {t.label}
                 {t.id === 'publish' && v && v.editable ? (
                   problems ? (
-                    <Badge tone="warning" aria-label={`${problems} ${problems === 1 ? 'problem' : 'problems'} to fix`}>
+                    <Badge tone="warning" aria-label={`${problems} ${problems === 1 ? 'thing' : 'things'} to fix`}>
                       {problems}
                     </Badge>
                   ) : (
@@ -167,14 +189,13 @@ export function CourseBuilderPage() {
   )
 }
 
-const CONSOLE_ROOT = [
-  { to: '/console', label: 'Console' },
-  { to: '/console/courses?tab=company', label: 'Courses' },
-]
-
 /** Names the tab and the breadcrumb after the course (the layout draws the breadcrumb and
- * Back). Staff building a platform course came from Console › Courses, so it starts there. */
-function BuilderName({ title, staffMode }: { title: string; staffMode: boolean }) {
-  usePageName(title, undefined, staffMode ? CONSOLE_ROOT : undefined)
+ * Back). Staff build a platform course or programme in Curriculum (M28), so the trail starts
+ * there: a programme goes back to its own page, a course to Programmes and courses (M30). */
+function BuilderName({ course, staffMode }: { course: StudioCourse; staffMode: boolean }) {
+  const trail = course.kind === 'program'
+    ? [{ to: '/curriculum', label: 'Curriculum' }, { to: '/curriculum/catalogue?kind=program', label: 'Programmes and courses' }, { to: `/curriculum/programs/${course.id}`, label: course.title }]
+    : [{ to: '/curriculum', label: 'Curriculum' }, { to: '/curriculum/catalogue?kind=course', label: 'Programmes and courses' }]
+  usePageName(course.title, undefined, staffMode ? trail : undefined)
   return null
 }

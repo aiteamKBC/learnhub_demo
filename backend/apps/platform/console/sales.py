@@ -137,7 +137,9 @@ class ConsoleOrderPageOut(Schema):
     total: int
 
 
-def _orders(q, status, product, method, currency, user, start, end):
+def _orders(q, status, product, method, currency, user, start, end, range=None):
+    """`range` (7d / 30d / 90d / 12m / custom with start and end) is the overview's date range:
+    orders placed inside it. Without it, `start` and `end` are plain inclusive dates."""
     qs = Order.objects.exclude(status=Order.Status.EXPIRED)
     if q:
         term = q.strip()[:100]
@@ -156,6 +158,9 @@ def _orders(q, status, product, method, currency, user, start, end):
         qs = qs.filter(currency_id=currency.upper()[:3])
     if user:
         qs = qs.filter(user_id=user)
+    if range:
+        r = parse_range(range, start, end)
+        return qs.filter(created_at__gte=r.start, created_at__lt=r.end)
     if start:
         qs = qs.filter(created_at__date__gte=start)
     if end:
@@ -178,11 +183,12 @@ def _row(o: Order) -> dict:
 def orders(
     request, q: str | None = None, status: str | None = None, product: UUID | None = None,
     method: str | None = None, currency: str | None = None, user: UUID | None = None,
-    start: date | None = None, end: date | None = None, cursor: str | None = None, limit: int = 25,
+    start: date | None = None, end: date | None = None, range: str | None = None, cursor: str | None = None,
+    limit: int = 25,
 ):  # fmt: skip
     staff(request, "finance")
     limit = clamp(limit, 100)
-    qs = _orders(q, status, product, method, currency, user, start, end).distinct()
+    qs = _orders(q, status, product, method, currency, user, start, end, range).distinct()
     total = qs.count() if not cursor else -1
     after = keyset.decode(cursor, 1)
     if after:
@@ -199,9 +205,10 @@ def orders(
 def orders_csv(
     request, q: str | None = None, status: str | None = None, product: UUID | None = None,
     method: str | None = None, currency: str | None = None, start: date | None = None, end: date | None = None,
+    range: str | None = None,
 ):  # fmt: skip
     staff(request, "finance")
-    qs = _orders(q, status, product, method, currency, None, start, end).distinct()
+    qs = _orders(q, status, product, method, currency, None, start, end, range).distinct()
     data = [
         _row(o)
         for o in qs.select_related("user", "currency")
@@ -377,11 +384,15 @@ def invoice_rows(qs) -> list[dict]:
 
 @router.get("/invoices", response=ConsoleInvoicePageOut)
 def invoices(
-    request, q: str | None = None, kind: str | None = None, cursor: str | None = None, limit: int = 25
-):
+    request, q: str | None = None, kind: str | None = None, plan: UUID | None = None,
+    cursor: str | None = None, limit: int = 25,
+):  # fmt: skip
+    """`plan`: only the invoices of subscriptions to that plan (console > Subscriptions > Payments)."""
     staff(request, "finance")
     limit = clamp(limit, 100)
     qs = Invoice.objects.select_related("user", "currency")
+    if plan:
+        qs = qs.filter(subscription__plan_id=plan)
     if kind == "subscription":
         qs = qs.filter(subscription__isnull=False)
     elif kind == "order":

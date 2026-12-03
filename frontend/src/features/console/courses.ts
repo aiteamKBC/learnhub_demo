@@ -45,6 +45,7 @@ function useCoursesChanged() {
     void qc.invalidateQueries({ queryKey: ['console', 'categories'] })
     void qc.invalidateQueries({ queryKey: ['console', 'approvals'] })
     void qc.invalidateQueries({ queryKey: ['console', 'dashboard'] })
+    void qc.invalidateQueries({ queryKey: ['console', 'curriculum'] }) // Curriculum Home and Programmes and courses
     void qc.invalidateQueries({ queryKey: ['catalog'] }) // the public catalogue shows listing changes
   }
 }

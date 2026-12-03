@@ -416,26 +416,10 @@ def set_status(request, course_id: UUID, body: ConsoleCourseStatusIn):
     return {"ok": True}
 
 
-@router.post("/courses/{course_id}/unpublish", response=ConsoleOkOut)
-def unpublish(request, course_id: UUID, body: ConsoleCourseStatusIn):
-    """Kept for older screens: the same as status action "unpublish" (reason required)."""
-    staff(request, "courses")
-    _apply(request, _course(course_id), "unpublish", body.reason)
-    return {"ok": True}
-
-
 @router.post("/courses/{course_id}/duplicate", response=ConsoleIdOut)
 def duplicate(request, course_id: UUID):
     staff(request, "courses")
     return {"id": _apply(request, _course(course_id), "duplicate")}
-
-
-@router.post("/courses/{course_id}/delete", response=ConsoleOkOut)
-def delete(request, course_id: UUID):
-    """Soft delete (refused while learners are enrolled)."""
-    staff(request, "courses")
-    _apply(request, _course(course_id), "delete")
-    return {"ok": True}
 
 
 @router.post("/courses/bulk", response=ConsoleBulkOut)

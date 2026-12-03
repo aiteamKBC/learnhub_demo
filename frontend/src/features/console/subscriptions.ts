@@ -14,7 +14,7 @@ export type ConsolePlan = Awaited<ReturnType<typeof fetchPlans>>[number]
 const fetchSubscribers = (f: { q?: string; plan?: string; status?: string }, cursor?: string) =>
   unwrap(api.GET('/api/v1/console/subscribers', { params: { query: { q: f.q || undefined, plan: f.plan || undefined, status: f.status || undefined, cursor, limit: 25 } } }))
 export type ConsoleSubscriber = Awaited<ReturnType<typeof fetchSubscribers>>['items'][number]
-const fetchEvents = (kind: string, cursor?: string) => unwrap(api.GET('/api/v1/console/subscription-events', { params: { query: { kind: kind || undefined, cursor, limit: 25 } } }))
+const fetchEvents = (kind: string, plan: string, cursor?: string) => unwrap(api.GET('/api/v1/console/subscription-events', { params: { query: { kind: kind || undefined, plan: plan || undefined, cursor, limit: 25 } } }))
 export type ConsoleSubEvent = Awaited<ReturnType<typeof fetchEvents>>['items'][number]
 
 export type PlanPriceInput = { currency: string; amount_minor: number; stripe_price_id: string; create_stripe_price: boolean }
@@ -45,10 +45,11 @@ export function useSubscribers(f: { q?: string; plan?: string; status?: string }
   })
 }
 
-export function useSubEvents(kind: string) {
+/** `plan`: the changes about that plan (moves onto or off it included). */
+export function useSubEvents(kind: string, plan = '') {
   return useInfiniteQuery({
-    queryKey: ['console', 'subs', 'events', kind],
-    queryFn: ({ pageParam }) => fetchEvents(kind, pageParam),
+    queryKey: ['console', 'subs', 'events', kind, plan],
+    queryFn: ({ pageParam }) => fetchEvents(kind, plan, pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.next_cursor ?? undefined,
     placeholderData: keepPreviousData,

@@ -50,7 +50,7 @@ export function AssignmentStage({ lecture, enrollmentId, slug }: Props) {
       {a.rubric.length ? (
         <section className="mt-8">
           <h2 className="mb-3 text-sm font-semibold">How it's marked</h2>
-          <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
+          <div className="overflow-hidden rounded-lg border border-border bg-surface shadow-sm">
             {a.rubric.map((r, i) => (
               <div key={i} className="flex items-start justify-between gap-4 border-b border-border px-4 py-3 text-sm last:border-0">
                 <span className="min-w-0">{r.criterion}</span>
@@ -97,7 +97,7 @@ export function AssignmentStage({ lecture, enrollmentId, slug }: Props) {
 function SubmissionCard({ s, max }: { s: Submission; max: number }) {
   const st = status[s.status] ?? { label: s.status, tone: 'info' as const }
   return (
-    <li className={cn('rounded-xl border bg-surface p-4 shadow-sm', s.passed ? 'border-success/40' : 'border-border')}>
+    <li className={cn('rounded-lg border bg-surface p-4 shadow-sm', s.passed ? 'border-success/40' : 'border-border')}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-medium">
           Attempt {s.attempt_no} <span className="font-normal text-muted">· {shortDate(s.submitted_at)}</span>
@@ -173,7 +173,7 @@ function SubmitForm({ lecture, enrollmentId, onDone, onCancel }: { lecture: Lect
 
   const empty = !text.trim() && !url.trim() && !files.some((f) => f.assetId)
   return (
-    <section className="mt-8 animate-reveal rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-5">
+    <section className="mt-8 animate-reveal rounded-lg border border-border bg-surface p-4 shadow-sm sm:p-5">
       <h2 className="text-base font-semibold">Hand in your work</h2>
       <div className="mt-4 grid gap-4">
         {types.includes('text') ? (
@@ -215,7 +215,7 @@ function SubmitForm({ lecture, enrollmentId, onDone, onCancel }: { lecture: Lect
                         <span className="block text-xs text-danger">{f.error}</span>
                       ) : f.assetId ? null : (
                         <span className="mt-1 block h-1 overflow-hidden rounded-full bg-surface-2">
-                          <span className="block h-full bg-primary transition-[width]" style={{ width: `${f.pct}%` }} />
+                          <span className="block h-full bg-primary transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${f.pct}%` }} />
                         </span>
                       )}
                     </span>
@@ -237,7 +237,7 @@ function SubmitForm({ lecture, enrollmentId, onDone, onCancel }: { lecture: Lect
           </Button>
         ) : null}
         <Button onClick={send} loading={submit.isPending} disabled={empty || uploading || !!urlError}>
-          <Send /> Submit
+          <Send /> Submit assignment
         </Button>
       </div>
     </section>

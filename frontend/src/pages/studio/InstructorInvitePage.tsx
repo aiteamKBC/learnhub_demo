@@ -9,9 +9,11 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useMe } from '@/features/identity/auth'
 import { useAcceptInstructorInvite, useInstructorInvite } from '@/features/identity/invites'
 import { Link, useNavigate } from '@/lib/router'
+import { usePlatformName } from '@/features/platform/api'
 
 /** /teach/invite/:token — the link in the "Add instructor" email. Signed-out visitors are sent to sign in first (RequireAuth). */
 export function InstructorInvitePage() {
+  const platform = usePlatformName()
   const { token = '' } = useParams()
   const invite = useInstructorInvite(token)
   const me = useMe()
@@ -22,7 +24,7 @@ export function InstructorInvitePage() {
 
   return (
     <div className="mx-auto max-w-xl">
-      <PageHeader title="Teach on LearnHub" description="You’ve been invited to become an instructor." />
+      <PageHeader title={`Teach on ${platform}`} description="You’ve been invited to become an instructor." />
       <Card>
         {invite.isPending ? (
           <CardBody className="grid gap-3" aria-busy="true" aria-label="Loading invitation">

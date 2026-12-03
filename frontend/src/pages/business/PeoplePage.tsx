@@ -1,4 +1,4 @@
-import { AlertOctagon, ChevronRight, MailPlus, Search, ShieldCheck, UserCog, Users } from 'lucide-react'
+import { AlertOctagon, ChevronRight, MailPlus, Search, ShieldCheck, UserCog, Users, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
@@ -35,21 +35,21 @@ function Kpis() {
   }
   return (
     <div className={cn('stagger grid grid-cols-2 gap-4', admin ? 'xl:grid-cols-4' : 'xl:grid-cols-3')}>
-      <StatCard label="People" value={d.headcount} icon={<Users />} hint={admin ? 'in the company' : 'in your units'} />
-      <StatCard label="Unit managers" value={managers} icon={<UserCog />} tone="info" hint="look after a location or team" />
+      <StatCard label="People" value={d.headcount} icon={<Users />} hint={admin ? 'in the company' : 'in your teams'} />
+      <StatCard label="Managers" value={managers} icon={<UserCog />} tone="info" hint="look after a location or team" />
       <StatCard label="People overdue" value={d.people_overdue} icon={<AlertOctagon />} tone="danger" hint="with overdue or expired training" />
-      {admin ? <StatCard label="Pending invites" value={invites?.length ?? 0} icon={<MailPlus />} tone="warning" hint="waiting to join" /> : null}
+      {admin ? <StatCard label="Invited" value={invites?.length ?? 0} icon={<MailPlus />} tone="warning" hint="not joined yet" /> : null}
     </div>
   )
 }
 
 function PersonCard({ p, leave }: { p: Person; leave?: HrLeave }) {
   return (
-    <Link to={`/business/people/${p.member_id}`} className="flex items-center gap-3 rounded-lg border border-border bg-surface p-3.5 shadow-sm transition-colors hover:border-border-strong">
+    <Link to={`/business/people/${p.member_id}`} className="flex items-center gap-3 rounded-lg border border-border bg-surface p-3 shadow-sm transition-colors hover:border-border-strong">
       <Avatar name={p.name || p.email} />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <p className="truncate font-medium">{p.name || p.email}</p>
+          <p className="min-w-0 truncate font-medium">{p.name || p.email}</p>
           <RoleBadge role={p.role} />
         </div>
         {leave?.current ? <div className="mt-1"><LeaveBadge leave={leave} /></div> : null}
@@ -111,7 +111,7 @@ export function PeoplePage() {
     <>
       <PageHeader
         title="People"
-        description={admin ? 'Everyone in your company, their roles and how their training stands.' : 'The people in the units you manage.'}
+        description={admin ? 'Everyone in your company, what they can do here and how their training stands.' : 'The people in the locations and teams you manage.'}
         actions={
           admin ? (
             <Button asChild>
@@ -125,10 +125,11 @@ export function PeoplePage() {
       <div className="grid gap-6">
         <Kpis />
         <Card>
-          <div className="grid gap-3 border-b border-border p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
+          <div className="border-b border-border p-4" role="search" aria-label="Filter people">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
             <Input icon={<Search />} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name or email" aria-label="Search people" type="search" />
-            <NativeSelect value={filters.unit_id} onChange={(e) => set('unit', e.target.value)} aria-label="Filter by unit">
-              <option value="">All units</option>
+            <NativeSelect value={filters.unit_id} onChange={(e) => set('unit', e.target.value)} aria-label="Filter by location or team">
+              <option value="">All locations and teams</option>
               {units?.map((u) => (
                 <option key={u.id} value={u.id}>
                   {unitLabel(u, units)}
@@ -143,14 +144,22 @@ export function PeoplePage() {
                 </option>
               ))}
             </NativeSelect>
-            <NativeSelect value={filters.role} onChange={(e) => set('role', e.target.value)} aria-label="Filter by role">
-              <option value="">All roles</option>
+            <NativeSelect value={filters.role} onChange={(e) => set('role', e.target.value)} aria-label="Filter by access">
+              <option value="">Any access</option>
               {['learner', 'manager', 'admin', 'owner'].map((r) => (
                 <option key={r} value={r}>
                   {ROLE_LABEL[r]}
                 </option>
               ))}
             </NativeSelect>
+          </div>
+          {filtered ? (
+            <div className="mt-3 flex justify-end">
+              <Button variant="ghost" size="sm" onClick={() => (setQ(''), setParams({}, { replace: true }))}>
+                <X /> Clear filters
+              </Button>
+            </div>
+          ) : null}
           </div>
 
           {people.error ? (
@@ -165,7 +174,7 @@ export function PeoplePage() {
             <EmptyState
               icon={filtered ? <Search /> : <Users />}
               title={filtered ? 'Nobody matches' : 'No people yet'}
-              body={filtered ? 'Try another name or clear the filters.' : admin ? 'Invite your first people and they will appear here.' : 'Nobody is in your units yet.'}
+              body={filtered ? 'Try another name or clear the filters.' : admin ? 'Invite your first people and they will appear here.' : 'Nobody is in your locations or teams yet.'}
               action={
                 filtered ? (
                   <Button variant="secondary" onClick={() => (setQ(''), setParams({}, { replace: true }))}>
@@ -194,9 +203,9 @@ export function PeoplePage() {
                   <thead>
                     <tr>
                       <Th>Person</Th>
-                      <Th>Units</Th>
+                      <Th>Location or team</Th>
                       <Th className="hidden xl:table-cell">Job roles</Th>
-                      <Th>Role</Th>
+                      <Th>Access</Th>
                       <Th>Training</Th>
                       <Th className="text-right">
                         <span className="sr-only">Open</span>

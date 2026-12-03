@@ -35,6 +35,7 @@ DOMAIN_APPS = [
     "apps.corporate",
     "apps.integrations",  # M17: HR system (Breathe HR)
     "apps.inclusion",  # inclusion test (learner self-report, admins see results)
+    "apps.quality",  # M34: quality checks (provider staff only)
 ]
 
 INSTALLED_APPS = [

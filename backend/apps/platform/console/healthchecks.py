@@ -185,6 +185,62 @@ def payments() -> dict:
     return tile
 
 
+def teams() -> dict:
+    """Teams meetings for live sessions (M20): the Graph app and the organiser mailbox."""
+    from apps.catalog import teams as graph
+
+    if not graph.connected():
+        return _tile(
+            "teams", "Microsoft Teams", WARN, "Teams meetings are not set up: sessions use manual links."
+        )
+
+    def check():
+        # drop the cached token so this really signs in (a revoked secret shows at once);
+        # _cached runs this at most once a minute
+        cache.delete(graph.TOKEN_CACHE_KEY)
+        with _http() as http:
+            _, ms = _timed(lambda: graph._token(http))
+        return _tile(
+            "teams", "Microsoft Teams", OK, "Signed in to Microsoft 365; meetings can be created.", ms
+        )
+
+    tile = _cached("teams", check)
+    return (
+        tile if tile != "fail" else _tile("teams", "Microsoft Teams", DOWN, "Microsoft 365 did not answer.")
+    )
+
+
+def hr() -> dict:
+    """Breathe HR (M17): each company connects its own account; this sums them up (no outside call:
+    every connection checks itself when it syncs)."""
+    from apps.integrations.models import HrConnection
+
+    rows = HrConnection.objects.exclude(status=HrConnection.Status.DISABLED).values_list("status", flat=True)
+    total = len(rows)
+    attention = sum(1 for st in rows if st == HrConnection.Status.ATTENTION)
+    if not total:
+        return _tile("hr", "Breathe HR", OK, "No company has connected Breathe HR yet.")
+    if attention:
+        return _tile(
+            "hr",
+            "Breathe HR",
+            WARN,
+            f"{attention} of {total} compan{'ies' if total != 1 else 'y'} need attention.",
+        )
+    return _tile("hr", "Breathe HR", OK, f"{total} compan{'ies' if total != 1 else 'y'} connected.")
+
+
+INTEGRATION_KEYS = frozenset({"teams", "email", "payments", "video", "storage", "hr"})
+
+
+def integration_tiles() -> list[dict]:
+    """Admin console › Integrations (M35): the outside services, read only. Same checks and the
+    same one-minute cache as the health grid; a key is never shown, only whether it works."""
+    out = [teams(), email(), payments(), video(), storage(), hr()]
+    alert(out)
+    return out
+
+
 def tiles() -> list[dict]:
     out = [database(), cache_tile(), queue(), storage(), video(), email(), payments()]
     alert(out)
@@ -198,5 +254,7 @@ def alert(rows: list[dict]) -> None:
     hour = timezone.now().strftime("%Y%m%d%H")
     for t in rows:
         if t["status"] == DOWN:
+            # outside services have their own page; the rest are on the console's health grid
+            url = "/console/integrations" if t["key"] in INTEGRATION_KEYS else "/console#health"
             notify_staff("staff_health_alert", {"service": t["label"], "detail": t["detail"]},
-                         url="/console#health", dedupe=f"health:{t['key']}:{hour}")  # fmt: skip
+                         url=url, dedupe=f"health:{t['key']}:{hour}", perms=("settings.manage",))  # fmt: skip

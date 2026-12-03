@@ -153,6 +153,12 @@ class SubscriptionOut(Schema):
     currency: str
     current_period_end: datetime | None
     cancel_at_period_end: bool
+    # What they pay each `interval`, in `currency` minor units (`exponent` decimals): the plan
+    # price times the seats. None when the plan has no price in this currency.
+    interval: str  # month / year
+    unit_amount_minor: int | None
+    amount_minor: int | None
+    exponent: int
 
 
 class SubscribeOut(Schema):

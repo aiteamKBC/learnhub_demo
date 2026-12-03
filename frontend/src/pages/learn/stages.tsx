@@ -194,7 +194,7 @@ export function LinkStage(props: StageProps) {
   }
   return (
     <Sheet lecture={lecture}>
-      <div className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5 shadow-sm sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-5 shadow-sm sm:flex-row sm:items-center">
         <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-info-soft text-info">
           <ExternalLink className="size-5" />
         </span>
@@ -256,7 +256,7 @@ export function LiveStage(props: StageProps) {
 
   return (
     <Sheet lecture={lecture} icon={<Radio className={cn('size-3.5', state === 'live' ? 'text-danger' : 'text-primary')} />}>
-      <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
+      <div className="overflow-hidden rounded-lg border border-border bg-surface shadow-sm">
         <div className="grid gap-4 p-5 sm:grid-cols-[auto_1fr_auto] sm:items-center">
           <span className="flex size-12 items-center justify-center rounded-lg bg-primary-soft text-primary-soft-text">
             <CalendarClock className="size-5" />
@@ -354,7 +354,7 @@ export function Resources({ lecture, enrollmentId, className, compact }: StagePr
       <ul className="stagger grid gap-2">
         {items.map((r) => (
           <li key={r.id}>
-            <button type="button" onClick={() => open(r.id)} disabled={busy === r.id} className="group flex w-full items-center gap-3 rounded-lg border border-border bg-surface p-3 text-left shadow-sm transition-all hover:-translate-y-px hover:border-primary/40 hover:shadow">
+            <button type="button" onClick={() => open(r.id)} disabled={busy === r.id} className="group flex w-full items-center gap-3 rounded-lg border border-border bg-surface p-3 text-left shadow-sm transition-[translate,border-color,box-shadow] duration-150 hover:-translate-y-px hover:border-primary/40 hover:shadow motion-reduce:transition-none motion-reduce:hover:translate-y-0">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary-soft-text">
                 <FileText className="size-[18px]" />
               </span>

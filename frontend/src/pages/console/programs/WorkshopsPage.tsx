@@ -67,13 +67,13 @@ function WorkshopDialog({ workshop, onOpenChange }: { workshop: WorkshopRow | 'n
   }
   return (
     <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent title={isNew ? 'New workshop' : 'Edit workshop'} description="An optional live event. Learners book a place, and attending adds off-the-job hours and CPD." className="max-w-xl">
+      <DialogContent title={isNew ? 'New workshop' : 'Edit workshop'} description="An optional live event. Learners book a place, and attending adds off-the-job hours and CPD." size="md">
         <form className="grid gap-4" onSubmit={submit}>
           {isNew ? (
-            <Field label="Program">
+            <Field label="Programme">
               {(p) => (
                 <NativeSelect {...p} value={programId} onChange={(e) => (setProgramId(e.target.value), set({ cohort: '' }))} required>
-                  <option value="">Choose a program</option>
+                  <option value="">Choose a programme</option>
                   {options.map((o) => (
                     <option key={o.id} value={o.id}>
                       {o.title}
@@ -83,10 +83,10 @@ function WorkshopDialog({ workshop, onOpenChange }: { workshop: WorkshopRow | 'n
               )}
             </Field>
           ) : null}
-          <Field label="Who can book" hint="One cohort, or every learner on the program.">
+          <Field label="Who can book" hint="One cohort, or every learner on the programme.">
             {(p) => (
               <NativeSelect {...p} value={f.cohort} onChange={(e) => set({ cohort: e.target.value })} disabled={!programId}>
-                <option value="">Everyone on the program</option>
+                <option value="">Everyone on the programme</option>
                 {(program.data?.cohorts ?? []).map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -97,7 +97,7 @@ function WorkshopDialog({ workshop, onOpenChange }: { workshop: WorkshopRow | 'n
           </Field>
           <Field label="Title">{(p) => <Input {...p} value={f.title} onChange={(e) => set({ title: e.target.value })} minLength={3} maxLength={200} required />}</Field>
           <Field label="What it covers">{(p) => <Textarea {...p} rows={3} value={f.description} onChange={(e) => set({ description: e.target.value })} maxLength={4000} />}</Field>
-          <div className="grid gap-3 sm:grid-cols-[1fr_7rem_7rem]">
+          <div className="grid gap-4 sm:grid-cols-[1fr_7rem_7rem]">
             <Field label="Starts" hint="In your time zone.">
               {(p) => <Input {...p} type="datetime-local" value={f.start} onChange={(e) => set({ start: e.target.value })} required />}
             </Field>
@@ -106,7 +106,7 @@ function WorkshopDialog({ workshop, onOpenChange }: { workshop: WorkshopRow | 'n
               {(p) => <Input {...p} type="number" min={1} max={10000} value={f.capacity} onChange={(e) => set({ capacity: e.target.value })} />}
             </Field>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Off-the-job minutes" hint="Counted when someone attends.">
               {(p) => <Input {...p} type="number" min={0} max={1440} value={f.otj} onChange={(e) => set({ otj: e.target.value })} />}
             </Field>
@@ -115,12 +115,12 @@ function WorkshopDialog({ workshop, onOpenChange }: { workshop: WorkshopRow | 'n
           <Field label="Meeting link" hint="Leave empty to have a Teams meeting created, when Teams is connected.">
             {(p) => <Input {...p} type="url" inputMode="url" placeholder="https://" value={f.link} onChange={(e) => set({ link: e.target.value })} />}
           </Field>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
             <Button type="submit" loading={save.isPending}>
-              {isNew ? 'Add workshop' : 'Save'}
+              {isNew ? 'Add workshop' : 'Save workshop'}
             </Button>
           </div>
         </form>
@@ -152,10 +152,17 @@ function WorkshopCard({
     <Card className={`flex flex-wrap items-start gap-4 p-4 ${cancelled ? 'opacity-70' : ''}`}>
       <div className="min-w-0 flex-1">
         <p className="text-xs font-medium text-muted">
-          {w.program_title} · {w.cohort_name ?? 'every cohort'}
+          {w.program_title}, {w.cohort_name ?? 'every cohort'}
         </p>
-        <h2 className="mt-0.5 font-semibold">{w.title}</h2>
-        <p className="text-sm text-muted tabular">{sessionWhen(w.starts_at, w.ends_at)}</p>
+        <h2 className="mt-0.5 font-semibold break-words">{w.title}</h2>
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted tabular">
+          <span>{sessionWhen(w.starts_at, w.ends_at)}</span>
+          {w.join_url && !cancelled ? (
+            <a href={w.join_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-sm font-medium text-primary hover:underline focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
+              <Link2 className="size-3.5" aria-hidden /> Join meeting<span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          ) : null}
+        </p>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {cancelled ? <Badge tone="danger">Cancelled</Badge> : null}
           <Badge tone="primary">
@@ -182,7 +189,7 @@ function WorkshopCard({
         <MenuContent>
           {canManage ? (
             <MenuItem onSelect={onEdit} disabled={cancelled}>
-              <Pencil /> Edit
+              <Pencil /> Edit workshop
             </MenuItem>
           ) : null}
           {teams && !w.join_url && !cancelled ? (
@@ -198,7 +205,7 @@ function WorkshopCard({
             </MenuItem>
           ) : null}
           <MenuItem onSelect={onAttendance} disabled={!started || cancelled}>
-            <Users /> Attendance
+            <Users /> Mark attendance
           </MenuItem>
           <MenuItem onSelect={onUpload} disabled={!started || cancelled}>
             <Upload /> Upload recording
@@ -223,11 +230,6 @@ function WorkshopCard({
           ) : null}
         </MenuContent>
       </Menu>
-      ) : null}
-      {w.join_url && !cancelled ? (
-        <a href={w.join_url} target="_blank" rel="noreferrer" className="inline-flex w-full items-center gap-1 text-xs text-primary hover:underline">
-          <Link2 className="size-3.5" aria-hidden /> Meeting link
-        </a>
       ) : null}
     </Card>
   )
@@ -265,15 +267,15 @@ export function ConsoleWorkshopsPage() {
       {q.error ? (
         <LoadError error={q.error} need="Manage cohorts or Teach groups" onRetry={() => void q.refetch()} />
       ) : !rows ? (
-        <div className="grid gap-3" aria-busy="true">
+        <div className="grid gap-4" aria-busy="true">
           {Array.from({ length: 3 }, (_, i) => (
-            <Skeleton key={i} className="h-28" />
+            <Skeleton key={i} className="h-28 rounded-lg" />
           ))}
         </div>
       ) : !rows.length ? (
-        <EmptyState icon={<Presentation />} title="No workshops yet" body={first?.can_manage ? 'Add one for a program, or for one cohort.' : 'Cohort managers add workshops.'} />
+        <EmptyState icon={<Presentation />} title="No workshops yet" action={first?.can_manage ? <Button onClick={() => setEditing('new')}><Plus /> New workshop</Button> : undefined} body={first?.can_manage ? 'Add one for a whole programme or for a single cohort.' : 'Cohort managers add workshops. They show here once planned.'} />
       ) : (
-        <ul className="stagger grid gap-3 animate-reveal">
+        <ul className="stagger grid gap-4 animate-reveal">
           {rows.map((w) => (
             <li key={w.id}>
               <WorkshopCard

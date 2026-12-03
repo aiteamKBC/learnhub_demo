@@ -97,7 +97,7 @@ function Ledger({ enrollmentId }: { enrollmentId: string }) {
           return (
             <li key={r.id} className="flex flex-wrap items-start gap-3 px-4 py-3 text-sm">
               <div className="min-w-0 flex-1">
-                <p className="font-medium">{r.note || SOURCE[r.source]}</p>
+                <p className="font-medium break-words">{r.note || SOURCE[r.source]}</p>
                 <p className="text-xs text-muted">
                   {dayWithWeekday(r.occurred_on)} · {SOURCE[r.source] ?? r.source}
                 </p>
@@ -142,8 +142,8 @@ export function ProgramRecordPage() {
   const rec = useMyRecord(lookup.enrollmentId)
   const [tab, setTab] = useTab()
   const error = lookup.error ?? rec.error
-  const back = <BackLink fallback={{ to: `/learn/${slug}`, label: 'the program' }} className="mb-0" />
-  if (lookup.notEnrolled) return <EmptyState icon={<Clock />} title="You're not on this program" action={<Button asChild><Link to="/learn">My learning</Link></Button>} />
+  const back = <BackLink fallback={{ to: `/learn/${slug}`, label: 'the programme' }} className="mb-0" />
+  if (lookup.notEnrolled) return <EmptyState icon={<Clock />} title="You're not on this programme" action={<Button asChild><Link to="/learn">My learning</Link></Button>} />
   if (error) return <ErrorState message={(error as Error).message} onRetry={() => void (lookup.refetch(), rec.refetch())} />
   if (!rec.data)
     return (
@@ -175,7 +175,7 @@ export function ProgramRecordPage() {
           <TabsTrigger value="cpd">CPD</TabsTrigger>
           <TabsTrigger value="certificates">Certificates</TabsTrigger>
         </TabsList>
-        <TabsContent value="hours" className="grid gap-5">
+        <TabsContent value="hours" className="grid gap-6">
           <OtjPanel otj={r.otj} />
           <LogHours enrollmentId={r.enrollment_id} cap={r.otj.daily_cap_min} />
           <section aria-labelledby="ledger" className="grid gap-3">

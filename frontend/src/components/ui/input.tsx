@@ -3,7 +3,7 @@ import { forwardRef, type InputHTMLAttributes, type LabelHTMLAttributes, type Re
 import { cn } from '@/lib/cn'
 
 const field =
-  'w-full rounded-md border border-border bg-surface px-3 text-sm text-text shadow-sm transition-colors placeholder:text-subtle hover:border-border-strong focus-visible:border-primary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger aria-invalid:focus-visible:ring-danger/20'
+  'w-full rounded-md border border-border bg-surface px-3 text-base text-text shadow-sm sm:text-sm transition-colors placeholder:text-subtle hover:border-border-strong focus-visible:border-primary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger aria-invalid:focus-visible:ring-danger/20'
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { icon?: ReactNode }>(
   function Input({ className, icon, ...props }, ref) {

@@ -68,7 +68,8 @@ def report(*, user, target_type: str, target_id, reason: str) -> ContentReport:
         ) from exc
     course = course_of(target_type, row)
     notify.notify_staff("staff_content_reported", {"kind": NOUN[target_type], "course": course.title, "reason": reason},
-                        url=f"/console/reviews?tab=reported&report={rep.id}", dedupe=f"report:{rep.id}")  # fmt: skip
+                        url=f"/support-desk/reviews?tab=reported&report={rep.id}", dedupe=f"report:{rep.id}",
+                        perms=("support.manage",))  # fmt: skip
     return rep
 
 

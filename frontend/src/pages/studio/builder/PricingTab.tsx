@@ -28,7 +28,7 @@ export function PricingTab({ course }: { course: StudioCourse }) {
     return (
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Loading prices">
         {Array.from({ length: 6 }, (_, i) => (
-          <Skeleton key={i} className="h-20 rounded-xl" />
+          <Skeleton key={i} className="h-20 rounded-lg" />
         ))}
       </div>
     )
@@ -46,14 +46,15 @@ export function PricingTab({ course }: { course: StudioCourse }) {
     })
   }
 
+  // one card per decision, each with its own Save at its foot (the price, then company sales)
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+    <div className="grid gap-6">
       <Card className="min-w-0 p-5 sm:p-6">
         <h2 className="text-base font-semibold" id="price-label">
           Course price
         </h2>
         <p className="mt-1 text-sm text-muted">Pick a price tier. Learners see it in their own currency.</p>
-        <div role="radiogroup" aria-labelledby="price-label" className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3 stagger">
+        <div role="radiogroup" aria-labelledby="price-label" className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 stagger">
           {options.map((o, i) => {
             const on = picked === o.id
             return (
@@ -66,7 +67,7 @@ export function PricingTab({ course }: { course: StudioCourse }) {
                 onClick={() => setPicked(o.id)}
                 onKeyDown={(e) => radioKeyDown(e, i, options.length, (j) => setPicked(options[j]!.id))}
                 className={cn(
-                  'flex items-center gap-3 rounded-xl border p-4 text-left transition-[border-color,background-color,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-primary/30',
+                  'flex items-center gap-3 rounded-lg border p-4 text-left transition-[border-color,background-color,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-primary/30',
                   on ? 'border-primary bg-primary-soft/60 shadow-sm' : 'border-border bg-surface hover:border-border-strong',
                 )}
               >
@@ -81,24 +82,23 @@ export function PricingTab({ course }: { course: StudioCourse }) {
             )
           })}
         </div>
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+          <div className="min-w-0 text-sm">
+            <p>
+              <span className="text-muted">Current price: </span>
+              <span className="font-semibold tabular">{!course.price ? 'not set' : course.price.free ? 'Free' : money(course.price.gbp_minor, 'GBP')}</span>
+              {course.price?.tier ? <span className="text-muted"> ({course.price.tier})</span> : null}
+            </p>
+            <p className="text-xs text-muted" aria-live="polite">
+              {dirty ? 'You have unsaved changes.' : 'Your share of each sale is shown in Sales and earnings.'}
+            </p>
+          </div>
+          <Button onClick={onSave} disabled={!dirty || !picked} loading={save.isPending}>
+            Save price
+          </Button>
+        </div>
       </Card>
       {course.company_sales ? <CompanySales course={course} sales={course.company_sales} /> : null}
-
-      <div className="grid min-w-0 content-start gap-3">
-        <Card className="p-5">
-          <p className="text-[13px] text-muted">Current price</p>
-          <p className="mt-1 text-2xl font-semibold tabular">
-            {!course.price ? 'Not set' : course.price.free ? 'Free' : money(course.price.gbp_minor, 'GBP')}
-          </p>
-          {course.price?.tier ? <p className="mt-0.5 text-xs text-muted">{course.price.tier}</p> : null}
-        </Card>
-        <Button onClick={onSave} disabled={!dirty || !picked} loading={save.isPending}>
-          Save price
-        </Button>
-        <p className="text-xs text-muted" aria-live="polite">
-          {dirty ? 'You have unsaved changes.' : 'Your share of each sale is shown under Sales & earnings.'}
-        </p>
-      </div>
     </div>
   )
 }
@@ -109,7 +109,7 @@ type Sales = NonNullable<StudioCourse['company_sales']>
 function companyStatus(course: StudioCourse, sales: Sales) {
   if (sales.packaged) return 'On sale to companies now.'
   if (course.status !== 'published') return sales.allowed ? 'It can go on sale to companies once the course is published.' : 'Only published courses can be sold to companies.'
-  return sales.allowed ? 'Waiting for LearnHub to put it on sale.' : 'Not offered to companies.'
+  return sales.allowed ? 'Waiting for our team to put it on sale.' : 'Not offered to companies.'
 }
 
 /** M27 (C): the instructor lets companies buy seats on their course. LearnHub's team makes the
@@ -130,7 +130,7 @@ function CompanySales({ course, sales }: { course: StudioCourse; sales: Sales })
       },
     )
   return (
-    <Card className="min-w-0 p-5 sm:p-6 lg:col-start-1">
+    <Card className="min-w-0 p-5 sm:p-6">
       <div className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 gap-3">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-muted [&_svg]:size-[18px]" aria-hidden>
@@ -141,7 +141,7 @@ function CompanySales({ course, sales }: { course: StudioCourse; sales: Sales })
               Sell to companies
             </h2>
             <p className="mt-1 text-sm text-muted">
-              Let companies buy seats on this course for their staff. LearnHub's team sets the company price and puts it on sale. You earn your usual share of every company payment.
+              Let companies buy seats on this course for their staff. Our team sets the company price and puts it on sale. You earn your usual share of every company payment.
             </p>
           </div>
         </div>
@@ -154,13 +154,13 @@ function CompanySales({ course, sales }: { course: StudioCourse; sales: Sales })
           </Field>
         </div>
       ) : null}
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        <Button variant="secondary" onClick={onSave} disabled={!dirty || !priceOk} loading={save.isPending}>
-          Save
-        </Button>
-        <p className="text-xs text-muted" aria-live="polite">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+        <p className="min-w-0 text-xs text-muted" aria-live="polite">
           {companyStatus(course, sales)}
         </p>
+        <Button variant="secondary" onClick={onSave} disabled={!dirty || !priceOk} loading={save.isPending}>
+          Save company sales
+        </Button>
       </div>
     </Card>
   )

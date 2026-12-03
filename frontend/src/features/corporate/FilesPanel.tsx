@@ -85,7 +85,7 @@ export function FilesPanel({
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium">{f.filename}</p>
                     <p className="text-xs text-muted">
-                      {size(f.size_bytes)} · {f.uploaded_by_staff ? 'LearnHub' : f.uploaded_by_name} · {fullDate(f.uploaded_at)}
+                      {size(f.size_bytes)} · {f.uploaded_by_staff ? 'Our team' : f.uploaded_by_name} · {fullDate(f.uploaded_at)}
                     </p>
                   </div>
                 </div>

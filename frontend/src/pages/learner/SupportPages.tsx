@@ -1,4 +1,4 @@
-import { ChevronRight, LifeBuoy, Lock, MessageSquarePlus, Paperclip, Send } from 'lucide-react'
+import { BookOpen, ChevronRight, LifeBuoy, Lock, MessageSquarePlus, Paperclip, Send } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -13,7 +13,9 @@ import { Field, Input, NativeSelect, Textarea } from '@/components/ui/input'
 import { EmptyState, ErrorState, PageHeader } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
 import { openTicketAttachment, useCloseTicket, useOpenTicket, useReplyTicket, useTicket, useTickets } from '@/features/engagement/api'
+import { useDebounced } from '@/features/org/ui'
 import { usePlatformName } from '@/features/platform/api'
+import { useHelpSuggestions } from '@/features/support/api'
 import { cn } from '@/lib/cn'
 import { relativeDate } from '@/lib/format'
 import { Link, useNavigate } from '@/lib/router'
@@ -40,6 +42,30 @@ function useSupportBase() {
   return useLocation().pathname.startsWith('/business') ? '/business/support' : '/support'
 }
 
+/** M35: help articles that match the subject, before someone sends a request. */
+function HelpSuggestions({ subject }: { subject: string }) {
+  const q = useDebounced(subject).trim()
+  const list = useHelpSuggestions(q, q.length >= 3)
+  const rows = q.length >= 3 ? (list.data?.items ?? []) : []
+  if (!rows.length) return null
+  return (
+    <div className="animate-reveal rounded-lg border border-border bg-surface-2/60 p-3" aria-live="polite">
+      <p className="flex items-center gap-1.5 text-[13px] font-medium">
+        <BookOpen className="size-4 shrink-0 text-primary" aria-hidden /> These may answer it straight away
+      </p>
+      <ul className="mt-1.5 grid gap-1">
+        {rows.map((a) => (
+          <li key={a.slug}>
+            <Link to={`/help/${a.slug}`} target="_blank" className="text-sm text-primary hover:underline">
+              {a.title}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 function NewTicket({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const base = useSupportBase()
   const create = useOpenTicket()
@@ -53,7 +79,7 @@ function NewTicket({ open, onOpenChange }: { open: boolean; onOpenChange: (v: bo
       { subject: subject.trim(), category, body: body.trim() },
       {
         onSuccess: (t) => {
-          toast.success(`Request ${t.reference} sent. We usually reply within a working day.`)
+          toast.success(`Request ${t.reference} sent. We'll reply on its page and let you know.`)
           onOpenChange(false)
           setSubject('')
           setBody('')
@@ -65,7 +91,7 @@ function NewTicket({ open, onOpenChange }: { open: boolean; onOpenChange: (v: bo
   }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title="Contact support" description="Tell us what happened. Include the course and what you expected to see.">
+      <DialogContent title="Contact support" description="Tell us what happened, which course or page it was on, and what you expected to see.">
         <form onSubmit={send} className="grid gap-4">
           <Field label="Topic">
             {(f) => (
@@ -78,14 +104,15 @@ function NewTicket({ open, onOpenChange }: { open: boolean; onOpenChange: (v: bo
               </NativeSelect>
             )}
           </Field>
-          <Field label="Subject">{(f) => <Input {...f} value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={200} required />}</Field>
+          <Field label="Subject" hint="A few words, like “Refund for my last order”.">{(f) => <Input {...f} value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={200} required />}</Field>
+          <HelpSuggestions subject={subject} />
           <Field label="Message">{(f) => <Textarea {...f} className="min-h-36" value={body} onChange={(e) => setBody(e.target.value)} maxLength={10000} required />}</Field>
           <div className="flex flex-wrap justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+            <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
             <Button type="submit" loading={create.isPending} disabled={!subject.trim() || !body.trim()}>
-              <Send /> Send
+              <Send /> Send request
             </Button>
           </div>
         </form>
@@ -94,19 +121,60 @@ function NewTicket({ open, onOpenChange }: { open: boolean; onOpenChange: (v: bo
   )
 }
 
+function TicketList({ title, tickets, base }: { title: string; tickets: NonNullable<ReturnType<typeof useTickets>['data']>; base: string }) {
+  if (!tickets.length) return null
+  return (
+    <section aria-label={title} className="grid gap-3">
+      <h2 className="text-base font-semibold">
+        {title} <span className="font-normal text-muted tabular">({tickets.length})</span>
+      </h2>
+      <ul className="stagger grid gap-3">
+        {tickets.map((t) => {
+          const s = STATUS[t.status] ?? STATUS.open!
+          return (
+            <li key={t.id}>
+              <Link to={`${base}/${t.id}`} className="group flex items-center gap-3 rounded-lg border border-border bg-surface p-4 shadow-sm transition-[translate,box-shadow] duration-150 hover:-translate-y-px hover:shadow motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium transition-colors duration-150 group-hover:text-primary">{t.subject}</p>
+                  <p className="mt-0.5 text-xs text-muted">
+                    <span className="font-mono">{t.reference}</span> · {CATEGORIES.find(([v]) => v === t.category)?.[1] ?? t.category} · updated {relativeDate(t.last_message_at)}
+                  </p>
+                </div>
+                <Badge tone={s.tone}>{s.label}</Badge>
+                <ChevronRight className="size-4 shrink-0 text-subtle" aria-hidden />
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
 export function SupportPage() {
   const base = useSupportBase()
   const q = useTickets()
+  const platform = usePlatformName()
   const [open, setOpen] = useState(false)
+  // requests still being worked on come first; finished ones drop below
+  const active = (q.data ?? []).filter((t) => t.status === 'open' || t.status === 'waiting')
+  const done = (q.data ?? []).filter((t) => t.status !== 'open' && t.status !== 'waiting')
   return (
     <>
       <PageHeader
-        title="Help & support"
-        description="Your conversations with the LearnHub team."
+        title="Help and support"
+        description={`Ask the ${platform} team about payments, your account or a problem. For a question about a course's content, use the Q&A in that course.`}
         actions={
-          <Button onClick={() => setOpen(true)}>
-            <MessageSquarePlus /> New request
-          </Button>
+          <>
+            <Button variant="secondary" asChild>
+              <Link to="/help">
+                <BookOpen /> Help centre
+              </Link>
+            </Button>
+            <Button onClick={() => setOpen(true)}>
+              <MessageSquarePlus /> Contact support
+            </Button>
+          </>
         }
       />
       {q.error ? (
@@ -114,33 +182,18 @@ export function SupportPage() {
       ) : q.isLoading ? (
         <div className="grid gap-3">
           {[0, 1].map((i) => (
-            <Skeleton key={i} className="h-20 rounded-xl" />
+            <Skeleton key={i} className="h-20 rounded-lg" />
           ))}
         </div>
       ) : !q.data?.length ? (
         <Card>
-          <EmptyState icon={<LifeBuoy />} title="No requests yet" body="Questions about a course's content? Ask in its Q&A. For anything else (payments, your account, a problem) contact us here." action={<Button onClick={() => setOpen(true)}>Contact support</Button>} />
+          <EmptyState icon={<LifeBuoy />} title="No requests yet" body="Most answers are in the help centre. If yours isn't, send us a request and we'll reply here." action={<Button onClick={() => setOpen(true)}>Contact support</Button>} />
         </Card>
       ) : (
-        <ul className="stagger grid gap-2.5">
-          {q.data.map((t) => {
-            const s = STATUS[t.status] ?? STATUS.open!
-            return (
-              <li key={t.id}>
-                <Link to={`${base}/${t.id}`} className="group flex items-center gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm transition-all hover:-translate-y-px hover:shadow">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium group-hover:text-primary">{t.subject}</p>
-                    <p className="mt-0.5 text-xs text-muted">
-                      <span className="font-mono">{t.reference}</span> · {CATEGORIES.find(([v]) => v === t.category)?.[1] ?? t.category} · updated {relativeDate(t.last_message_at)}
-                    </p>
-                  </div>
-                  <Badge tone={s.tone}>{s.label}</Badge>
-                  <ChevronRight className="size-4 text-subtle" />
-                </Link>
-              </li>
-            )
-          })}
-        </ul>
+        <div className="grid gap-8">
+          <TicketList title="Open requests" tickets={active} base={base} />
+          <TicketList title="Earlier requests" tickets={done} base={base} />
+        </div>
       )}
       <NewTicket open={open} onOpenChange={setOpen} />
     </>
@@ -165,7 +218,7 @@ export function TicketPage() {
         <ErrorState message={q.error.message} onRetry={() => void q.refetch()} />
       </>
     )
-  if (q.isLoading || !q.data) return <Skeleton className="h-96 rounded-xl" />
+  if (q.isLoading || !q.data) return <Skeleton className="h-96 rounded-lg" />
   const t = q.data
   const s = STATUS[t.status] ?? STATUS.open!
   const closed = t.status === 'closed'
@@ -202,8 +255,8 @@ export function TicketPage() {
                 <p className="mt-1 whitespace-pre-wrap">{m.body}</p>
               )}
               {m.attachment ? (
-                <button type="button" className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-current/20 px-2 py-1 text-xs font-medium hover:underline" onClick={() => void openTicketAttachment(t.id, m.id).catch((e: Error) => toast.error(e.message))}>
-                  <Paperclip className="size-3.5" /> {m.attachment.name}
+                <button type="button" className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-md border border-current/20 px-2 py-1 text-xs font-medium break-all hover:underline" onClick={() => void openTicketAttachment(t.id, m.id).catch((e: Error) => toast.error(e.message))}>
+                  <Paperclip className="size-3.5 shrink-0" /> {m.attachment.name}
                 </button>
               ) : null}
             </div>
@@ -211,10 +264,16 @@ export function TicketPage() {
         ))}
       </ol>
       {closed ? (
-        <p className="mt-6 text-sm text-muted">This request is closed. Open a new one if you need more help.</p>
+        <p className="mt-6 text-sm text-muted">
+          This request is closed. Need more help?{' '}
+          <Link to={base} className="font-medium text-primary hover:underline">
+            Send a new request
+          </Link>
+          .
+        </p>
       ) : (
         <form
-          className="mt-6 max-w-3xl rounded-xl border border-border bg-surface p-3 shadow-sm"
+          className="mt-6 max-w-3xl rounded-lg border border-border bg-surface p-3 shadow-sm transition-shadow duration-150 focus-within:ring-2 focus-within:ring-primary/40"
           onSubmit={(e) => {
             e.preventDefault()
             reply.mutate(body.trim(), { onSuccess: () => setBody(''), onError: (er) => toast.error(er.message) })

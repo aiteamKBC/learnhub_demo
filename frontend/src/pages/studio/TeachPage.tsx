@@ -11,6 +11,7 @@ import { useMe } from '@/features/identity/auth'
 import { useApplyToTeach } from '@/features/studio/api'
 import { Link } from '@/lib/router'
 import { useUnsavedChanges } from '@/lib/unsaved'
+import { usePlatformName } from '@/features/platform/api'
 
 const STEPS = [
   { Icon: PenTool, title: 'Tell us about you', body: 'A headline and a short bio, as learners will see them.' },
@@ -46,11 +47,11 @@ function ApplyForm({ again, onDone }: { again?: boolean; onDone?: () => void }) 
     <Card>
       <CardHeader title={again ? 'Update your application' : 'Your instructor profile'} description="This is what learners see on your courses. Plain text only." />
       <CardBody>
-        <form onSubmit={submit} className="grid gap-5" noValidate>
+        <form onSubmit={submit} className="grid gap-4" noValidate>
           <Field label="Headline" hint="For example: Health and safety trainer with 12 years in construction" error={touched ? errors.headline : undefined}>
             {(p) => <Input {...p} value={headline} onChange={(e) => setHeadline(e.target.value)} maxLength={160} required />}
           </Field>
-          <Field label="About you" hint={`${bio.length} / 5000 · what you teach, and why learners can trust you`}>
+          <Field label="About you" hint={`What you teach, and why learners can trust you. ${bio.length} of 5000 characters.`}>
             {(p) => <Textarea {...p} value={bio} onChange={(e) => setBio(e.target.value)} maxLength={5000} rows={6} />}
           </Field>
           <Field label="Website (optional)" hint="Your site or a professional profile" error={touched ? errors.website : undefined}>
@@ -93,6 +94,7 @@ function Steps() {
 }
 
 export function TeachPage() {
+  const platform = usePlatformName()
   const { data: me, isLoading, error, refetch } = useMe()
   const [editing, setEditing] = useState(false)
   const status = me?.instructor_status ?? 'none'
@@ -108,7 +110,7 @@ export function TeachPage() {
 
   return (
     <div className="animate-reveal">
-      <PageHeader title="Teach on LearnHub" description="Share what you know with learners and companies across the UK." />
+      <PageHeader title={`Teach on ${platform}`} description="Share what you know with learners and companies across the UK." />
       {status === 'approved' ? (
         <Card>
           <EmptyState

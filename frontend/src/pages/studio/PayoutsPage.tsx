@@ -74,7 +74,7 @@ function RequestCard({ me }: { me: MyPayouts }) {
 
   return (
     <Card className="min-w-0">
-      <CardHeader title="Request a payout" description={`Available now: ${gbp(me.balance.available)}. Minimum ${gbp(me.minimum_gbp_minor)}.`} />
+      <CardHeader title="Request a payout" description={`Available now: ${gbp(me.balance.available)}. The minimum is ${gbp(me.minimum_gbp_minor)}.`} />
       <CardBody>
         {open ? (
           <div className="animate-reveal grid gap-2 rounded-lg border border-border p-4 text-sm">
@@ -91,7 +91,7 @@ function RequestCard({ me }: { me: MyPayouts }) {
           <p className="rounded-lg bg-surface-2 p-4 text-sm text-muted">{me.reason}</p>
         ) : (
           <form onSubmit={submit} className="grid gap-4">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-start">
               <Field label="Amount (£)" hint="Leave empty to request everything available.">
                 {(p) => <Input {...p} inputMode="decimal" placeholder={(me.balance.available / 100).toFixed(2)} value={amount} onChange={(e) => setAmount(e.target.value)} />}
               </Field>
@@ -106,18 +106,16 @@ function RequestCard({ me }: { me: MyPayouts }) {
                   ))}
                 </NativeSelect>
               </div>
+              <Button type="submit" loading={req.isPending} className="sm:col-span-2 sm:justify-self-end lg:col-span-1 lg:mt-[26px]">
+                <Send /> Request payout
+              </Button>
             </div>
-            <Field label="Note for our team" hint="Optional.">{(p) => <Input {...p} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />}</Field>
+            <Field label="Note for our team (optional)">{(p) => <Input {...p} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />}</Field>
             {error ? (
               <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
                 {error}
               </p>
             ) : null}
-            <div className="flex justify-end">
-              <Button type="submit" loading={req.isPending}>
-                <Send /> Request payout
-              </Button>
-            </div>
           </form>
         )}
       </CardBody>
@@ -156,7 +154,7 @@ function MethodForm({ onDone, existing }: { onDone: () => void; existing: string
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-5 p-4">
+    <form onSubmit={submit} className="grid gap-4">
       <div className="grid gap-2">
         <span id="new-method" className="text-sm font-medium">
           Method
@@ -242,7 +240,7 @@ function MethodsCard({ me }: { me: MyPayouts }) {
         action={
           me.methods.length > 0 && me.methods.length < METHODS.length ? (
             <Button size="sm" variant="secondary" onClick={() => setAdding(true)}>
-              <Plus aria-hidden /> Add
+              <Plus aria-hidden /> Add method
             </Button>
           ) : null
         }
@@ -305,12 +303,12 @@ function MethodsCard({ me }: { me: MyPayouts }) {
         )}
       </CardBody>
       <Dialog open={adding} onOpenChange={setAdding}>
-        <DialogContent side="right" title="Add payout method" className="w-[min(600px,100vw)]">
+        <DialogContent size="md" title="Add payout method">
           {adding ? <MethodForm existing={me.methods.map((m) => m.method)} onDone={() => setAdding(false)} /> : null}
         </DialogContent>
       </Dialog>
       <Dialog open={!!removing} onOpenChange={(o) => !o && setRemoving(null)}>
-        <DialogContent title={`Remove ${removing?.label ?? ''}?`} description="You can add it again later. We check new details before paying them.">
+        <DialogContent size="sm" title={`Remove ${removing?.label ?? ''}?`} description="You can add it again later. We check new details before paying them.">
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="secondary" onClick={() => setRemoving(null)}>
               Cancel
@@ -330,7 +328,19 @@ function MethodsCard({ me }: { me: MyPayouts }) {
 }
 
 // ---------------------------------------------------------------- history (requests + scheduled payouts)
-type Row = { key: string; ref: string; when: string; amount: number; method: string; status: string; note: string }
+type Row = { key: string; ref: string; when: string; amount: number; method: string; status: string; note: string; period: string }
+
+/** The earnings a payout covers (mockup 31: "1–31 Oct 2026"), from the ledger lines it settles. */
+function periodOf(from?: string | null, to?: string | null) {
+  if (!from || !to) return '–'
+  const a = new Date(from)
+  const b = new Date(to)
+  if (from === to) return b.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+  const sameYear = a.getFullYear() === b.getFullYear()
+  const sameMonth = sameYear && a.getMonth() === b.getMonth()
+  const start = a.toLocaleDateString('en-GB', sameMonth ? { day: 'numeric' } : sameYear ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' })
+  return `${start}–${b.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`
+}
 
 function PayoutHistory() {
   const reqs = useMyPayoutRequests()
@@ -338,11 +348,11 @@ function PayoutHistory() {
   const loading = reqs.isPending || sched.isPending
   const failed = reqs.isError || sched.isError
   const rows: Row[] = [
-    ...(reqs.data ?? []).map((r) => ({ key: r.id, ref: r.reference, when: r.paid_at ?? r.created_at, amount: r.amount_gbp_minor, method: r.method_label, status: r.status, note: r.reason || r.provider_ref })),
+    ...(reqs.data ?? []).map((r) => ({ key: r.id, ref: r.reference, when: r.paid_at ?? r.created_at, amount: r.amount_gbp_minor, method: r.method_label, status: r.status, note: r.reason || r.provider_ref, period: periodOf(r.earnings_from, r.earnings_to) })),
     // a request that was approved is also a payout row: show the request only
     ...(sched.data ?? [])
       .filter((p) => !(reqs.data ?? []).some((r) => r.payout_id === p.id))
-      .map((p) => ({ key: p.id, ref: `Scheduled, up to ${shortDate(p.period_end)}`, when: p.paid_at ?? p.period_end, amount: p.amount_gbp_minor, method: methodOf(p.method)?.label ?? p.method, status: p.status, note: p.failure_reason })),
+      .map((p) => ({ key: p.id, ref: `Scheduled, up to ${shortDate(p.period_end)}`, when: p.paid_at ?? p.period_end, amount: p.amount_gbp_minor, method: methodOf(p.method)?.label ?? p.method, status: p.status, note: p.failure_reason, period: periodOf(p.earnings_from, p.earnings_to) })),
   ].sort((a, b) => (a.when < b.when ? 1 : -1))
   return (
     <Card className="min-w-0">
@@ -371,8 +381,9 @@ function PayoutHistory() {
                     <StatusBadge status={p.status} />
                   </div>
                   <p className="mt-2 text-xs text-muted">
-                    {p.method} · {shortDate(p.when)}
+                    {shortDate(p.when)}, by {p.method}
                   </p>
+                  {p.period !== '–' ? <p className="mt-1 text-xs text-muted">Earnings from {p.period}</p> : null}
                   {p.note ? <p className="mt-1 text-xs text-muted">{p.note}</p> : null}
                 </li>
               ))}
@@ -383,6 +394,7 @@ function PayoutHistory() {
                   <tr>
                     <Th>Payout</Th>
                     <Th>Date</Th>
+                    <Th>Earnings period</Th>
                     <Th className="text-right">Amount</Th>
                     <Th>Method</Th>
                     <Th>Status</Th>
@@ -393,6 +405,7 @@ function PayoutHistory() {
                     <Tr key={p.key}>
                       <Td className="font-medium">{p.ref}</Td>
                       <Td className="text-muted">{shortDate(p.when)}</Td>
+                      <Td className="whitespace-nowrap tabular">{p.period}</Td>
                       <Td className="text-right font-medium tabular">{gbp(p.amount)}</Td>
                       <Td>{p.method}</Td>
                       <Td>
@@ -411,26 +424,41 @@ function PayoutHistory() {
   )
 }
 
-// ---------------------------------------------------------------- schedule + rates
+// ---------------------------------------------------------------- schedule, rates and the rules
 function ScheduleCard({ me }: { me: MyPayouts }) {
+  const rows = [
+    { label: 'How often', value: me.schedule === 'weekly' ? 'Every Monday' : `Monthly, on day ${me.day_of_month}` },
+    { label: 'Next payout', value: shortDate(me.next_payout_date) },
+    { label: 'Minimum amount', value: gbp(me.minimum_gbp_minor) },
+    { label: 'Refund window', value: `${me.hold_days} days` },
+  ]
+  return (
+    <Card className="min-w-0">
+      <CardHeader title="Payout schedule" description="Set by our team" />
+      <CardBody>
+        <dl className="grid gap-2.5 text-sm">
+          {rows.map((r) => (
+            <div key={r.label} className="flex items-center justify-between gap-3">
+              <dt className="text-muted">{r.label}</dt>
+              <dd className="font-medium tabular">{r.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </CardBody>
+    </Card>
+  )
+}
+
+function HowItWorks({ me }: { me: MyPayouts }) {
   return (
     <Card>
-      <CardHeader title="Payout schedule" />
-      <CardBody className="grid gap-3 text-sm">
-        <div className="flex items-center gap-3">
-          <span className="flex size-10 items-center justify-center rounded-lg bg-primary-soft text-primary-soft-text">
-            <CalendarClock className="size-5" aria-hidden />
-          </span>
-          <div>
-            <p className="font-medium">Next payout {shortDate(me.next_payout_date)}</p>
-            <p className="text-muted">{me.schedule === 'weekly' ? 'Every Monday' : `Monthly, on day ${me.day_of_month}`}</p>
-          </div>
-        </div>
-        <ul className="grid gap-2 text-muted">
+      <CardHeader title="How payouts work" />
+      <CardBody>
+        <ul className="grid gap-2 text-sm text-muted">
           {[
             `Earnings become available ${me.hold_days} days after a sale, once the refund window has passed.`,
             `Balances of ${gbp(me.minimum_gbp_minor)} or more are paid on the payout day.`,
-            me.requests_enabled ? 'You can also request your available balance at any time.' : 'Payouts are sent on the schedule only.',
+            me.requests_enabled ? 'You can also request your available balance at any time. Our team approves each request before it is sent.' : 'Payouts are sent on the schedule only.',
           ].map((t) => (
             <li key={t} className="flex gap-2">
               <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
@@ -483,12 +511,12 @@ export function PayoutsPage() {
   const fmt = (n: number) => gbp(n)
   return (
     <div>
-      <PageHeader title="Payouts" description="Your balance, payout requests and where we send your earnings." />
+      <PageHeader title="Payouts" description="Request a payout, choose where we send it and follow what you've been paid." />
       <div className="grid gap-6">
         {q.isPending ? (
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4" aria-busy="true" aria-label="Loading balance">
             {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-[118px] rounded-xl" />
+              <Skeleton key={i} className="h-[118px] rounded-lg" />
             ))}
           </div>
         ) : q.isError || !me || !b ? (
@@ -497,29 +525,39 @@ export function PayoutsPage() {
           </Card>
         ) : (
           <>
-            <ul className="animate-reveal stagger grid grid-cols-2 gap-4 lg:grid-cols-4">
-              <li className="min-w-0">
-                <StatCard label="Total earnings" tone="primary" icon={<Wallet />} value={<CountUp value={b.available + b.pending + b.in_payout + b.paid} format={fmt} />} hint="All time" />
-              </li>
-              <li className="min-w-0">
-                <StatCard label="Available" tone="success" icon={<CheckCircle2 />} value={<CountUp value={b.available} format={fmt} />} hint="Ready to pay out" />
-              </li>
-              <li className="min-w-0">
-                <StatCard label="Pending" tone="warning" icon={<Clock />} value={<CountUp value={b.pending + b.in_payout} format={fmt} />} hint={b.in_payout ? `${gbp(b.in_payout)} on its way` : 'Inside the refund window'} />
-              </li>
-              <li className="min-w-0">
-                <StatCard label="Next payout" tone="info" icon={<CalendarClock />} value={shortDate(me.next_payout_date)} hint={me.schedule === 'weekly' ? 'Weekly' : 'Monthly'} />
-              </li>
-            </ul>
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-              <div className="grid min-w-0 content-start gap-6">
+            {/* mockup 31: balance, request, methods and schedule, history on the left; rates and rules on the right */}
+            <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start">
+              <div className="grid min-w-0 gap-6">
+                <ul className="animate-reveal stagger grid grid-cols-2 gap-4 lg:grid-cols-4">
+                  <li className="min-w-0">
+                    <StatCard label="Total earnings" tone="primary" icon={<Wallet />} value={<CountUp value={b.available + b.pending + b.in_payout + b.paid} format={fmt} />} hint="All time" />
+                  </li>
+                  <li className="min-w-0">
+                    <StatCard
+                      label="Available"
+                      tone="success"
+                      icon={<CheckCircle2 />}
+                      value={<CountUp value={b.available} format={fmt} />}
+                      hint={b.available >= me.minimum_gbp_minor ? 'Ready to pay out' : `Paid out from ${gbp(me.minimum_gbp_minor)}`}
+                    />
+                  </li>
+                  <li className="min-w-0">
+                    <StatCard label="Pending" tone="warning" icon={<Clock />} value={<CountUp value={b.pending + b.in_payout} format={fmt} />} hint={b.in_payout ? `${gbp(b.in_payout)} on its way` : 'Inside the refund window'} />
+                  </li>
+                  <li className="min-w-0">
+                    <StatCard label="Next payout" tone="info" icon={<CalendarClock />} value={shortDate(me.next_payout_date)} hint={me.schedule === 'weekly' ? 'Weekly' : 'Monthly'} />
+                  </li>
+                </ul>
                 <RequestCard me={me} />
+                <div className="grid gap-6 lg:grid-cols-2">
+                  <MethodsCard me={me} />
+                  <ScheduleCard me={me} />
+                </div>
                 <PayoutHistory />
               </div>
               <div className="grid min-w-0 content-start gap-6">
-                <MethodsCard me={me} />
-                <ScheduleCard me={me} />
                 <RatesCard me={me} />
+                <HowItWorks me={me} />
               </div>
             </div>
           </>

@@ -26,7 +26,7 @@ export function NotificationRow({ n, onOpen, compact }: { n: Notification; onOpe
   const Icon = icons[n.kind] ?? Bell
   const unread = !n.read_at
   return (
-    <button type="button" onClick={() => onOpen(n)} className={cn('group flex w-full items-start gap-3 text-left transition-colors hover:bg-surface-2', compact ? 'px-4 py-3' : 'rounded-xl border border-border bg-surface p-4 shadow-sm', unread && !compact && 'border-primary/30')}>
+    <button type="button" onClick={() => onOpen(n)} className={cn('group flex w-full items-start gap-3 text-left transition-colors duration-150 hover:bg-surface-2', compact ? 'px-4 py-3' : 'rounded-lg border border-border bg-surface p-4 shadow-sm', unread && !compact && 'border-primary/30')}>
       <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-full', unread ? 'bg-primary-soft text-primary-soft-text' : 'bg-surface-2 text-muted')}>
         <Icon className="size-4" />
       </span>
@@ -66,7 +66,7 @@ export function NotificationBell({ onDark }: { onDark?: boolean }) {
         <Button variant="ghost" size="icon" aria-label={count ? `Notifications, ${count} unread` : 'Notifications'} className={cn('relative', onDark && 'text-nav-text hover:bg-nav-hover hover:text-white')}>
           <Bell key={count} className={count ? 'animate-bounce-once' : undefined} />
           {count ? (
-            <span className="absolute top-1 right-0.5 flex h-[18px] min-w-[18px] animate-pop items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold text-white ring-2 ring-surface tabular">
+            <span className="absolute top-1 right-0.5 flex h-[18px] min-w-[18px] animate-pop items-center justify-center rounded-full bg-danger px-1 text-[11px] font-bold text-white ring-2 ring-surface tabular">
               {count > 99 ? '99+' : count}
             </span>
           ) : null}
@@ -105,7 +105,7 @@ export function NotificationBell({ onDark }: { onDark?: boolean }) {
               </ul>
             )}
           </div>
-          <Link to="/notifications" onClick={() => setOpen(false)} className="block border-t border-border px-4 py-2.5 text-center text-sm font-medium text-primary hover:bg-surface-2">
+          <Link to="/notifications" onClick={() => setOpen(false)} className="block border-t border-border px-4 py-3 text-center text-sm font-medium text-primary transition-colors duration-150 hover:bg-surface-2">
             See all notifications
           </Link>
         </P.Content>

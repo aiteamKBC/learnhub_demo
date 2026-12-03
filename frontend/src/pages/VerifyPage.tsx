@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useVerifyCertificate } from '@/features/learning/api'
+import { usePlatformName } from '@/features/platform/api'
 import { useNavigate } from '@/lib/router'
 
 /** Public: anyone (an employer, an auditor) can check a certificate from its QR code. */
@@ -16,8 +17,18 @@ export function VerifyPage() {
     <div className="relative isolate min-h-[70dvh]">
       <Backdrop variant="guilloche" height={520} />
       <div className="relative mx-auto max-w-xl px-4 py-12 sm:py-20">
-        <p className="text-center text-xs font-semibold tracking-[0.16em] text-primary uppercase">Certificate verification</p>
-        {code ? <Result code={code.toUpperCase()} /> : <Lookup />}
+        {code ? (
+          <>
+            <p className="text-center text-sm font-semibold text-primary">Certificate check</p>
+            <Result code={code.toUpperCase()} />
+          </>
+        ) : (
+          <div className="animate-reveal text-center">
+            <h1 className="text-3xl font-bold tracking-tight">Check a certificate</h1>
+            <p className="mt-2 text-muted">Enter the code printed on the certificate, or scan its QR code, to see whether it's genuine.</p>
+            <Lookup />
+          </div>
+        )}
       </div>
     </div>
   )
@@ -33,24 +44,25 @@ function Lookup({ initial = '' }: { initial?: string }) {
   }
   return (
     <form onSubmit={go} className="mt-6 flex gap-2">
-      <Input icon={<Search />} value={value} onChange={(e) => setValue(e.target.value)} placeholder="e.g. LH-7K2Q-9WXM-4TPA" aria-label="Verification code" className="font-mono uppercase" maxLength={20} />
-      <Button type="submit">Check</Button>
+      <Input icon={<Search />} value={value} onChange={(e) => setValue(e.target.value)} placeholder="For example LH-7K2Q-9WXM-4TPA" aria-label="Verification code" className="font-mono uppercase" maxLength={20} />
+      <Button type="submit">Check code</Button>
     </form>
   )
 }
 
 function Result({ code }: { code: string }) {
   const q = useVerifyCertificate(code)
-  if (q.isLoading) return <Skeleton className="mt-6 h-72 rounded-2xl" />
+  const platform = usePlatformName()
+  if (q.isLoading) return <Skeleton className="mt-6 h-72 rounded-lg" />
   if (q.error || !q.data) {
     return (
-      <div className="mt-6 animate-reveal rounded-2xl border border-border bg-surface p-6 text-center shadow-lg sm:p-8">
+      <div className="mt-6 animate-reveal rounded-lg border border-border bg-surface p-6 text-center shadow-sm sm:p-8">
         <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-danger-soft text-danger">
           <ShieldX className="size-7" />
         </span>
         <h1 className="mt-4 text-xl font-semibold">No certificate with this code</h1>
         <p className="mt-1 text-sm text-muted">
-          Check the code <span className="font-mono font-medium text-text">{code}</span> was typed exactly as printed.
+          Check that <span className="font-mono font-medium text-text">{code}</span> matches the certificate exactly, then try again.
         </p>
         <Lookup />
       </div>
@@ -60,26 +72,26 @@ function Result({ code }: { code: string }) {
   const revoked = c.is_revoked || c.is_expired
   const longDate = (d: string) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
   return (
-    <div className="mt-6 animate-reveal overflow-hidden rounded-2xl border border-border bg-surface shadow-lg">
+    <div className="mt-6 animate-reveal overflow-hidden rounded-lg border border-border bg-surface shadow-sm">
       <div className={revoked ? 'bg-danger-soft px-6 py-4' : 'bg-success-soft px-6 py-4'}>
         <p className={`flex items-center justify-center gap-2 text-sm font-semibold ${revoked ? 'text-danger' : 'text-success'}`}>
-          {revoked ? <ShieldAlert className="size-5" /> : <BadgeCheck className="size-5 animate-pop" />}
+          {revoked ? <ShieldAlert className="size-5 shrink-0" /> : <BadgeCheck className="size-5 shrink-0 animate-pop" />}
           {c.is_revoked
             ? 'This certificate has been withdrawn'
             : c.is_expired
               ? `This certificate expired on ${longDate(c.expires_at!)}`
-              : 'Genuine certificate, issued by LearnHub'}
+              : `Genuine certificate, issued by ${platform}`}
         </p>
         {!revoked && c.expires_at ? <p className="mt-1 text-center text-[13px] text-success">Valid until {longDate(c.expires_at)}</p> : null}
       </div>
       <dl className="grid gap-5 p-6 text-center sm:p-8">
         <div>
           <dt className="text-xs text-muted">Awarded to</dt>
-          <dd className="mt-1 text-2xl font-semibold tracking-tight">{c.recipient_name}</dd>
+          <dd className="mt-1 text-2xl font-semibold tracking-tight break-words">{c.recipient_name}</dd>
         </div>
         <div>
           <dt className="text-xs text-muted">For completing</dt>
-          <dd className="mt-1 text-lg font-medium">{c.course_title}</dd>
+          <dd className="mt-1 text-lg font-medium break-words">{c.course_title}</dd>
         </div>
         <div className="grid grid-cols-2 gap-3 border-t border-border pt-5 sm:grid-cols-3">
           <div>

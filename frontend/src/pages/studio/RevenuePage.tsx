@@ -1,15 +1,22 @@
-import { BarChart3, BookOpen, CheckCircle2, Clock, PiggyBank, Wallet } from 'lucide-react'
+import { BarChart3, BookOpen, GraduationCap, Percent, Receipt, ShoppingCart, Wallet } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { CountUp } from '@/components/ui/count-up'
+import { NativeSelect } from '@/components/ui/input'
 import { EmptyState, ErrorState, PageHeader, StatCard } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
-import { type StudioRevenue, useStudioRevenue } from '@/features/studio/api'
+import { Table, Td, Th, Tr } from '@/components/ui/table'
+import { type StudioRevenue, type StudioTransaction, useStudioRevenue, useStudioTransactions } from '@/features/studio/api'
 import { Link } from '@/lib/router'
 import { cn } from '@/lib/cn'
 import { money } from '@/lib/format'
 import { useFill, useInView } from '@/lib/motion'
+import { useUrlState } from '@/lib/url-state'
+
+import { trendOf } from './studio-format'
 
 // Earnings arrive in GBP minor units (pence), signed: refunds are negative.
 const gbp = (minor: number) => money(Math.round(minor), 'GBP')
@@ -134,7 +141,7 @@ function EarningsChart({ months }: { months: Month[] }) {
           </div>
           {a ? (
             <div
-              className="pointer-events-none absolute -top-2 z-10 w-48 -translate-y-full rounded-lg border border-border bg-surface p-3 text-xs shadow-lg animate-fade-in"
+              className="pointer-events-none absolute -top-2 z-10 w-48 -translate-y-full rounded-xl border border-border bg-surface p-3 text-xs shadow-lg animate-fade-in"
               style={{ left: `clamp(0px, calc(${((active! + 0.5) / months.length) * 100}% - 96px), calc(100% - 192px))` }}
               aria-hidden
             >
@@ -221,62 +228,190 @@ function CourseRow({ title, amount, share, rank }: { title: string; amount: numb
   )
 }
 
+// ---------------------------------------------------------------- recent transactions (mockup 01)
+const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+
+function TxStatus({ t }: { t: StudioTransaction }) {
+  if (t.kind === 'refund') return <Badge tone="danger">Refunded</Badge>
+  if (t.paid_out) return <Badge tone="success">Paid out</Badge>
+  if (t.available) return <Badge tone="info">Available</Badge>
+  return <Badge tone="warning">In refund window</Badge>
+}
+
+function Transactions() {
+  const q = useStudioTransactions(8)
+  const rows = q.data?.pages.flatMap((p) => p.items) ?? []
+  return (
+    <Card className="min-w-0">
+      <CardHeader title="Recent transactions" description="Sales and refunds on your courses, newest first" />
+      {q.isPending ? (
+        <div className="grid gap-2 p-5" aria-busy="true" aria-label="Loading transactions">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-10" />
+          ))}
+        </div>
+      ) : q.isError ? (
+        <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
+      ) : rows.length === 0 ? (
+        <EmptyState icon={<Receipt />} title="No sales yet" body="When someone buys one of your courses, the sale shows here." className="py-8" />
+      ) : (
+        <div className="animate-reveal">
+          {/* phone: one card per sale */}
+          <ul className="stagger grid gap-3 p-4 sm:hidden">
+            {rows.map((t) => (
+              <li key={t.id} className="rounded-lg border border-border p-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-medium break-words">{t.course_title}</p>
+                    <p className="text-xs text-muted">
+                      {when(t.at)} · {t.buyer}
+                    </p>
+                  </div>
+                  <p className={cn('shrink-0 font-semibold tabular', t.earned_gbp_minor < 0 && 'text-danger')}>{gbp(t.earned_gbp_minor)}</p>
+                </div>
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+                  <span className="tabular">
+                    Order {t.order_ref} · sale {gbp(t.sale_gbp_minor)}
+                  </span>
+                  <TxStatus t={t} />
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="max-sm:hidden">
+            <Table>
+              <thead>
+                <tr>
+                  <Th>Date</Th>
+                  <Th className="hidden lg:table-cell">Order</Th>
+                  <Th>Course</Th>
+                  <Th className="hidden md:table-cell">Buyer</Th>
+                  <Th className="text-right">Sale</Th>
+                  <Th className="text-right">You earn</Th>
+                  <Th>Status</Th>
+                </tr>
+              </thead>
+              <tbody className="stagger">
+                {rows.map((t) => (
+                  <Tr key={t.id}>
+                    <Td className="whitespace-nowrap text-muted">{when(t.at)}</Td>
+                    <Td className="hidden font-mono text-xs text-muted lg:table-cell">{t.order_ref}</Td>
+                    <Td>
+                      <span className="block max-w-[16rem] truncate font-medium">{t.course_title}</span>
+                    </Td>
+                    <Td className="hidden md:table-cell">{t.buyer}</Td>
+                    <Td className="text-right tabular">{gbp(t.sale_gbp_minor)}</Td>
+                    <Td className={cn('text-right font-medium tabular', t.earned_gbp_minor < 0 && 'text-danger')}>{gbp(t.earned_gbp_minor)}</Td>
+                    <Td>
+                      <TxStatus t={t} />
+                    </Td>
+                  </Tr>
+                ))}
+              </tbody>
+            </Table>
+          </div>
+          {q.hasNextPage ? (
+            <div className="flex justify-center border-t border-border p-4">
+              <Button variant="secondary" onClick={() => void q.fetchNextPage()} disabled={q.isFetchingNextPage}>
+                {q.isFetchingNextPage ? 'Loading…' : 'Show more transactions'}
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      )}
+    </Card>
+  )
+}
+
+const RANGES = ['7', '30', '90', '365'] as const
+type Range = (typeof RANGES)[number]
+const RANGE_LABEL: Record<Range, string> = { '7': 'Last 7 days', '30': 'Last 30 days', '90': 'Last 90 days', '365': 'Last 12 months' }
+
 function Loading() {
   return (
     <div className="grid gap-6" aria-busy="true" aria-label="Loading earnings">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-[118px] rounded-xl" />
+          <Skeleton key={i} className="h-[118px] rounded-lg" />
         ))}
       </div>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <Skeleton className="h-[380px] rounded-xl" />
-        <Skeleton className="h-[380px] rounded-xl" />
+        <Skeleton className="h-[380px] rounded-lg" />
+        <Skeleton className="h-[380px] rounded-lg" />
       </div>
     </div>
   )
 }
 
 export function RevenuePage() {
-  const q = useStudioRevenue()
+  const [range, setRange] = useUrlState<Range>('days', '30', { allowed: RANGES })
+  const q = useStudioRevenue(Number(range))
   const data = q.data
   const months = useMemo(() => (data ? lastTwelveMonths(data.by_month) : []), [data])
   const yearTotal = months.reduce((s, m) => s + m.total, 0)
-  const allTime = data ? data.by_course.reduce((s, c) => s + c.amount, 0) : 0
+  const p = data?.period
+  const vs = `vs. the ${range === '365' ? '12 months' : `${range} days`} before`
   const channelTotals = CHANNELS.map((c) => ({ ...c, total: months.reduce((s, m) => s + (m.byChannel[c.code] ?? 0), 0) }))
   const positiveCourseTotal = data ? data.by_course.reduce((s, c) => s + Math.max(0, c.amount), 0) : 0
   const money$ = (n: number) => gbp(n)
 
   return (
     <div>
-      <PageHeader title="Sales & earnings" description="What your courses have earned, month by month and course by course." />
-      {data ? (
-        // the rate is set by LearnHub staff; past sales keep the rate they were made at
-        <p className="-mt-2 mb-5 text-sm text-muted">
-          You keep <span className="font-medium text-text tabular">{Math.round((100 - data.platform_fee_pct) * 100) / 100}%</span> of each marketplace sale. LearnHub’s fee is{' '}
-          <span className="tabular">{data.platform_fee_pct}%</span>{data.fee_is_custom ? ', agreed for your account' : ''}.
-        </p>
-      ) : null}
+      <PageHeader
+        title="Sales and earnings"
+        description="Your sales, what you earned and your latest transactions."
+        actions={
+          <NativeSelect value={range} onChange={(e) => setRange(e.target.value as Range)} aria-label="Period" className="w-auto">
+            {RANGES.map((r) => (
+              <option key={r} value={r}>
+                {RANGE_LABEL[r]}
+              </option>
+            ))}
+          </NativeSelect>
+        }
+      />
       {q.isPending ? (
         <Loading />
-      ) : q.isError || !data ? (
+      ) : q.isError || !data || !p ? (
         <Card>
           <ErrorState onRetry={() => void q.refetch()} />
         </Card>
       ) : (
         <div className="animate-reveal grid gap-6">
-          <ul className="stagger grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 lg:grid-cols-4">
+          {/* mockup 01: sales, earnings and courses sold in the chosen period against the one before, then the share you keep */}
+          <ul className={cn('stagger grid grid-cols-1 gap-4 transition-opacity duration-200 min-[420px]:grid-cols-2 lg:grid-cols-4', q.isPlaceholderData && 'opacity-60')} aria-busy={q.isPlaceholderData}>
             <li className="min-w-0">
-              <StatCard label="Earned, all time" icon={<PiggyBank />} value={<CountUp value={allTime} format={money$} />} hint="After refunds" />
+              <StatCard label="Sales" icon={<ShoppingCart />} value={<CountUp value={p.gross} format={money$} />} trend={trendOf(p.gross, p.gross_prev)} hint={p.gross_prev ? vs : 'Your part of what learners paid'} />
             </li>
             <li className="min-w-0">
-              <StatCard label="Available" tone="success" icon={<Wallet />} value={<CountUp value={data.balance.available} format={money$} />} hint="Ready for your next payout" />
+              <StatCard
+                label="Earnings"
+                tone="success"
+                icon={<Wallet />}
+                value={<CountUp value={p.earned} format={money$} />}
+                trend={trendOf(p.earned, p.earned_prev)}
+                hint={p.earned_prev ? vs : 'After refunds, every kind of sale'}
+              />
             </li>
             <li className="min-w-0">
-              <StatCard label="Pending" tone="warning" icon={<Clock />} value={<CountUp value={data.balance.pending} format={money$} />} hint="Inside the refund window" />
+              <StatCard
+                label="Courses sold"
+                tone="info"
+                icon={<GraduationCap />}
+                value={p.sales}
+                trend={trendOf(p.sales, p.sales_prev)}
+                hint={p.refunds ? `${p.refunds} refunded` : p.sales_prev ? vs : 'No refunds'}
+              />
             </li>
             <li className="min-w-0">
-              <StatCard label="Paid out" tone="info" icon={<CheckCircle2 />} value={<CountUp value={data.balance.paid} format={money$} />} hint={<Link to="/studio/payouts" className="font-medium text-primary hover:underline">See payouts</Link>} />
+              {/* the rate is set by LearnHub staff; past sales keep the rate they were made at */}
+              <StatCard
+                label="Your share"
+                tone="warning"
+                icon={<Percent />}
+                value={`${Math.round((100 - data.platform_fee_pct) * 100) / 100}%`}
+                hint={`Of each marketplace sale. The platform fee is ${data.platform_fee_pct}%${data.fee_is_custom ? ', agreed for your account' : ''}.`}
+              />
             </li>
           </ul>
 
@@ -292,7 +427,15 @@ export function RevenuePage() {
           ) : (
             <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
               <Card className="min-w-0">
-                <CardHeader title="Earnings overview" description={<>Last 12 months: <span className="font-medium text-text tabular">{gbp(yearTotal)}</span></>} />
+                <CardHeader
+                  title="Earnings overview"
+                  description={<>Last 12 months: <span className="font-medium text-text tabular">{gbp(yearTotal)}</span></>}
+                  action={
+                    <Link to="/studio/payouts" className="text-[13px] font-medium text-primary hover:underline">
+                      {gbp(data.balance.available)} ready to pay out
+                    </Link>
+                  }
+                />
                 <CardBody>
                   <EarningsChart months={months} />
                   <ul className="stagger mt-5 grid gap-3 border-t border-border pt-5 sm:grid-cols-3">
@@ -311,7 +454,7 @@ export function RevenuePage() {
                 </CardBody>
               </Card>
               <Card className="min-w-0">
-                <CardHeader title="Earnings by course" description="All time, after refunds" />
+                <CardHeader title="Top courses" description="All time, after refunds" />
                 <CardBody>
                   {data.by_course.length ? (
                     <ol className="stagger divide-y divide-border">
@@ -332,6 +475,7 @@ export function RevenuePage() {
               </Card>
             </div>
           )}
+          {data.by_course.length ? <Transactions /> : null}
         </div>
       )}
     </div>

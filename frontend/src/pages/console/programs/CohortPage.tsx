@@ -74,7 +74,7 @@ function EditCohort({ cohort, open, onOpenChange }: { cohort: CohortDetail; open
       <DialogContent title="Cohort details" description="Changing the start date or holidays works out every week's dates again.">
         <form className="grid gap-4" onSubmit={submit}>
           <Field label="Name">{(p) => <Input {...p} value={name} onChange={(e) => setName(e.target.value)} maxLength={120} required />}</Field>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Start date" hint={running ? 'Fixed once the cohort is running.' : undefined}>
               {(p) => <Input {...p} type="date" value={start} onChange={(e) => setStart(e.target.value)} disabled={running} required />}
             </Field>
@@ -91,7 +91,7 @@ function EditCohort({ cohort, open, onOpenChange }: { cohort: CohortDetail; open
               </NativeSelect>
             )}
           </Field>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
@@ -150,42 +150,56 @@ function StatusMenu({ cohort }: { cohort: CohortDetail }) {
 }
 
 // ---------------------------------------------------------------- schedule
-function ModuleStart({ cohort, moduleKey, override }: { cohort: CohortDetail; moduleKey: string; override: string | null }) {
+/** The module's start date, set by hand in a small dialog (the card itself stays a read-only timetable). */
+function ModuleStart({ cohort, moduleKey, title, override }: { cohort: CohortDetail; moduleKey: string; title: string; override: string | null }) {
   const set = useSetModuleStart(cohort.id)
+  const [open, setOpen] = useState(false)
   const [value, setValue] = useState(override ?? '')
   const save = (startsOn: string | null) =>
     set.mutate(
       { moduleKey, startsOn },
       {
-        onSuccess: () => toast.success(startsOn ? 'Module start date saved' : 'Module starts automatically again'),
+        onSuccess: () => (toast.success(startsOn ? 'Module start date saved' : 'Module now follows the one before'), setOpen(false)),
         onError: err,
       },
     )
   return (
-    <form
-      className="flex flex-wrap items-end gap-2"
-      onSubmit={(e) => {
-        e.preventDefault()
-        if (value) save(value)
-      }}
-    >
-      <Field label="Start this module on" hint={override ? undefined : 'Leave empty to follow the previous module.'}>
-        {(p) => <Input {...p} type="date" className="w-44" value={value} min={cohort.start_date} onChange={(e) => setValue(e.target.value)} />}
-      </Field>
-      <Button type="submit" size="sm" variant="secondary" loading={set.isPending} disabled={!value || value === override}>
-        Save
+    <>
+      <Button variant="ghost" size="sm" onClick={() => (setValue(override ?? ''), setOpen(true))}>
+        <CalendarDays /> {override ? 'Change start date' : 'Set start date'}
       </Button>
-      {override ? (
-        <Button type="button" size="sm" variant="ghost" onClick={() => (setValue(''), save(null))}>
-          Use automatic date
-        </Button>
-      ) : null}
-    </form>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent size="sm" title="Module start date" description={`${title}. By default a module starts the week after the one before it ends.`}>
+          <form
+            className="grid gap-4"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (value) save(value)
+            }}
+          >
+            <Field label="Start this module on">{(p) => <Input {...p} type="date" value={value} min={cohort.start_date} onChange={(e) => setValue(e.target.value)} autoFocus />}</Field>
+            <div className="flex flex-wrap justify-end gap-2">
+              {override ? (
+                <Button type="button" variant="ghost" className="mr-auto" loading={set.isPending && !value} onClick={() => (setValue(''), save(null))}>
+                  Follow the previous module
+                </Button>
+              ) : null}
+              <Button type="button" variant="secondary" onClick={() => setOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" loading={set.isPending && !!value} disabled={!value || value === override}>
+                Save start date
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }
 
 function Schedule({ cohort }: { cohort: CohortDetail }) {
-  if (!cohort.modules.length) return <EmptyState icon={<CalendarDays />} title="Nothing to schedule" body="The program has no published modules yet." />
+  if (!cohort.modules.length) return <EmptyState icon={<CalendarDays />} title="Nothing to schedule" body="The programme has no published modules yet." />
   return (
     <div className="grid gap-4">
       {cohort.warnings.length ? (
@@ -206,20 +220,21 @@ function Schedule({ cohort }: { cohort: CohortDetail }) {
                 className="flex-wrap"
                 title={
                   <span>
-                    <span className="mr-2 text-xs font-medium tracking-wide text-muted uppercase">Module {i + 1}</span>
+                    <span className="mr-2 text-xs font-medium text-muted">Module {i + 1}</span>
                     {m.title}
                   </span>
                 }
                 description={
                   <span className="tabular">
                     {dayRange(m.starts_on, m.ends_on)}
-                    {m.override ? ' · start date set by hand' : ''}
+                    {m.override ? '. Start date set by hand.' : ''}
                   </span>
                 }
+                action={cohort.can_manage ? <ModuleStart key={m.override ?? 'auto'} cohort={cohort} moduleKey={m.module_key} title={m.title} override={m.override} /> : undefined}
               />
               <ol className="mt-3 divide-y divide-border border-t border-border">
                 {m.weeks.map((w) => (
-                  <li key={w.section_id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-2.5 text-sm">
+                  <li key={w.section_id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 text-sm">
                     <span className="w-16 shrink-0 font-medium text-muted tabular">Week {w.number}</span>
                     <span className="min-w-0 flex-1 truncate">{w.title}</span>
                     <span className="text-muted tabular">{dayRange(w.starts_on, w.ends_on)}</span>
@@ -231,23 +246,18 @@ function Schedule({ cohort }: { cohort: CohortDetail }) {
                   </li>
                 ))}
               </ol>
-              {cohort.can_manage ? (
-                <div className="border-t border-border px-5 py-4">
-                  <ModuleStart key={m.override ?? 'auto'} cohort={cohort} moduleKey={m.module_key} override={m.override} />
-                </div>
-              ) : null}
             </Card>
           </li>
         ))}
       </ol>
       {cohort.breaks.length ? (
         <Card>
-          <CardHeader title="Breaks" description="Weeks with no teaching day. The program carries on the week after." />
+          <CardHeader title="Breaks" description="Weeks with no teaching day. The programme carries on the week after." />
           <ul className="mt-3 divide-y divide-border border-t border-border">
             {cohort.breaks.map((b) => (
-              <li key={b.starts_on} className="flex flex-wrap items-center gap-3 px-5 py-2.5 text-sm">
-                <CalendarOff className="size-4 text-subtle" aria-hidden />
-                <span className="flex-1">{b.reason}</span>
+              <li key={b.starts_on} className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
+                <CalendarOff className="size-4 shrink-0 text-subtle" aria-hidden />
+                <span className="min-w-0 flex-1 break-words">{b.reason}</span>
                 <span className="text-muted tabular">{dayRange(b.starts_on, b.ends_on)}</span>
               </li>
             ))}
@@ -292,7 +302,7 @@ function GroupDialog({ cohortId, group, open, onOpenChange }: { cohortId: string
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent title={group ? 'Group details' : 'New group'} description="Every group studies the same modules, with its own tutor and weekly session.">
         <form className="grid gap-4" onSubmit={submit}>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Name">{(p) => <Input {...p} value={name} onChange={(e) => setName(e.target.value)} placeholder="Group A" maxLength={80} required />}</Field>
             <Field label="Places (optional)">{(p) => <Input {...p} type="number" min={1} inputMode="numeric" value={capacity} onChange={(e) => setCapacity(e.target.value)} />}</Field>
           </div>
@@ -308,7 +318,7 @@ function GroupDialog({ cohortId, group, open, onOpenChange }: { cohortId: string
               </NativeSelect>
             )}
           </Field>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-3">
             <Field label="Session day">
               {(p) => (
                 <NativeSelect {...p} value={weekday} onChange={(e) => setWeekday(e.target.value)}>
@@ -324,7 +334,7 @@ function GroupDialog({ cohortId, group, open, onOpenChange }: { cohortId: string
             <Field label="From">{(p) => <Input {...p} type="time" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />}</Field>
             <Field label="To">{(p) => <Input {...p} type="time" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} />}</Field>
           </div>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
@@ -356,10 +366,10 @@ function AddMembers({ cohortId, groupId }: { cohortId: string; groupId: string }
   }
   return (
     <form className="grid gap-2" onSubmit={submit}>
-      <Field label="Add learners by email" hint="One or more emails. People need an account first.">
+      <Field label="Add learners by email" hint="Paste one or more emails, one per line or separated by commas.">
         {(p) => <Textarea {...p} rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="sara@example.com" />}
       </Field>
-      <div className="flex justify-end">
+      <div className="flex flex-wrap justify-end gap-2">
         <Button type="submit" size="sm" loading={add.isPending} disabled={!emails.length || emails.length > 200}>
           <UserPlus /> Add {emails.length > 1 ? `${emails.length} learners` : 'learner'}
         </Button>
@@ -402,10 +412,12 @@ function GroupSheet({ cohort, group, onOpenChange }: { cohort: CohortDetail; gro
               </Button>
             </div>
           ) : null}
-          {cohort.can_manage && group.status === 'active' ? <AddMembers cohortId={cohort.id} groupId={group.id} /> : null}
           {cohort.can_manage ? (
-            <section aria-label="Learners in this group">
-              <h3 className="mb-2 text-sm font-semibold">Learners</h3>
+            <section aria-labelledby="group-learners" className="grid gap-3 border-t border-border pt-5">
+              <h3 id="group-learners" className="text-base font-semibold">
+                Learners <span className="font-normal text-muted tabular">({group.learner_count})</span>
+              </h3>
+              {group.status === 'active' ? <AddMembers cohortId={cohort.id} groupId={group.id} /> : null}
               {members.error ? (
                 <ErrorState message={(members.error as Error).message} onRetry={() => void members.refetch()} />
               ) : !members.data ? (
@@ -414,19 +426,19 @@ function GroupSheet({ cohort, group, onOpenChange }: { cohort: CohortDetail; gro
                   <Skeleton className="h-12" />
                 </div>
               ) : !rows.length ? (
-                <EmptyState icon={<Users />} title="No learners yet" body="Add people by email above." />
+                <EmptyState icon={<Users />} title="No learners in this group" body={group.status === 'active' ? 'Add people by email above. They need an account first.' : undefined} />
               ) : (
                 <Card className="overflow-hidden">
                   <ul className="stagger divide-y divide-border">
                     {rows.map((m) => (
                       <li key={m.enrollment_id} className="flex items-center gap-3 px-4 py-3">
                         <div className="min-w-0 flex-1">
-                          <button type="button" className="block max-w-full truncate text-left text-sm font-medium hover:text-primary hover:underline" onClick={() => setRecord(m.enrollment_id)} aria-label={`Open the record of ${m.name || m.email}`}>
+                          <button type="button" className="block max-w-full truncate rounded-sm text-left text-sm font-medium transition-colors duration-150 hover:text-primary hover:underline focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none" onClick={() => setRecord(m.enrollment_id)} aria-label={`Open the record of ${m.name || m.email}`}>
                             {m.name || m.email}
                           </button>
                           <p className="truncate text-xs text-muted">{m.email}</p>
                         </div>
-                        <div className="hidden w-24 sm:block">
+                        <div className="hidden w-24 shrink-0 sm:block">
                           <Progress value={m.progress_pct} label={`${Math.round(m.progress_pct)}% complete`} />
                         </div>
                         {cohort.can_manage ? (
@@ -452,7 +464,11 @@ function GroupSheet({ cohort, group, onOpenChange }: { cohort: CohortDetail; gro
               )}
             </section>
           ) : null}
-          {cohort.can_manage ? <GroupSessions groupId={group.id} /> : null}
+          {cohort.can_manage ? (
+            <div className="border-t border-border pt-5">
+              <GroupSessions groupId={group.id} />
+            </div>
+          ) : null}
           <LearnerRecordSheet enrollmentId={record} onOpenChange={(o) => !o && setRecord(null)} />
           <GroupDialog key={`${group.id}-${editing}`} cohortId={cohort.id} group={group} open={editing} onOpenChange={setEditing} />
           <ConfirmDialog
@@ -493,28 +509,34 @@ function Groups({ cohort }: { cohort: CohortDetail }) {
   const [adding, setAdding] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
   const open = cohort.groups.find((g) => g.id === openId) ?? null
+  const addButton = cohort.can_manage ? (
+    <Button onClick={() => setAdding(true)}>
+      <Plus /> Add group
+    </Button>
+  ) : null
   return (
     <div className="grid gap-4">
-      {cohort.can_manage ? (
-        <div className="flex justify-end">
-          <Button onClick={() => setAdding(true)}>
-            <Plus /> Add group
-          </Button>
-        </div>
-      ) : null}
       {!cohort.groups.length ? (
-        <EmptyState icon={<UsersRound />} title="No groups yet" body="Split the cohort into groups, each with a tutor and a weekly session." />
+        <EmptyState icon={<UsersRound />} title="No groups yet" body="Split the cohort into groups, each with its own tutor and weekly session." action={addButton} />
       ) : (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted">
+            {cohort.groups.length} {cohort.groups.length === 1 ? 'group' : 'groups'}. Open one to see its learners and live sessions.
+          </p>
+          {addButton}
+        </div>
+      )}
+      {!cohort.groups.length ? null : (
         <ul className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {cohort.groups.map((g) => (
             <li key={g.id}>
               <button
                 type="button"
                 onClick={() => setOpenId(g.id)}
-                className="block h-full w-full rounded-lg border border-border bg-surface p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                className="block h-full w-full rounded-lg border border-border bg-surface p-4 text-left shadow-sm transition-[transform,border-color] duration-150 hover:-translate-y-0.5 hover:border-border-strong focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none motion-reduce:hover:translate-y-0"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <h3 className="font-semibold">{g.name}</h3>
+                  <h3 className="min-w-0 font-semibold break-words">{g.name}</h3>
                   {g.status !== 'active' ? <StatusPill status={g.status} /> : null}
                 </div>
                 <p className="mt-1 text-sm text-muted">{timetable(g)}</p>
@@ -559,16 +581,17 @@ function Closures({ cohort }: { cohort: CohortDetail }) {
           }
         />
         <div className="mt-3 border-t border-border">
-          {own.length ? <ClosureRows rows={own} onRemove={setRemoving} canManage={cohort.can_manage} /> : <EmptyState icon={<CalendarOff />} title="No closures for this cohort" />}
+          {own.length ? <ClosureRows rows={own} onRemove={setRemoving} canManage={cohort.can_manage} /> : <EmptyState icon={<CalendarOff />} title="No closures for this cohort" body={cohort.can_manage ? 'Add one for a reading week or a site closure.' : undefined} />}
         </div>
       </Card>
       {shared.length ? (
         <Card>
           <CardHeader
             title="Closures for every cohort"
+            description="Set for the whole provider on Curriculum home."
             action={
               <Button variant="ghost" size="sm" asChild>
-                <Link to="/console/programs">Manage</Link>
+                <Link to="/curriculum">Manage closures</Link>
               </Button>
             }
           />
@@ -604,7 +627,7 @@ export function ConsoleCohortPage() {
   const [tab, setTab] = useTabParam(TABS, 'schedule')
   const [editing, setEditing] = useState(false)
   // breadcrumb: Programs › the program › this cohort
-  usePageName(q.data?.name, q.data ? [{ to: `/console/programs/${q.data.program_id}`, label: q.data.program_title }] : undefined)
+  usePageName(q.data?.name, q.data ? [{ to: `/curriculum/programs/${q.data.program_id}`, label: q.data.program_title }] : undefined)
   if (q.error) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
   if (!q.data)
     return (
@@ -612,7 +635,7 @@ export function ConsoleCohortPage() {
         <Skeleton className="h-16" />
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {Array.from({ length: 4 }, (_, i) => (
-            <Skeleton key={i} className="h-[118px]" />
+            <Skeleton key={i} className="h-[118px] rounded-lg" />
           ))}
         </div>
         <Skeleton className="h-72" />
@@ -629,12 +652,12 @@ export function ConsoleCohortPage() {
             {c.name} <StatusPill status={statusTone(c.status)} label={COHORT_STATUS[c.status]} />
           </span>
         }
-        description={`${dayRange(c.start_date, c.end_date)} · ${CALENDARS[c.calendar] ?? c.calendar} bank holidays`}
+        description={`${dayRange(c.start_date, c.end_date)}. Uses ${CALENDARS[c.calendar] ?? c.calendar} bank holidays.`}
         actions={
           c.can_manage && !closed ? (
             <>
               <Button variant="secondary" onClick={() => setEditing(true)}>
-                <Pencil /> Edit
+                <Pencil /> Edit details
               </Button>
               <StatusMenu cohort={c} />
             </>

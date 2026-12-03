@@ -51,7 +51,6 @@ export function usePrograms(q: string) {
     placeholderData: keepPreviousData,
   })
 }
-export type ProgramRow = NonNullable<ReturnType<typeof usePrograms>['data']>['pages'][number]['items'][number]
 
 export function useProgram(id?: string) {
   return useQuery({
@@ -72,7 +71,7 @@ export function useCreateProgram() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (title: string) => unwrap(api.POST('/api/v1/studio/programs', { body: { title } })),
-    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: [...P, 'list'] }), qc.invalidateQueries({ queryKey: ['studio', 'courses'] })]),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: [...P, 'list'] }), qc.invalidateQueries({ queryKey: ['studio', 'courses'] }), qc.invalidateQueries({ queryKey: ['console', 'curriculum'] })]),
   })
 }
 
@@ -114,6 +113,7 @@ function useCohortDone(cohortId: string) {
       qc.invalidateQueries({ queryKey: [...P, 'cohort', cohortId] }),
       qc.invalidateQueries({ queryKey: [...P, 'detail'] }),
       qc.invalidateQueries({ queryKey: [...P, 'list'] }),
+      qc.invalidateQueries({ queryKey: ['console', 'curriculum'] }), // Home: groups without a tutor, cohorts without sessions
     ])
 }
 
@@ -273,7 +273,7 @@ export function useAddClosure() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (body: { cohort_id: string | null; starts_on: string; ends_on: string; reason: string }) => unwrap(api.POST('/api/v1/console/program-closures', { body })),
-    onSuccess: () => qc.invalidateQueries({ queryKey: P }),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: P }), qc.invalidateQueries({ queryKey: ['console', 'curriculum', 'delivery'] })]),
   })
 }
 
@@ -286,7 +286,7 @@ export function useDeleteClosure() {
           params: { path: { closure_id: id } },
         }),
       ),
-    onSuccess: () => qc.invalidateQueries({ queryKey: P }),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: P }), qc.invalidateQueries({ queryKey: ['console', 'curriculum', 'delivery'] })]),
   })
 }
 
@@ -294,7 +294,7 @@ export function useSyncHolidays() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: () => unwrap(api.POST('/api/v1/console/program-holidays/sync')),
-    onSuccess: () => qc.invalidateQueries({ queryKey: P }),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: P }), qc.invalidateQueries({ queryKey: ['console', 'curriculum', 'delivery'] })]),
   })
 }
 
@@ -325,8 +325,15 @@ export function useRoleMembers(roleId?: string) {
 /** Roles change who can do what: the program screens re-check their permission flags too. */
 function useRolesDone() {
   const qc = useQueryClient()
-  // ['me'] carries the signed-in person's own permissions (the console menu)
-  return () => Promise.all([qc.invalidateQueries({ queryKey: R }), qc.invalidateQueries({ queryKey: P }), qc.invalidateQueries({ queryKey: ['me'] })])
+  // ['me'] carries the signed-in person's own permissions (the console menu); People > Staff
+  // shows each person's roles and the roles anyone may give (M29)
+  return () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: R }),
+      qc.invalidateQueries({ queryKey: P }),
+      qc.invalidateQueries({ queryKey: ['me'] }),
+      qc.invalidateQueries({ queryKey: ['console', 'people', 'staff'] }),
+    ])
 }
 
 type RoleBody = { name?: string; description?: string; permissions?: string[] }
@@ -434,7 +441,8 @@ export function useSaveProgramSettings(programId: string) {
       ),
     onSuccess: (data) => {
       qc.setQueryData([...P, 'settings', programId], data)
-      return qc.invalidateQueries({ queryKey: [...P, 'ksb-map', programId] })
+      // a new standard changes Curriculum Home's "KSBs not covered" line (M30)
+      return Promise.all([qc.invalidateQueries({ queryKey: [...P, 'ksb-map', programId] }), qc.invalidateQueries({ queryKey: ['console', 'curriculum'] })])
     },
   })
 }
@@ -470,7 +478,7 @@ export function useKsbStandard(id?: string | null) {
 /** A new or grown standard changes the lists, its detail and any program map showing it. */
 function useKsbDone() {
   const qc = useQueryClient()
-  return () => Promise.all([qc.invalidateQueries({ queryKey: K }), qc.invalidateQueries({ queryKey: [...P, 'ksb-map'] })])
+  return () => Promise.all([qc.invalidateQueries({ queryKey: K }), qc.invalidateQueries({ queryKey: [...P, 'ksb-map'] }), qc.invalidateQueries({ queryKey: ['console', 'curriculum'] })])
 }
 
 export function useFetchStandard() {
@@ -550,6 +558,7 @@ export function useSetKsbMap(programId: string) {
       return { before }
     },
     onError: (_e, _v, ctx) => ctx?.before && qc.setQueryData(key, ctx.before),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['console', 'curriculum'] }), // Home's KSB line (M30)
   })
 }
 
@@ -581,7 +590,8 @@ export function useDecideOtj() {
           body: { approve: v.approve, note: v.note },
         }),
       ),
-    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: O }), qc.invalidateQueries({ queryKey: [...P, 'record'] })]),
+    // M32: a tutor's group page shows each learner's OTJ hours
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: O }), qc.invalidateQueries({ queryKey: [...P, 'record'] }), qc.invalidateQueries({ queryKey: ['console', 'teaching'] })]),
   })
 }
 
@@ -600,14 +610,6 @@ export function useLearnerRecord(enrollmentId?: string | null) {
 
 // ---------------------------------------------------------------- live sessions and workshops (M20)
 // Keys: [...P, 'sessions', groupId], [...P, 'attendance', kind, id], [...P, 'workshops', …].
-
-export function useMeetingsStatus() {
-  return useQuery({
-    queryKey: ['console', 'meetings-status'],
-    queryFn: () => unwrap(api.GET('/api/v1/console/meetings/status')),
-    staleTime: 5 * 60_000,
-  })
-}
 
 export function useGroupSessions(groupId?: string | null) {
   return useQuery({
@@ -632,7 +634,7 @@ export function usePlanSessions(groupId: string) {
           params: { path: { group_id: groupId } },
         }),
       ),
-    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: [...P, 'sessions', groupId] }), qc.invalidateQueries({ queryKey: [...P, 'teaching'] })]),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: [...P, 'sessions', groupId] }), qc.invalidateQueries({ queryKey: [...P, 'teaching'] }), qc.invalidateQueries({ queryKey: ['console', 'teaching'] }), qc.invalidateQueries({ queryKey: ['console', 'curriculum'] })]),
   })
 }
 
@@ -647,7 +649,7 @@ export function useUpdateSession(groupId: string) {
           body: v.body,
         }),
       ),
-    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: [...P, 'sessions', groupId] }), qc.invalidateQueries({ queryKey: [...P, 'teaching'] })]),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: [...P, 'sessions', groupId] }), qc.invalidateQueries({ queryKey: [...P, 'teaching'] }), qc.invalidateQueries({ queryKey: ['console', 'teaching'] })]),
   })
 }
 
@@ -695,6 +697,7 @@ function useAfterAttendance(kind: LiveKind, id: string) {
         queryKey: kind === 'session' ? [...P, 'sessions'] : [...P, 'workshops'],
       }),
       qc.invalidateQueries({ queryKey: [...P, 'record'] }),
+      qc.invalidateQueries({ queryKey: ['console', 'teaching'] }), // M32: registers, learners' attendance
     ])
 }
 

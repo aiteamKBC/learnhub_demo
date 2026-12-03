@@ -25,6 +25,10 @@ DEFAULTS: dict[str, tuple[str, str, str, bool, dict]] = {
                      {"course": "Python for Beginners"}),
     "announcement": ("learner", "{course}: {title}", "Your instructor posted an announcement.", True,
                      {"course": "Python for Beginners", "title": "New lesson added"}),
+    # M32: a tutor's message to one group (the message itself is the body)
+    "group_message": ("learner", "{group}: {title}", "{tutor} wrote: {message}", True,
+                      {"group": "Group A", "title": "Next week's session", "tutor": "Tia Tutor",
+                       "message": "We start at 6pm next Wednesday. Bring your portfolio."}),
     "badge_awarded": ("learner", "You earned a badge: {badge}", "Well done! See all your achievements.", False,
                       {"badge": "First course"}),
     "ticket_reply": ("learner", "Support replied ({reference})", 'There is a new reply on "{subject}".', True,

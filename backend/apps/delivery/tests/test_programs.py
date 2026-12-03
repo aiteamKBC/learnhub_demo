@@ -17,7 +17,7 @@ class ProgramBase(SchemaTransactionTestCase):
     """Users, roles and helpers shared by the program tests."""
 
     def setUp(self):
-        self.staff, self.teacher, self.sara, self.omar = f.users()  # staff holds the Admin role
+        self.staff, self.teacher, self.sara, self.omar = f.users()  # staff holds the Super admin role
         f.money(self.staff)
         self.tutor = User.objects.create_user(
             "tia@learnhub.example.com", "x", is_staff=True, full_name="Tia Tutor"
@@ -117,7 +117,7 @@ class ProgramsTest(ProgramBase):
         # the last staff member holding roles.manage can't lose it (a superuser doesn't count)
         User.objects.create_superuser("root@learnhub.example.com", "x")
         with tenant_context(staff=True):
-            admin = StaffRole.objects.get(name="Admin")
+            admin = StaffRole.objects.get(name="Super admin")
         r = self.call("delete", f"/console/roles/{admin.id}/members/{self.staff.id}")
         self.assertEqual(r.json()["error"]["code"], "last_manager")
 

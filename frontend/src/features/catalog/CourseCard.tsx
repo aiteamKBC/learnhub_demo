@@ -36,14 +36,14 @@ export function CourseCard({ course }: { course: CourseCardData }) {
     <Link
       to={`/courses/${course.slug}`}
       onClick={nameForMorph}
-      className="group flex flex-col rounded-lg border border-border bg-surface p-2.5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-border-strong hover:shadow"
+      className="group flex flex-col rounded-lg border border-border bg-surface p-2.5 shadow-sm transition-[translate,border-color,box-shadow] duration-150 hover:-translate-y-0.5 hover:border-border-strong hover:shadow motion-reduce:transition-none motion-reduce:hover:translate-y-0"
     >
       <div className="relative" data-morph="cover">
         <CourseThumb src={course.thumbnail_url} title={course.title} category={course.category} />
         {course.student_count > 50 ? <Badge tone="warning" className="absolute top-2 left-2 bg-warning-soft/95 shadow-sm">Bestseller</Badge> : null}
       </div>
       <div className="flex flex-1 flex-col px-1 pt-3 pb-1">
-        <h3 data-morph="title" className="line-clamp-2 text-[15px] leading-snug font-semibold tracking-tight text-text group-hover:text-primary">{course.title}</h3>
+        <h3 data-morph="title" className="line-clamp-2 text-[15px] leading-snug font-semibold tracking-tight text-text transition-colors duration-150 group-hover:text-primary">{course.title}</h3>
         <p className="mt-1 truncate text-[13px] text-muted">{course.instructors.join(', ')}</p>
         <div className="mt-2">
           <Rating value={course.rating_avg} count={course.rating_count} />

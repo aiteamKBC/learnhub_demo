@@ -19,7 +19,7 @@ function LegalLayout({ eyebrow, title, intro, sections }: { eyebrow: string; tit
       <Backdrop variant="folio" height={520} />
       <div className="relative mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
         <header className="max-w-2xl animate-reveal">
-          <p className="text-xs font-semibold tracking-[0.16em] text-primary uppercase">{eyebrow}</p>
+          <p className="text-sm font-semibold text-primary">{eyebrow}</p>
           <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
           <p className="mt-3 text-sm text-subtle">Last updated {UPDATED}</p>
           <div className="mt-5 text-base leading-relaxed text-muted">{intro}</div>
@@ -27,12 +27,12 @@ function LegalLayout({ eyebrow, title, intro, sections }: { eyebrow: string; tit
 
         <div className="mt-10 grid gap-10 lg:grid-cols-[220px_minmax(0,1fr)]">
           <nav aria-label="On this page" className="hidden lg:block">
-            <div className="sticky top-24 rounded-xl border border-border bg-surface/80 p-4 backdrop-blur">
-              <p className="text-xs font-semibold tracking-wide text-subtle uppercase">On this page</p>
+            <div className="sticky top-24 rounded-lg border border-border bg-surface/80 p-4 shadow-sm backdrop-blur">
+              <p className="text-sm font-semibold">On this page</p>
               <ol className="mt-3 grid gap-1.5 text-sm">
                 {sections.map((s, i) => (
                   <li key={s.id}>
-                    <a href={`#${s.id}`} className="flex gap-2 rounded-md px-1.5 py-1 text-muted transition-colors hover:bg-surface-2 hover:text-text">
+                    <a href={`#${s.id}`} className="flex gap-2 rounded-md px-1.5 py-1 text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-text">
                       <span className="tabular text-subtle">{i + 1}.</span>
                       <span className="min-w-0">{s.title}</span>
                     </a>
@@ -42,9 +42,9 @@ function LegalLayout({ eyebrow, title, intro, sections }: { eyebrow: string; tit
             </div>
           </nav>
 
-          <div className="stagger grid max-w-3xl gap-5">
+          <div className="stagger grid max-w-3xl gap-4">
             {sections.map((s, i) => (
-              <section key={s.id} id={s.id} aria-labelledby={`${s.id}-h`} className="scroll-mt-24 rounded-2xl border border-border bg-surface p-5 sm:p-7">
+              <section key={s.id} id={s.id} aria-labelledby={`${s.id}-h`} className="scroll-mt-24 rounded-lg border border-border bg-surface p-5 shadow-sm sm:p-6">
                 <h2 id={`${s.id}-h`} className="flex items-baseline gap-3 text-lg font-semibold">
                   <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary-soft text-sm text-primary-soft-text tabular" aria-hidden>
                     {i + 1}

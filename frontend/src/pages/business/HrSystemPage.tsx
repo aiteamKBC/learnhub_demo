@@ -153,7 +153,7 @@ function ConnectCard() {
       <div className="grid gap-0 lg:grid-cols-[1.2fr_1fr]">
         <form onSubmit={submit} className="grid gap-5 p-5 sm:p-6">
           <div className="flex items-center gap-3">
-            <span className="flex size-11 items-center justify-center rounded-xl bg-primary-soft text-primary-soft-text">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-soft-text">
               <Plug className="size-5" />
             </span>
             <div>
@@ -244,7 +244,7 @@ function ConnectionCard({ data, connection: c }: { data: HrOverview; connection:
     <Card className="animate-reveal p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 items-center gap-4">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-soft-text">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-soft-text">
             <Plug className="size-6" />
           </span>
           <div className="min-w-0">
@@ -303,10 +303,10 @@ function ReplaceKeyDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <Button variant="ghost" onClick={() => setOpen(true)}><KeyRound /> Replace key</Button>
-      <DialogContent title="Replace the API key" description="Use a new key for the same Breathe account. The old one stops being used at once.">
-        <form onSubmit={submit} className="grid gap-5">
+      <DialogContent size="sm" title="Replace the API key" description="Use a new key for the same Breathe account. The old one stops being used at once.">
+        <form onSubmit={submit} className="grid gap-4">
           <Field label="New API key">{(p) => <PasswordInput {...p} value={apiKey} onChange={(e) => setApiKey(e.target.value)} autoComplete="off" required minLength={8} />}</Field>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <DialogClose asChild><Button type="button" variant="secondary">Cancel</Button></DialogClose>
             <Button type="submit" loading={replace.isPending}>Replace key</Button>
           </div>
@@ -325,7 +325,7 @@ function FeaturesDialog({ connection }: { connection: HrConnection }) {
       <Button variant="ghost" onClick={() => setOpen(true)}>Settings</Button>
       <DialogContent title="What to keep in step" description="Changes apply from the next sync.">
         <FeatureSwitches value={features} onChange={setFeatures} />
-        <div className="mt-6 flex justify-end gap-2">
+        <div className="mt-6 flex flex-wrap justify-end gap-2">
           <DialogClose asChild><Button variant="secondary">Cancel</Button></DialogClose>
           <Button loading={save.isPending} onClick={() => save.mutate(features, { onSuccess: () => (toast.success('Saved'), setOpen(false)), onError: (e) => toast.error(err(e)) })}>Save</Button>
         </div>
@@ -340,8 +340,8 @@ function DisconnectDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <Button variant="ghost" className="text-danger" onClick={() => setOpen(true)}><Unplug /> Disconnect</Button>
-      <DialogContent title="Disconnect Breathe HR?" description="Syncing stops and the saved key is deleted. Linked people, departments and imported training records stay as they are.">
-        <div className="flex justify-end gap-2">
+      <DialogContent size="sm" title="Disconnect Breathe HR?" description="Syncing stops and the saved key is deleted. Linked people, departments and imported training records stay as they are.">
+        <div className="flex flex-wrap justify-end gap-2">
           <DialogClose asChild><Button variant="secondary">Keep connected</Button></DialogClose>
           <Button variant="danger" loading={disconnect.isPending} onClick={() => disconnect.mutate(undefined, { onSuccess: () => (toast.success('Disconnected'), setOpen(false)), onError: (e) => toast.error(err(e)) })}>Disconnect</Button>
         </div>
@@ -377,7 +377,7 @@ function PeopleTab({ canManage }: { canManage: boolean }) {
   const [open, setOpen] = useState<HrPerson | null>(null)
   const rows = data?.pages.flatMap((p) => p.items) ?? []
   return (
-    <Card className="mt-4">
+    <Card>
       <div className="flex flex-wrap items-center justify-between gap-3 p-4">
         <div role="group" aria-label="Filter people" className="flex flex-wrap gap-1.5">
           {PEOPLE_FILTERS.map((f) => (
@@ -449,7 +449,7 @@ function PeopleTab({ canManage }: { canManage: boolean }) {
       )}
       <Dialog open={!!open} onOpenChange={(o) => !o && setOpen(null)}>
         {open ? (
-          <DialogContent side="right" title={open.name} description="From Breathe HR" className="w-[min(420px,92vw)]">
+          <DialogContent size="sm" title={open.name} description="From Breathe HR">
             <PersonSheet person={open} canManage={canManage} onDone={() => setOpen(null)} />
           </DialogContent>
         ) : null}
@@ -474,7 +474,7 @@ function PersonSheet({ person: p, canManage, onDone }: { person: HrPerson; canMa
   const link = (memberId: string, name: string) =>
     match.mutate({ personId: p.id, memberId }, { onSuccess: () => (toast.success(`Linked to ${name}`), onDone()), onError: (e) => toast.error(err(e)) })
   return (
-    <div className="grid gap-6 p-4">
+    <div className="grid gap-6">
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
         {facts.filter(([, v]) => v).map(([k, v]) => (
           <div key={k} className="contents">
@@ -483,7 +483,7 @@ function PersonSheet({ person: p, canManage, onDone }: { person: HrPerson; canMa
           </div>
         ))}
       </dl>
-      {p.is_leaver ? <p className="rounded-lg bg-danger-soft p-3 text-sm text-danger">Breathe marks this person as a leaver. They stay in LearnHub until an admin removes them.</p> : null}
+      {p.is_leaver ? <p className="rounded-lg bg-danger-soft p-3 text-sm text-danger">Breathe marks this person as a leaver. They keep their account here until an admin removes them.</p> : null}
 
       {p.member ? (
         <section className="grid gap-3">
@@ -606,9 +606,9 @@ function DepartmentsTab({ canManage, enabled }: { canManage: boolean; enabled: b
     link.mutate({ deptId, ...v }, { onSuccess: () => toast.success(done), onError: (e) => toast.error(err(e)), onSettled: () => setBusy(null) })
   }
   return (
-    <Card className="mt-4">
+    <Card>
       <CardHeader title="Departments" description={enabled ? 'Link each Breathe department to a team. Linked people are placed in it, and its required training applies to them.' : 'Turn on "Departments" in Settings to place people in teams automatically.'} />
-      <div className="p-4">
+      <div className="p-5">
         {isLoading ? (
           <div className="grid gap-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-12" />)}</div>
         ) : error ? (
@@ -621,7 +621,7 @@ function DepartmentsTab({ canManage, enabled }: { canManage: boolean; enabled: b
               <tr>
                 <Th>Breathe department</Th>
                 <Th className="hidden sm:table-cell">People</Th>
-                <Th>Team in LearnHub</Th>
+                <Th>Team here</Th>
               </tr>
             </thead>
             <tbody className="stagger">
@@ -668,7 +668,7 @@ function TrainingTab({ canManage, enabled }: { canManage: boolean; enabled: bool
   const [busy, setBusy] = useState<string | null>(null)
   if (!enabled) {
     return (
-      <Card className="mt-4">
+      <Card>
         <EmptyState icon={<GraduationCap />} title="Training records are off" body='Turn on "Training records" in Settings to count training from Breathe towards your requirements.' />
       </Card>
     )
@@ -685,10 +685,10 @@ function TrainingTab({ canManage, enabled }: { canManage: boolean; enabled: bool
     )
   }
   return (
-    <div className="mt-4 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+    <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
       <Card>
         <CardHeader title="Training titles" description="Choose which requirement each Breathe course counts towards. Imported records expire by that requirement's renewal rule." />
-        <div className="p-4">
+        <div className="p-5">
           {titles.isLoading ? (
             <div className="grid gap-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-12" />)}</div>
           ) : titles.error ? (
@@ -729,7 +729,7 @@ function TrainingTab({ canManage, enabled }: { canManage: boolean; enabled: bool
       </Card>
       <Card>
         <CardHeader title="Latest records" description="The newest training from Breathe." />
-        <div className="p-4">
+        <div className="p-5">
           {records.isLoading ? (
             <div className="grid gap-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-10" />)}</div>
           ) : records.error ? (
@@ -739,7 +739,7 @@ function TrainingTab({ canManage, enabled }: { canManage: boolean; enabled: bool
           ) : (
             <ul className="stagger grid gap-2">
               {records.data.slice(0, 12).map((r) => (
-                <li key={r.id} className="flex items-start justify-between gap-3 rounded-md border border-border p-2.5 text-sm">
+                <li key={r.id} className="flex items-start justify-between gap-3 rounded-md border border-border p-3 text-sm">
                   <div className="min-w-0">
                     <p className="truncate font-medium">{r.title}</p>
                     <p className="truncate text-xs text-muted">{r.person_name ?? 'Unknown person'}{r.completion_date ? ` · ${shortDate(r.completion_date)}` : ''}</p>
@@ -762,9 +762,9 @@ const TRIGGER: Record<string, string> = { manual: 'Sync now', hourly: 'Hourly', 
 function HistoryTab() {
   const { data, isLoading, error, refetch } = useHrRuns()
   return (
-    <Card className="mt-4">
+    <Card>
       <CardHeader title="Sync history" description="The last 20 syncs." />
-      <div className="p-4">
+      <div className="p-5">
         {isLoading ? (
           <div className="grid gap-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-14" />)}</div>
         ) : error ? (

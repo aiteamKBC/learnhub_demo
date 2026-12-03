@@ -23,7 +23,7 @@ import { radioKeyDown, radioTabIndex } from '@/lib/radio'
 import { Link } from '@/lib/router'
 import { useUnsavedChanges } from '@/lib/unsaved'
 
-const STEPS = ['Course', 'People and units', 'Confirm'] as const
+const STEPS = ['Course', 'People', 'Confirm'] as const
 
 function Stepper({ step }: { step: number }) {
   return (
@@ -263,7 +263,7 @@ export function AssignPage() {
                       search={{ value: peopleQ, onChange: setPeopleQ, placeholder: 'Search people' }}
                       empty="Nobody matches."
                       render={(p) => (
-                        <span className="flex min-w-0 items-center gap-2.5">
+                        <span className="flex min-w-0 items-center gap-3">
                           <Avatar name={p.name || p.email} size="sm" />
                           <span className="min-w-0 flex-1">
                             <span className="block truncate font-medium">{p.name || p.email}</span>
@@ -277,16 +277,16 @@ export function AssignPage() {
                 </CardBody>
               </Card>
               <Card>
-                <CardHeader title="Units" description="Everyone in the unit, including the units below it" />
+                <CardHeader title="Locations and teams" description="Everyone there, including the teams inside it" />
                 <CardBody>
                   <CheckList
-                    label="Units"
+                    label="Locations and teams"
                     loading={!units}
                     items={units ?? []}
                     selected={unitIds}
                     getId={(u) => u.id}
                     onToggle={(id, on) => setUnitIds(on ? [...unitIds, id] : unitIds.filter((x) => x !== id))}
-                    empty="No units yet."
+                    empty="No locations or teams yet."
                     render={(u) => (
                       <span className="flex items-center gap-2" style={{ paddingLeft: Math.min(unitLevel(u, units!), 6) * 14 }}>
                         <span className="min-w-0 flex-1 truncate">{u.name}</span>
@@ -333,7 +333,7 @@ export function AssignPage() {
                 </div>
                 <div className="min-w-0">
                   <p className="mb-2 inline-flex items-center gap-1.5 text-sm font-semibold">
-                    <Network className="size-4" /> Units ({chosenUnits.length})
+                    <Network className="size-4" /> Locations and teams ({chosenUnits.length})
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     {chosenUnits.length ? chosenUnits.map((u) => <Badge key={u.id}>{u.name}</Badge>) : <span className="text-sm text-muted">None</span>}

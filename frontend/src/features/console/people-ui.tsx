@@ -6,11 +6,11 @@ import { Progress } from '@/components/ui/progress'
 import { cn } from '@/lib/cn'
 import { Link } from '@/lib/router'
 
-/** Students | Instructors switch in the page header (mockup 05: two workspaces, one place). */
+/** Learners | Instructors switch in the page header (mockup 05: two workspaces, one place). */
 export function PeopleSwitch({ active }: { active: 'students' | 'instructors' }) {
   const items = [
-    { key: 'students', to: '/console/students', label: 'Students', Icon: Users },
-    { key: 'instructors', to: '/console/instructors', label: 'Instructors', Icon: GraduationCap },
+    { key: 'students', to: '/people/learners', label: 'Learners', Icon: Users },
+    { key: 'instructors', to: '/people/instructors', label: 'Instructors', Icon: GraduationCap },
   ] as const
   return (
     <nav aria-label="People" className="inline-flex rounded-lg border border-border bg-surface p-1 shadow-sm">
@@ -20,7 +20,7 @@ export function PeopleSwitch({ active }: { active: 'students' | 'instructors' })
           to={to}
           aria-current={active === key ? 'page' : undefined}
           className={cn(
-            'inline-flex h-8 items-center gap-2 rounded-md px-3 text-sm font-medium transition-colors duration-150 [&_svg]:size-4',
+            'inline-flex h-8 items-center gap-2 rounded-md px-3 text-sm max-sm:h-9 font-medium transition-colors duration-150 [&_svg]:size-4',
             active === key ? 'bg-primary-soft text-primary-soft-text' : 'text-muted hover:text-text',
           )}
         >

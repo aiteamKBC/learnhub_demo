@@ -30,7 +30,7 @@ function Section({ title, hint, open: start = false, children }: { title: string
           <span className="block text-sm font-medium">{title}</span>
           <span className="block text-xs text-muted">{hint}</span>
         </span>
-        <ChevronDown className={cn('size-4 shrink-0 text-muted transition-transform duration-200', open && 'rotate-180')} aria-hidden />
+        <ChevronDown className={cn('size-4 shrink-0 text-muted transition-transform duration-200 motion-reduce:transition-none', open && 'rotate-180')} aria-hidden />
       </button>
       {open ? <div className="grid gap-4 border-t border-border p-3 animate-reveal">{children}</div> : null}
     </div>
@@ -115,7 +115,11 @@ function CompanyForm({ onCreated }: { onCreated: (r: Created) => void }) {
     value: address[k],
     onChange: (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setAddress((a) => ({ ...a, [k]: e.target.value })),
   })
-  const release = useUnsavedChanges(name.trim() !== '' && !signup.isPending)
+  // once the company is created nothing is unsaved: the move to the workspace happens a moment
+  // later (after `me` reloads), and the form must not report its text again in between
+  const billingDone = legal.trim() !== '' && (['line1', 'city', 'postal_code', 'country'] as const).every((k) => address[k].trim() !== '')
+  const typed = [name, legal, vat, sector, logo, hrKey, ...Object.values(address)].some((v) => v.trim() !== '') || sites.length > 0 || departments.length > 0
+  const release = useUnsavedChanges(typed &&!signup.isPending && !signup.isSuccess)
   const submit = (e: FormEvent) => {
     e.preventDefault()
     signup.mutate(
@@ -126,7 +130,7 @@ function CompanyForm({ onCreated }: { onCreated: (r: Created) => void }) {
         vat_number: vat.trim(),
         size_band: size,
         sector: sector.trim(),
-        billing_address: Object.values(address).some((v) => v.trim()) ? address : null,
+        billing_address: address,
         logo_url: logo.trim(),
         primary_color: color,
         sites,
@@ -154,19 +158,23 @@ function CompanyForm({ onCreated }: { onCreated: (r: Created) => void }) {
             )}
           </Field>
         </div>
-        <Section title="Billing details" hint="Optional. Printed on your receipts." open>
+        <fieldset className="grid gap-4 rounded-lg border border-border p-3">
+          <legend className="px-1">
+            <span className="block text-sm font-medium">Billing details</span>
+            <span className="block text-xs text-muted">Needed. Printed on your receipts.</span>
+          </legend>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Legal name">{(p) => <Input {...p} maxLength={200} value={legal} onChange={(e) => setLegal(e.target.value)} placeholder={name || 'Acme Trading Ltd'} />}</Field>
-            <Field label="VAT number">{(p) => <Input {...p} maxLength={40} value={vat} onChange={(e) => setVat(e.target.value)} placeholder="GB123456789" />}</Field>
+            <Field label="Legal name">{(p) => <Input {...p} required maxLength={200} value={legal} onChange={(e) => setLegal(e.target.value)} placeholder={name || 'Acme Trading Ltd'} />}</Field>
+            <Field label="VAT number (optional)">{(p) => <Input {...p} maxLength={40} value={vat} onChange={(e) => setVat(e.target.value)} placeholder="GB123456789" />}</Field>
           </div>
-          <Field label="Address line 1">{(p) => <Input {...p} maxLength={120} autoComplete="address-line1" {...at('line1')} />}</Field>
+          <Field label="Address line 1">{(p) => <Input {...p} required maxLength={120} autoComplete="address-line1" {...at('line1')} />}</Field>
           <Field label="Address line 2 (optional)">{(p) => <Input {...p} maxLength={120} autoComplete="address-line2" {...at('line2')} />}</Field>
           <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="Town or city">{(p) => <Input {...p} maxLength={120} autoComplete="address-level2" {...at('city')} />}</Field>
-            <Field label="Postcode">{(p) => <Input {...p} maxLength={20} autoComplete="postal-code" {...at('postal_code')} />}</Field>
+            <Field label="Town or city">{(p) => <Input {...p} required maxLength={120} autoComplete="address-level2" {...at('city')} />}</Field>
+            <Field label="Postcode">{(p) => <Input {...p} required maxLength={20} autoComplete="postal-code" {...at('postal_code')} />}</Field>
             <Field label="Country">
               {(p) => (
-                <NativeSelect {...p} autoComplete="country" {...at('country')}>
+                <NativeSelect {...p} required autoComplete="country" {...at('country')}>
                   <option value="">Choose…</option>
                   {COUNTRIES.map((c) => (
                     <option key={c.code} value={c.code}>
@@ -177,7 +185,7 @@ function CompanyForm({ onCreated }: { onCreated: (r: Created) => void }) {
               )}
             </Field>
           </div>
-        </Section>
+        </fieldset>
         <Section title="About your company" hint="Optional. Helps us support you.">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Company size">
@@ -235,7 +243,7 @@ function CompanyForm({ onCreated }: { onCreated: (r: Created) => void }) {
           your company's domain can ask to join, and you approve them.
         </p>
         <div>
-          <Button type="submit" loading={signup.isPending} disabled={name.trim().length < 2}>
+          <Button type="submit" loading={signup.isPending} disabled={name.trim().length < 2 || !billingDone}>
             <Building2 /> Create company
           </Button>
         </div>
@@ -302,7 +310,7 @@ export function CompanyStartPage() {
       <div className="max-w-2xl">
         <PageHeader
           title="Set up your company"
-          description="Only the name is needed. Add the rest now or later, then buy training for your team from the Marketplace in your workspace."
+          description="Enter your company's name and billing details. Add the rest now or later, then buy training for your team from the Marketplace in your workspace."
         />
       </div>
       {body}

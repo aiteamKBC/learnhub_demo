@@ -57,7 +57,7 @@ function PlaceRequest({ r, onClose }: { r: CnRequest; onClose: () => void }) {
   const add = useCnAddCompany(cohortId)
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent title={`Place ${r.org_name}`} description={`${r.course_title} · asked for ${r.requested_seats}`}>
+      <DialogContent size="sm" title={`Place ${r.org_name}`} description={`${r.course_title}. They asked for ${r.requested_seats} ${r.requested_seats === 1 ? 'place' : 'places'}.`}>
         <div className="grid gap-4">
           <Field label="Group" hint={options.length ? undefined : 'No open group for this course. Create one on the Groups tab.'}>
             {(p) => (
@@ -65,14 +65,14 @@ function PlaceRequest({ r, onClose }: { r: CnRequest; onClose: () => void }) {
                 <option value="">Choose a group…</option>
                 {options.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.title || c.intake || 'Group'} · {c.current_seats}/{c.max_learners} places
+                    {c.title || c.intake || 'Group'} ({c.current_seats} of {c.max_learners} places taken)
                   </option>
                 ))}
               </NativeSelect>
             )}
           </Field>
           <Field label="Places">{(p) => <Input {...p} type="number" min={1} value={seats} onChange={(e) => setSeats(parseInt(e.target.value, 10) || 0)} className="w-28" />}</Field>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <DialogClose asChild>
               <Button variant="secondary">Cancel</Button>
             </DialogClose>
@@ -81,7 +81,7 @@ function PlaceRequest({ r, onClose }: { r: CnRequest; onClose: () => void }) {
               loading={add.isPending}
               onClick={() => add.mutate({ org_id: r.org_id, seats, training_request_id: r.id }, { onSuccess: () => (toast.success('Company placed in the group'), onClose()), onError: err })}
             >
-              Place
+              Place in group
             </Button>
           </div>
         </div>
@@ -97,7 +97,7 @@ function Requests() {
   const [placing, setPlacing] = useState<CnRequest | null>(null)
   return (
     <Card>
-      <CardHeader title="Training requests" description="What companies have asked for. Group them, then confirm the dates." />
+      <CardHeader title="Training requests" description="What companies have asked for. Place each one in a live group, then confirm the group's dates." />
       <Toolbar>
         <NativeSelect aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)} className="w-48">
           <option value="">All statuses</option>
@@ -108,7 +108,7 @@ function Requests() {
           ))}
         </NativeSelect>
       </Toolbar>
-      <QueryBlock query={q} empty={{ icon: <Inbox />, title: 'No requests' }}>
+      <QueryBlock query={q} empty={{ icon: <Inbox />, title: status ? 'No requests with this status' : 'No requests yet', body: status ? 'Choose another status, or all statuses.' : 'When a company asks for live training, the request shows here.' }}>
         {(rows) => (
           <Table>
             <thead>
@@ -132,21 +132,23 @@ function Requests() {
                   </Td>
                   <Td className="hidden max-w-[14rem] truncate md:table-cell">{r.course_title}</Td>
                   <Td className="text-right tabular-nums">{r.requested_seats}</Td>
-                  <Td className="hidden text-muted lg:table-cell">{[r.preferred_intake, MODE_LABEL[r.preferred_delivery_mode]].filter(Boolean).join(' · ') || 'None'}</Td>
+                  <Td className="hidden text-muted lg:table-cell">{[r.preferred_intake, MODE_LABEL[r.preferred_delivery_mode]].filter(Boolean).join(', ') || 'None'}</Td>
                   <Td>
                     <StatusBadge map={REQUEST_STATUS} status={r.status} />
                   </Td>
                   <Td className="whitespace-nowrap text-right">
+                    <div className="flex justify-end gap-2">
                     {r.status === 'submitted' ? (
                       <Button variant="ghost" size="sm" onClick={() => update.mutate({ id: r.id, status: 'under_review', status_label: 'Under review' }, { onSuccess: () => toast.success('Marked as under review'), onError: err })}>
-                        Review
+                        Mark as reviewing
                       </Button>
                     ) : null}
                     {['submitted', 'under_review'].includes(r.status) ? (
-                      <Button variant="soft" size="sm" onClick={() => setPlacing(r)}>
-                        Place
+                      <Button variant="soft" size="sm" onClick={() => setPlacing(r)} aria-label={`Place ${r.org_name} in a group`}>
+                        Place in group
                       </Button>
                     ) : null}
+                    </div>
                   </Td>
                 </Tr>
               ))}
@@ -171,20 +173,25 @@ function Companies({ c }: { c: CnCohort }) {
   const add = useCnAddCompany(c.id)
   const [removing, setRemoving] = useState<string | null>(null)
   return (
-    <section className="grid gap-3" aria-labelledby="co-h">
-      <h3 id="co-h" className="text-sm font-semibold">
-        Companies ({c.current_seats}/{c.max_learners} places)
-      </h3>
-      <QueryBlock query={q} rows={2} empty={{ icon: <Users />, title: 'No companies yet' }}>
+    <section className="grid gap-3 border-t border-border pt-5" aria-labelledby="co-h">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 id="co-h" className="text-base font-semibold">
+          Companies
+        </h3>
+        <span className="text-xs text-muted tabular-nums">
+          {c.current_seats} of {c.max_learners} places taken
+        </span>
+      </div>
+      <QueryBlock query={q} rows={2} empty={{ icon: <Users />, title: 'No companies yet', body: OPEN_COHORT.includes(c.status) ? 'Add a company below, or place one from the Requests tab.' : undefined }}>
         {(rows) => (
           <ul className="grid gap-1.5">
             {rows.map((cc) => (
               <li key={cc.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-sm">
-                <span className="font-medium">{cc.org_name}</span>
-                <span className="flex items-center gap-2">
+                <span className="min-w-0 font-medium break-words">{cc.org_name}</span>
+                <span className="flex flex-wrap items-center gap-2">
                   <span className="tabular-nums text-muted">{cc.approved_seats} places</span>
                   <StatusBadge map={BOOKING_STATUS} status={cc.status} />
-                  {cc.payment_deadline ? <span className="text-xs text-muted">pay by {day(cc.payment_deadline)}</span> : null}
+                  {cc.payment_deadline ? <span className="text-xs text-muted">Pay by {day(cc.payment_deadline)}</span> : null}
                   {OPEN_COHORT.includes(c.status) && !['paid', 'active'].includes(cc.status) ? (
                     <Button variant="ghost" size="icon-sm" aria-label={`Remove ${cc.org_name}`} onClick={() => setRemoving(cc.org_id)}>
                       <Trash2 />
@@ -197,8 +204,9 @@ function Companies({ c }: { c: CnCohort }) {
         )}
       </QueryBlock>
       {OPEN_COHORT.includes(c.status) ? (
-        <div className="grid gap-2 sm:grid-cols-[1fr_1fr_80px_auto] sm:items-end">
-          <Field label="Find company">{(p) => <Input {...p} value={cq} onChange={(e) => setCq(e.target.value)} />}</Field>
+        <div className="grid gap-3 rounded-lg border border-border bg-surface-2/40 p-4 sm:grid-cols-[1fr_1fr_5rem_auto] sm:items-end">
+          <p className="text-sm font-medium sm:col-span-4">Add a company</p>
+          <Field label="Search companies">{(p) => <Input {...p} value={cq} onChange={(e) => setCq(e.target.value)} />}</Field>
           <Field label="Company">
             {(p) => (
               <NativeSelect {...p} value={orgId} onChange={(e) => setOrgId(e.target.value)}>
@@ -213,7 +221,7 @@ function Companies({ c }: { c: CnCohort }) {
           </Field>
           <Field label="Places">{(p) => <Input {...p} type="number" min={1} value={seats} onChange={(e) => setSeats(parseInt(e.target.value, 10) || 0)} />}</Field>
           <Button variant="secondary" disabled={!orgId || seats < 1} loading={add.isPending} onClick={() => add.mutate({ org_id: orgId, seats }, { onSuccess: () => (toast.success('Company added'), setOrgId('')), onError: err })}>
-            <Plus /> Add
+            <Plus /> Add company
           </Button>
         </div>
       ) : null}
@@ -221,7 +229,8 @@ function Companies({ c }: { c: CnCohort }) {
         open={!!removing}
         onOpenChange={(o) => !o && setRemoving(null)}
         title="Remove this company from the group?"
-        confirmLabel="Remove"
+        body="Their places are freed for other companies."
+        confirmLabel="Remove company"
         loading={remove.isPending}
         onConfirm={() => remove.mutate(removing!, { onSuccess: () => (toast.success('Company removed'), setRemoving(null)), onError: err })}
       />
@@ -249,8 +258,8 @@ function Sessions({ c }: { c: CnCohort }) {
     )
   }
   return (
-    <section className="grid gap-3" aria-labelledby="se-h">
-      <h3 id="se-h" className="text-sm font-semibold">
+    <section className="grid gap-3 border-t border-border pt-5" aria-labelledby="se-h">
+      <h3 id="se-h" className="text-base font-semibold">
         Sessions
       </h3>
       <QueryBlock query={q} rows={2} empty={{ icon: <CalendarPlus />, title: 'No sessions yet', body: 'Add at least one before confirming.' }}>
@@ -258,19 +267,19 @@ function Sessions({ c }: { c: CnCohort }) {
           <ol className="grid gap-1.5">
             {rows.map((s) => (
               <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-sm">
-                <span>
+                <span className="min-w-0">
                   <span className="font-medium">
                     {s.sequence}. {s.title || `Session ${s.sequence}`}
                   </span>
                   <span className="block text-xs text-muted">
-                    {dateTime(s.scheduled_at)} · {s.duration_min} min · {MODE_LABEL[s.delivery_mode] ?? s.delivery_mode}
-                    {s.location ? ` · ${s.location}` : ''}
+                    {[dateTime(s.scheduled_at), `${s.duration_min} minutes`, s.delivery_mode ? (MODE_LABEL[s.delivery_mode] ?? s.delivery_mode).toLowerCase() : null].filter(Boolean).join(', ')}
+                    {s.location ? ` at ${s.location}` : ''}
                   </span>
                 </span>
                 <span className="flex items-center gap-2">
                   <Badge tone={s.status === 'cancelled' ? 'neutral' : s.status === 'completed' ? 'success' : 'info'}>{SESSION_STATUS[s.status] ?? s.status}</Badge>
                   {s.status === 'scheduled' ? (
-                    <Button variant="ghost" size="sm" loading={cancel.isPending && cancel.variables === s.id} onClick={() => setCancelling({ id: s.id, name: s.title || `Session ${s.sequence}` })}>
+                    <Button variant="ghost" size="sm" loading={cancel.isPending && cancel.variables === s.id} onClick={() => setCancelling({ id: s.id, name: s.title || `Session ${s.sequence}` })} aria-label={`Cancel ${s.title || `session ${s.sequence}`}`}>
                       Cancel
                     </Button>
                   ) : null}
@@ -281,11 +290,12 @@ function Sessions({ c }: { c: CnCohort }) {
         )}
       </QueryBlock>
       {OPEN_COHORT.includes(c.status) ? (
-        <form onSubmit={save} className="grid gap-2 sm:grid-cols-2">
+        <form onSubmit={save} className="grid gap-3 rounded-lg border border-border bg-surface-2/40 p-4 sm:grid-cols-2">
+          <p className="text-sm font-medium sm:col-span-2">Add session {next}</p>
           <Field label="Starts">{(p) => <Input {...p} type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} required />}</Field>
           <Field label="Length (minutes)">{(p) => <Input {...p} type="number" min={15} value={mins} onChange={(e) => setMins(parseInt(e.target.value, 10) || 0)} required />}</Field>
           <Field label="Title (optional)">{(p) => <Input {...p} value={title} onChange={(e) => setTitle(e.target.value)} />}</Field>
-          <Field label="Place (in person)">{(p) => <Input {...p} value={location} onChange={(e) => setLocation(e.target.value)} />}</Field>
+          <Field label="Place (in person only)">{(p) => <Input {...p} value={location} onChange={(e) => setLocation(e.target.value)} />}</Field>
           <Button type="submit" variant="secondary" loading={add.isPending} disabled={!when || mins < 15} className="sm:col-span-2 sm:justify-self-start">
             <CalendarPlus /> Add session {next}
           </Button>
@@ -311,14 +321,14 @@ function TutorAndPeople({ c }: { c: CnCohort }) {
   const [tutorId, setTutorId] = useState('')
   return (
     <>
-      <section className="grid gap-2" aria-labelledby="tu-h">
-        <h3 id="tu-h" className="text-sm font-semibold">
+      <section className="grid gap-2 border-t border-border pt-5" aria-labelledby="tu-h">
+        <h3 id="tu-h" className="text-base font-semibold">
           Tutor
         </h3>
         <div className="flex flex-wrap items-end gap-2">
           <Field label="Assign an approved tutor">
             {(p) => (
-              <NativeSelect {...p} value={tutorId} onChange={(e) => setTutorId(e.target.value)} className="w-64">
+              <NativeSelect {...p} value={tutorId} onChange={(e) => setTutorId(e.target.value)} className="w-64 max-w-full">
                 <option value="">Choose…</option>
                 {tutors.data?.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -329,21 +339,21 @@ function TutorAndPeople({ c }: { c: CnCohort }) {
             )}
           </Field>
           <Button variant="secondary" disabled={!tutorId} loading={assign.isPending} onClick={() => assign.mutate({ tutorId, cohortId: c.id }, { onSuccess: () => toast.success('Tutor assigned'), onError: err })}>
-            Assign
+            Assign tutor
           </Button>
         </div>
       </section>
-      <section className="grid gap-2" aria-labelledby="pe-h">
-        <h3 id="pe-h" className="text-sm font-semibold">
+      <section className="grid gap-2 border-t border-border pt-5" aria-labelledby="pe-h">
+        <h3 id="pe-h" className="text-base font-semibold">
           Named attendees
         </h3>
         <QueryBlock query={people} rows={2} empty={{ icon: <Users />, title: 'Nobody named yet', body: 'Companies name their people after paying.' }}>
           {(rows) => (
             <ul className="grid gap-1 text-sm">
               {rows.map((a) => (
-                <li key={a.id} className="flex justify-between gap-2">
-                  <span className="truncate">{a.user_name}</span>
-                  <span className="truncate text-muted">{a.org_name}</span>
+                <li key={a.id} className="flex min-w-0 justify-between gap-3">
+                  <span className="min-w-0 truncate">{a.user_name}</span>
+                  <span className="min-w-0 truncate text-muted">{a.org_name}</span>
                 </li>
               ))}
             </ul>
@@ -363,10 +373,10 @@ function ConfirmGroup({ c }: { c: CnCohort }) {
       <Button onClick={() => setOpen(true)}>
         <CheckCircle2 /> Confirm dates
       </Button>
-      <DialogContent title="Confirm the dates?" description="Each company in the group is asked to pay by the deadline. The dates are then fixed.">
+      <DialogContent size="sm" title="Confirm the dates?" description="Each company in the group is asked to pay by the deadline. The dates are then fixed.">
         <div className="grid gap-4">
           <Field label="Payment deadline">{(p) => <Input {...p} type="datetime-local" value={deadline} onChange={(e) => setDeadline(e.target.value)} required />}</Field>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <DialogClose asChild>
               <Button variant="secondary">Cancel</Button>
             </DialogClose>
@@ -375,7 +385,7 @@ function ConfirmGroup({ c }: { c: CnCohort }) {
               loading={confirm.isPending}
               onClick={() => confirm.mutate({ id: c.id, payment_deadline: new Date(deadline).toISOString() }, { onSuccess: () => (toast.success('Dates confirmed. Companies can now pay.'), setOpen(false)), onError: err })}
             >
-              Confirm
+              Confirm dates
             </Button>
           </div>
         </div>
@@ -389,12 +399,13 @@ function GroupDetail({ c, onClose }: { c: CnCohort; onClose: () => void }) {
     <DetailSheet open onOpenChange={(o) => !o && onClose()} title={c.title || c.course_title} description={c.course_title}>
       <div className="grid gap-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <StatusBadge map={COHORT_STATUS} status={c.status} />
             <Badge tone="outline">{MODE_LABEL[c.delivery_mode] ?? c.delivery_mode}</Badge>
           </div>
           {c.status === 'forming' ? <ConfirmGroup c={c} /> : null}
         </div>
+        {c.status === 'forming' ? <p className="-mt-3 text-[13px] text-muted">Add the companies, sessions and a tutor, then confirm the dates so companies can pay.</p> : null}
         <div className="grid gap-1 text-sm">
           <InfoRow label="Intake">{c.intake || 'None'}</InfoRow>
           <InfoRow label="Size">
@@ -461,7 +472,7 @@ function NewGroup({ onClose }: { onClose: () => void }) {
             <Field label="Name (optional)">{(p) => <Input {...p} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />}</Field>
           </div>
           <Field label="Notes (staff only)">{(p) => <Textarea {...p} value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />}</Field>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="secondary" onClick={onClose}>
               Cancel
             </Button>
@@ -494,14 +505,14 @@ function Groups() {
           ))}
         </NativeSelect>
       </Toolbar>
-      <QueryBlock query={q} empty={{ icon: <Users />, title: 'No groups yet' }}>
+      <QueryBlock query={q} empty={{ icon: <Users />, title: status ? 'No groups with this status' : 'No groups yet', body: status ? 'Choose another status, or all statuses.' : 'Create a group for a live course, then add companies to it.' }}>
         {(rows) => (
           <Table>
             <thead>
               <tr>
                 <Th>Group</Th>
                 <Th className="hidden md:table-cell">Format</Th>
-                <Th className="text-right">Places</Th>
+                <Th className="text-right">Places taken</Th>
                 <Th>Status</Th>
               </tr>
             </thead>
@@ -509,14 +520,14 @@ function Groups() {
               {rows.map((c) => (
                 <Tr key={c.id} className="cursor-pointer" onClick={() => setOpenId(c.id)}>
                   <Td>
-                    <button type="button" className="block max-w-[16rem] truncate text-left font-medium hover:underline" onClick={() => setOpenId(c.id)}>
+                    <button type="button" className="block max-w-[16rem] truncate rounded-sm text-left font-medium hover:underline focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none" onClick={() => setOpenId(c.id)}>
                       {c.course_title}
                     </button>
                     <span className="block text-xs text-muted">{c.title || c.intake || day(c.created_at)}</span>
                   </Td>
                   <Td className="hidden md:table-cell">{MODE_LABEL[c.delivery_mode] ?? c.delivery_mode}</Td>
                   <Td className="text-right tabular-nums">
-                    {c.current_seats}/{c.max_learners}
+                    {c.current_seats} <span className="text-muted">of {c.max_learners}</span>
                   </Td>
                   <Td>
                     <StatusBadge map={COHORT_STATUS} status={c.status} />
@@ -557,7 +568,7 @@ function NewTutor({ onClose }: { onClose: () => void }) {
           }}
           className="grid gap-4"
         >
-          <Field label="Find the person">{(p) => <Input {...p} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name or email" />}</Field>
+          <Field label="Search people">{(p) => <Input {...p} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name or email" />}</Field>
           <Field label="Person">
             {(p) => (
               <NativeSelect {...p} value={userId} onChange={(e) => setUserId(e.target.value)} required>
@@ -580,7 +591,7 @@ function NewTutor({ onClose }: { onClose: () => void }) {
           </Field>
           <Field label="Topics (comma separated)">{(p) => <Input {...p} value={topics} onChange={(e) => setTopics(e.target.value)} />}</Field>
           <Field label="About (optional)">{(p) => <Textarea {...p} value={bio} onChange={(e) => setBio(e.target.value)} rows={3} />}</Field>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="secondary" onClick={onClose}>
               Cancel
             </Button>
@@ -603,7 +614,7 @@ function Tutors() {
     <Card>
       <CardHeader title="Tutors" description="Only approved tutors can lead a group." action={<Button size="sm" onClick={() => setCreating(true)}><UserPlus /> Add tutor</Button>} />
       <div className="mt-3">
-        <QueryBlock query={q} empty={{ icon: <GraduationCap />, title: 'No tutors yet' }}>
+        <QueryBlock query={q} empty={{ icon: <GraduationCap />, title: 'No tutors yet', body: 'Add a tutor, then approve them so they can lead a group.' }}>
           {(rows) => (
             <Table>
               <thead>
@@ -629,8 +640,8 @@ function Tutors() {
                     </Td>
                     <Td className="text-right">
                       {t.status !== 'approved' ? (
-                        <Button size="sm" variant="soft" onClick={() => act.mutate({ id: t.id, action: 'approve' }, { onSuccess: () => toast.success('Tutor approved'), onError: err })}>
-                          Approve
+                        <Button size="sm" variant="soft" loading={act.isPending && act.variables?.id === t.id} onClick={() => act.mutate({ id: t.id, action: 'approve' }, { onSuccess: () => toast.success('Tutor approved'), onError: err })}>
+                          Approve tutor
                         </Button>
                       ) : (
                         <Button size="sm" variant="ghost" onClick={() => setSuspending({ id: t.id, name: t.user_name || t.user_email })}>
@@ -663,20 +674,20 @@ export function ConsoleCorporateLivePage() {
   const [tab, setTab] = useTabParam(TABS, 'requests')
   return (
     <>
-      <PageHeader title="Short-course live training" description="Company requests, live groups, sessions and tutors." />
+      <PageHeader title="Short-course live training" description="Turn company requests into live groups, plan their sessions and choose a tutor." />
       <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)}>
         <TabsList aria-label="Short-course live training sections">
           <TabsTrigger value="requests">Requests</TabsTrigger>
           <TabsTrigger value="groups">Groups</TabsTrigger>
           <TabsTrigger value="tutors">Tutors</TabsTrigger>
         </TabsList>
-        <TabsContent value="requests" className="mt-5">
+        <TabsContent value="requests">
           <Requests />
         </TabsContent>
-        <TabsContent value="groups" className="mt-5">
+        <TabsContent value="groups">
           <Groups />
         </TabsContent>
-        <TabsContent value="tutors" className="mt-5">
+        <TabsContent value="tutors">
           <Tutors />
         </TabsContent>
       </Tabs>

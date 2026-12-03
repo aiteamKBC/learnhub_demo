@@ -5,10 +5,10 @@ import { api, unwrap } from '@/api/client'
 // Console > Communications: tickets, notifications log, broadcasts, announcements and
 // notification templates. Keys start with ['console', 'comms', …].
 
-export type TicketFilters = { status?: string; category?: string; priority?: string; q?: string; mine?: boolean }
+export type TicketFilters = { status?: string; category?: string; priority?: string; q?: string; mine?: boolean; unassigned?: boolean }
 
 const fetchTickets = (f: TicketFilters, cursor?: string) =>
-  unwrap(api.GET('/api/v1/console/tickets', { params: { query: { ...f, status: f.status || undefined, category: f.category || undefined, priority: f.priority || undefined, q: f.q || undefined, cursor, limit: 25 } } }))
+  unwrap(api.GET('/api/v1/console/tickets', { params: { query: { ...f, status: f.status || undefined, category: f.category || undefined, priority: f.priority || undefined, q: f.q || undefined, mine: f.mine || undefined, unassigned: f.unassigned || undefined, cursor, limit: 25 } } }))
 export type ConsoleTicketRow = Awaited<ReturnType<typeof fetchTickets>>['items'][number]
 const fetchTicket = (id: string) => unwrap(api.GET('/api/v1/console/tickets/{ticket_id}', { params: { path: { ticket_id: id } } }))
 export type ConsoleTicket = Awaited<ReturnType<typeof fetchTicket>>

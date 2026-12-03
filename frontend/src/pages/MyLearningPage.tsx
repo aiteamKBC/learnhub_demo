@@ -1,4 +1,4 @@
-import { ArrowRight, Award, BookOpen, Building2, CalendarClock, CalendarDays, CheckCircle2, ClipboardList, Download, PlayCircle, Users } from 'lucide-react'
+import { ArrowRight, Award, BookOpen, Building2, CalendarClock, CalendarDays, CheckCircle2, ClipboardList, Download, PlayCircle, Trophy, Users } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { Badge } from '@/components/ui/badge'
@@ -9,6 +9,8 @@ import { EmptyState, ErrorState } from '@/components/ui/misc'
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { CountUp } from '@/components/ui/count-up'
+import { useCourses } from '@/features/catalog/api'
+import { CourseCard, CourseCardSkeleton } from '@/features/catalog/CourseCard'
 import { useMyRequirementsAll } from '@/features/compliance/api'
 import { useMe } from '@/features/identity/auth'
 import { certificatePdfUrl, useMyCertificates, useMyCourses } from '@/features/learning/api'
@@ -63,7 +65,7 @@ function UpcomingDeadlines() {
         </div>
       ) : !due.length ? (
         <p className="flex animate-reveal items-center gap-2 px-4 py-5 text-sm text-muted">
-          <CheckCircle2 className="size-4 text-success" /> Nothing due. You're up to date.
+          <CheckCircle2 className="size-4 shrink-0 text-success" /> Nothing due. You're up to date.
         </p>
       ) : (
         <ul className="stagger divide-y divide-border">
@@ -126,23 +128,52 @@ function RecentCertificates() {
 
 function Stats({ enrolled, completed, more }: { enrolled: number; completed: number; more: boolean }) {
   const { data: certs } = useMyCertificates()
-  const stats: [string, number, boolean][] = [
-    ['Courses', enrolled, more],
-    ['Completed', completed, more],
-    ['Certificates', certs?.length ?? 0, false],
+  const stats: [string, number, boolean, ReactNode, string][] = [
+    ['Courses enrolled', enrolled, more, <BookOpen key="b" />, 'bg-primary-soft text-primary-soft-text'],
+    ['Courses completed', completed, more, <CheckCircle2 key="c" />, 'bg-success-soft text-success'],
+    [certs?.length === 1 ? 'Certificate earned' : 'Certificates earned', certs?.length ?? 0, false, <Trophy key="t" />, 'bg-warning-soft text-warning'],
   ]
   return (
-    <Card className="grid grid-cols-3 divide-x divide-border py-4 text-center">
-      {stats.map(([label, n, plus]) => (
-        <div key={label} className="px-2">
-          <p className="text-2xl font-semibold tracking-tight tabular">
-            <CountUp value={n} />
-            {plus ? '+' : ''}
-          </p>
-          <p className="mt-0.5 text-xs text-muted">{label}</p>
-        </div>
-      ))}
+    <Card className="overflow-hidden">
+      <h2 className="border-b border-border px-4 py-3 text-[15px] font-semibold">Your progress</h2>
+      <ul className="grid gap-3 p-4">
+        {stats.map(([label, n, plus, icon, tone]) => (
+          <li key={label} className="flex items-center gap-3">
+            <span className={`flex size-10 shrink-0 items-center justify-center rounded-lg [&_svg]:size-5 ${tone}`}>{icon}</span>
+            <div className="min-w-0">
+              <p className="text-xl leading-tight font-semibold tracking-tight tabular">
+                <CountUp value={n} />
+                {plus ? '+' : ''}
+              </p>
+              <p className="text-xs text-muted">{label}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
     </Card>
+  )
+}
+
+/** The newest courses, so the page also answers "what next?" (mockup: "Browse new courses"). */
+function NewCourses() {
+  const fresh = useCourses({ sort: 'newest', limit: 3 })
+  if (!fresh.isLoading && !fresh.data?.items.length) return null
+  return (
+    <section aria-labelledby="new-courses" className="mt-10">
+      <div className="mb-4 flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h2 id="new-courses" className="text-lg font-semibold tracking-tight">Browse new courses</h2>
+          <p className="text-sm text-muted">The latest courses in the library.</p>
+        </div>
+        <Link to="/courses?sort=newest" className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-primary hover:underline">
+          See all <ArrowRight className="size-3.5" />
+        </Link>
+      </div>
+      {/* the same columns as "My courses" above: this sits beside the side panel, so the catalogue grid would be too tight */}
+      <div className={`grid gap-4 sm:grid-cols-2 2xl:grid-cols-3 ${fresh.data ? 'stagger' : ''}`}>
+        {fresh.data ? fresh.data.items.map((c) => <CourseCard key={c.id} course={c} />) : Array.from({ length: 3 }, (_, i) => <CourseCardSkeleton key={i} />)}
+      </div>
+    </section>
   )
 }
 
@@ -150,7 +181,8 @@ export function MyLearningPage() {
   const { data: me } = useMe()
   const { data, isLoading, error, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useMyCourses()
   const items = data?.pages.flatMap((p) => p.items) ?? []
-  const current = items.find((i) => i.progress_pct > 0 && i.progress_pct < 100) ?? items[0]
+  // the course to pick up: one under way, else one not started yet (never a finished one)
+  const current = items.find((i) => i.progress_pct > 0 && i.progress_pct < 100) ?? items.find((i) => i.progress_pct === 0)
 
   return (
     <>
@@ -174,9 +206,12 @@ export function MyLearningPage() {
           </div>
         </div>
       ) : !items.length ? (
-        <Card className="mt-6">
-          <EmptyState icon={<BookOpen />} title="No courses yet" body="Courses you buy, and training your company assigns, appear here." action={<Button asChild><Link to="/courses">Browse courses</Link></Button>} />
-        </Card>
+        <>
+          <Card className="mt-6">
+            <EmptyState icon={<BookOpen />} title="No courses yet" body="Courses you enrol in, and training your company assigns, appear here." action={<Button asChild><Link to="/courses">Browse courses</Link></Button>} />
+          </Card>
+          <NewCourses />
+        </>
       ) : (
         <div className="mt-6 grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="min-w-0">
@@ -194,22 +229,30 @@ export function MyLearningPage() {
               </div>
               <Button size="lg" asChild>
                 <Link to={`/learn/${current.slug}`}>
-                  <PlayCircle /> {current.progress_pct > 0 ? 'Continue' : 'Start'}
+                  <PlayCircle /> {current.progress_pct > 0 ? 'Continue' : 'Start course'}
                 </Link>
               </Button>
             </Card>
-          ) : null}
-          <h2 className="mt-10 mb-4 text-lg font-semibold tracking-tight">My courses</h2>
+          ) : (
+            <Card className="flex animate-reveal items-center gap-3 p-4 sm:p-5">
+              <CheckCircle2 className="size-5 shrink-0 text-success" />
+              <p className="min-w-0 flex-1 text-sm">You've finished every course you're enrolled in. Well done.</p>
+              <Button variant="secondary" asChild>
+                <Link to="/courses">Find a new course</Link>
+              </Button>
+            </Card>
+          )}
+          <h2 className={`${current ? 'mt-10' : 'mt-8'} mb-4 text-lg font-semibold tracking-tight`}>My courses</h2>
           <div className="stagger grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
             {items.map((c) => (
               <div key={c.enrollment_id} className="grid content-start gap-1.5">
-              <Link to={`/learn/${c.slug}`} className="group rounded-lg border border-border bg-surface p-2.5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow">
+              <Link to={`/learn/${c.slug}`} className="group rounded-lg border border-border bg-surface p-2.5 shadow-sm transition-[translate,box-shadow] duration-150 hover:-translate-y-0.5 hover:shadow motion-reduce:transition-none motion-reduce:hover:translate-y-0">
                 <CourseThumb src={c.thumbnail_url} title={c.title} />
                 <div className="px-1 pt-3 pb-1">
-                  <h3 className="line-clamp-2 text-[15px] font-semibold group-hover:text-primary">{c.title}</h3>
+                  <h3 className="line-clamp-2 text-[15px] font-semibold transition-colors duration-150 group-hover:text-primary">{c.title}</h3>
                   {c.org_name ? (
-                    <p className="mt-1 inline-flex items-center gap-1 text-xs text-muted">
-                      <Building2 className="size-3.5" /> Assigned by {c.org_name}
+                    <p className="mt-1 flex items-center gap-1 text-xs text-muted">
+                      <Building2 className="size-3.5 shrink-0" /> Assigned by {c.org_name}
                     </p>
                   ) : (
                     <p className="mt-1 text-xs text-muted">{c.instructors.join(', ')}</p>
@@ -246,6 +289,7 @@ export function MyLearningPage() {
               </Button>
             </div>
           ) : null}
+          <NewCourses />
           </div>
           <aside className="grid content-start gap-4" aria-label="Your progress">
             <Stats enrolled={items.length} completed={items.filter((i) => i.progress_pct >= 100).length} more={!!hasNextPage} />

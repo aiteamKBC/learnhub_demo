@@ -25,6 +25,7 @@ import { AnnouncementsPanel, NotesPanel, QAPanel, ReviewPanel } from './panels'
 import { QuizStage } from './QuizStage'
 import { kindOf, lectureUrl, minutes } from './shared'
 import { ArticleStage, DownloadStage, LinkStage, LiveStage, Resources, VideoStage } from './stages'
+import { usePlatformName } from '@/features/platform/api'
 
 /** /learn/:slug, /learn/:slug/lecture/:key, /learn/:slug/qa/:id, /learn/:slug/announcements/:id */
 function useRoute() {
@@ -55,14 +56,15 @@ function MiniRing({ value }: { value: number }) {
     <span className="relative inline-flex size-9 items-center justify-center" role="img" aria-label={`${Math.round(value)}% complete`}>
       <svg viewBox="0 0 36 36" className="absolute inset-0 -rotate-90">
         <circle cx="18" cy="18" r={r} fill="none" strokeWidth="3.5" className="stroke-white/15" />
-        <circle cx="18" cy="18" r={r} fill="none" strokeWidth="3.5" strokeLinecap="round" stroke="var(--primary)" strokeDasharray={c} strokeDashoffset={c * (1 - fill / 100)} className="transition-[stroke-dashoffset] duration-700 ease-out" />
+        <circle cx="18" cy="18" r={r} fill="none" strokeWidth="3.5" strokeLinecap="round" stroke="var(--primary)" strokeDasharray={c} strokeDashoffset={c * (1 - fill / 100)} className="transition-[stroke-dashoffset] duration-300 ease-out motion-reduce:transition-none" />
       </svg>
-      <span className="text-[10px] font-bold tabular">{Math.round(n)}</span>
+      <span className="text-[11px] font-bold tabular">{Math.round(n)}</span>
     </span>
   )
 }
 
 export function PlayerPage() {
+  const platform = usePlatformName()
   const route = useRoute()
   const [params] = useSearchParams()
   const navigate = useNavigate()
@@ -106,12 +108,12 @@ export function PlayerPage() {
   return (
     <div className="flex min-h-dvh flex-col bg-background">
       <header className="sticky top-0 z-40 flex h-14 items-center gap-2 bg-nav px-2 text-white sm:gap-3 sm:px-4">
-        <Button variant="ghost" size="icon-sm" asChild className="text-nav-text hover:bg-nav-hover hover:text-white">
+        <Button variant="ghost" size="sm" asChild className="px-2 text-nav-text hover:bg-nav-hover hover:text-white">
           <Link to="/learn" aria-label="Back to my learning">
-            <ChevronLeft className="size-5" />
+            <ChevronLeft className="size-5" /> <span className="hidden xl:inline">My learning</span>
           </Link>
         </Button>
-        <Link to="/" aria-label="LearnHub home" className="hidden shrink-0 md:block">
+        <Link to="/" aria-label={`${platform} home`} className="hidden shrink-0 md:block">
           <Logo inverted />
         </Link>
         <span aria-hidden className="hidden h-6 w-px bg-white/15 md:block" />
@@ -194,7 +196,7 @@ export function PlayerPage() {
                       </TabsTrigger>
                     </TabsList>
                     <TabsContent value="content" className="lg:hidden">
-                      <div className="-mx-4 overflow-hidden border-y border-border bg-surface sm:mx-0 sm:rounded-xl sm:border">
+                      <div className="-mx-4 overflow-hidden border-y border-border bg-surface sm:mx-0 sm:rounded-lg sm:border">
                         <Curriculum player={p} current={key} />
                       </div>
                     </TabsContent>
@@ -223,7 +225,7 @@ export function PlayerPage() {
             <aside className="hidden border-l border-border bg-surface lg:block">
               <div className="sticky top-14 flex h-[calc(100dvh-3.5rem)] flex-col">
                 <div className="flex items-center justify-between border-b border-border px-4 py-3">
-                  <h2 className="text-sm font-semibold">Course content</h2>
+                  <h2 className="text-sm font-semibold">{p?.kind === 'program' ? 'Programme content' : 'Course content'}</h2>
                   {p ? <span className="text-xs text-muted tabular">{Math.round(p.progress_pct)}% complete</span> : null}
                 </div>
                 <div className="flex-1 overflow-y-auto overscroll-contain">
@@ -244,14 +246,14 @@ export function PlayerPage() {
       )}
 
       <Dialog open={drawer} onOpenChange={setDrawer}>
-        <DialogContent title="Course content" description={p ? `${doneCount} of ${all.length} lectures done` : undefined} side="right">
+        <DialogContent size="md" bodyClassName="p-0" title="Course content" description={p ? `${doneCount} of ${all.length} lectures done` : undefined}>
           {p ? <Curriculum player={p} current={key} onPick={() => setDrawer(false)} /> : null}
         </DialogContent>
       </Dialog>
 
       <Dialog open={celebrate} onOpenChange={setCelebrate}>
         <DialogContent title="You finished the course!" className="overflow-hidden">
-          <div className="relative -mx-6 -mt-5 mb-4 h-36 overflow-hidden">
+          <div className="relative -mx-5 -mt-5 mb-4 h-36 overflow-hidden sm:-mx-6">
             <Backdrop variant="confetti" height="100%" fade={false} />
             <span className="absolute inset-0 flex items-center justify-center">
               <span className="flex size-16 animate-pop items-center justify-center rounded-full bg-primary text-on-primary shadow-lg">
@@ -289,7 +291,7 @@ function ModuleLockedStage({ slug, title }: { slug: string; title: string }) {
       <EmptyState
         icon={<Lock />}
         title={`“${title}” is in another module`}
-        body="This module isn't part of what you bought. You can add it on the program page."
+        body="This module isn't part of what you bought. You can add it on the programme page."
         action={
           <Button asChild>
             <Link to={`/courses/${slug}`}>See buying options</Link>
@@ -380,7 +382,7 @@ function LectureBar({ lecture, slug }: { lecture: Lecture; slug: string }) {
         <div className="min-w-0 flex-1">
           {lecture.kind === 'video' ? <p className="truncate text-[15px] font-semibold">{lecture.title}</p> : null}
           <p className="flex items-center gap-1.5 text-xs text-muted">
-            <Icon className="size-3.5" /> {label}
+            <Icon className="size-3.5 shrink-0" /> {label}
             {lecture.duration_sec ? ` · ${minutes(lecture.duration_sec)}` : ''}
             {lecture.completed ? <span className="ml-1 font-medium text-success">· Completed</span> : null}
           </p>
@@ -388,14 +390,14 @@ function LectureBar({ lecture, slug }: { lecture: Lecture; slug: string }) {
         {lecture.prev_key ? (
           <Button variant="secondary" size="sm" asChild>
             <Link to={lectureUrl(slug, lecture.prev_key)} aria-label="Previous lecture">
-              <ChevronLeft /> <span className="hidden sm:inline">Previous</span>
+              <ChevronLeft /> <span className="hidden sm:inline">Previous lecture</span>
             </Link>
           </Button>
         ) : null}
         {lecture.next_key ? (
           <Button size="sm" asChild>
             <Link id="next-lecture" to={lectureUrl(slug, lecture.next_key)} aria-label="Next lecture">
-              <span className="hidden sm:inline">Next</span> <ChevronRight />
+              <span className="hidden sm:inline">Next lecture</span> <ChevronRight />
             </Link>
           </Button>
         ) : null}
@@ -415,7 +417,7 @@ function Overview({ player, lecture }: { player: Player; lecture: Lecture }) {
       value: `${all.filter((l) => l.completed).length} / ${all.length}`,
     },
     {
-      label: player.kind === 'program' ? 'Program length' : 'Course length',
+      label: player.kind === 'program' ? 'Programme length' : 'Course length',
       value: minutes(total) || '—',
     },
     { label: 'Left to go', value: minutes(left) || 'Nothing' },
@@ -424,14 +426,14 @@ function Overview({ player, lecture }: { player: Player; lecture: Lecture }) {
     <div className="grid gap-8">
       <div className="stagger grid grid-cols-2 gap-3 sm:grid-cols-4">
         {stats.map((s) => (
-          <div key={s.label} className="rounded-xl border border-border bg-surface p-4 shadow-sm">
+          <div key={s.label} className="rounded-lg border border-border bg-surface p-4 shadow-sm">
             <p className="text-xs text-muted">{s.label}</p>
             <p className="mt-1 text-lg font-semibold tabular">{s.value}</p>
           </div>
         ))}
       </div>
       {player.kind === 'program' ? (
-        <Link to={`/learn/${player.slug}/record`} className="flex items-center gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm transition-colors hover:bg-surface-2">
+        <Link to={`/learn/${player.slug}/record`} className="flex items-center gap-3 rounded-lg border border-border bg-surface p-4 shadow-sm transition-colors duration-150 hover:bg-surface-2">
           <ClipboardList className="size-5 shrink-0 text-primary" aria-hidden />
           <span className="min-w-0 flex-1 text-sm">
             <span className="block font-semibold">My record</span>
@@ -441,7 +443,7 @@ function Overview({ player, lecture }: { player: Player; lecture: Lecture }) {
         </Link>
       ) : null}
       {player.kind === 'program' ? (
-        <Link to={`/learn/${player.slug}/sessions`} className="flex items-center gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm transition-colors hover:bg-surface-2">
+        <Link to={`/learn/${player.slug}/sessions`} className="flex items-center gap-3 rounded-lg border border-border bg-surface p-4 shadow-sm transition-colors duration-150 hover:bg-surface-2">
           <CalendarClock className="size-5 shrink-0 text-primary" aria-hidden />
           <span className="min-w-0 flex-1 text-sm">
             <span className="block font-semibold">Live sessions and workshops</span>
@@ -451,7 +453,7 @@ function Overview({ player, lecture }: { player: Player; lecture: Lecture }) {
         </Link>
       ) : null}
       {player.group ? (
-        <section aria-label="Your group" className="flex flex-wrap items-start gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm">
+        <section aria-label="Your group" className="flex flex-wrap items-start gap-3 rounded-lg border border-border bg-surface p-4 shadow-sm">
           <Users className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
           <div className="min-w-0 flex-1 text-sm">
             <p className="font-semibold">

@@ -100,17 +100,18 @@ export function MatrixPage() {
     <>
       <PageHeader
         title="Training matrix"
-        description="Everyone you manage against every requirement. Select a cell to see the details and act."
+        description="Everyone you manage, against every training requirement. Select a status to see the details and act on it."
         actions={
           <Button variant="secondary" onClick={() => downloadExport(filters.unit).catch((e: Error) => toast.error(e.message))}>
-            <Download /> Export CSV
+            <Download /> Download CSV
           </Button>
         }
       />
       <div className="grid gap-6">
         <Kpis />
 
-        <Card className="p-4">
+        <Card className="overflow-hidden">
+          <div className="border-b border-border p-4" role="search" aria-label="Filter the matrix">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_repeat(4,minmax(0,1fr))]">
             <Input type="search" icon={<Search />} placeholder="Search people" aria-label="Search people" value={text} onChange={(e) => setText(e.target.value)} />
             <NativeSelect aria-label="Location or team" value={filters.unit ?? ''} onChange={(e) => set('unit', e.target.value)}>
@@ -147,15 +148,17 @@ export function MatrixPage() {
             </NativeSelect>
           </div>
           {active ? (
-            <div className="mt-3 flex justify-end">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-muted" aria-live="polite">
+                {matrix.data ? `${rows.length}${matrix.hasNextPage ? '+' : ''} ${rows.length === 1 ? 'person matches' : 'people match'}` : 'Filtering'}
+              </p>
               <Button variant="ghost" size="sm" onClick={() => (setText(''), setParams({}, { replace: true }))}>
                 <X /> Clear filters
               </Button>
             </div>
           ) : null}
-        </Card>
+          </div>
 
-        <Card className="overflow-hidden">
           {matrix.error ? (
             <ErrorState message={(matrix.error as Error).message} onRetry={() => void matrix.refetch()} />
           ) : matrix.isLoading || !matrix.data ? (
@@ -185,22 +188,26 @@ export function MatrixPage() {
                   <Button variant="secondary" onClick={() => (setText(''), setParams({}, { replace: true }))}>
                     Clear filters
                   </Button>
-                ) : undefined
+                ) : (
+                  <Button asChild>
+                    <Link to="/business/invites">Invite people</Link>
+                  </Button>
+                )
               }
             />
           ) : (
             <div className={cn('animate-reveal transition-opacity duration-200', stale && 'opacity-60')} aria-busy={stale || undefined}>
               {/* wide screens: the grid itself; it scrolls inside this box, never the page */}
-              <div className="relative hidden max-h-[min(70vh,760px)] overflow-auto overscroll-x-contain md:block">
+              <div className="relative isolate hidden max-h-[min(70vh,760px)] overflow-auto overscroll-x-contain md:block">
                 <table className="w-full border-separate border-spacing-0 text-sm">
                   <caption className="sr-only">Training status by person and requirement</caption>
                   <thead>
                     <tr>
-                      <th scope="col" className="sticky top-0 left-0 z-30 min-w-[220px] border-r border-b border-border bg-surface px-5 py-3 text-left text-xs font-medium text-muted">
+                      <th scope="col" className="sticky top-0 left-0 z-10 min-w-[220px] border-r border-b border-border bg-surface px-5 py-3 text-left text-xs font-medium text-muted">
                         Person
                       </th>
                       {requirements.map((r) => (
-                        <th key={r.id} scope="col" className="sticky top-0 z-20 border-b border-border bg-surface px-3 py-3 text-left align-bottom text-xs font-medium text-muted">
+                        <th key={r.id} scope="col" className="sticky top-0 z-[5] border-b border-border bg-surface px-3 py-3 text-left align-bottom text-xs font-medium text-muted">
                           <span className="line-clamp-2 block max-w-[140px] min-w-[104px]" title={r.name}>
                             {r.name}
                           </span>
@@ -211,7 +218,7 @@ export function MatrixPage() {
                   <tbody className="stagger">
                     {rows.map((row) => (
                       <tr key={row.member_id} className="group">
-                        <th scope="row" className="sticky left-0 z-10 border-r border-b border-border bg-surface px-5 py-2.5 text-left font-normal transition-colors group-hover:bg-surface-2">
+                        <th scope="row" className="sticky left-0 z-[4] border-r border-b border-border bg-surface px-5 py-2.5 text-left font-normal transition-colors group-hover:bg-surface-2">
                           <button type="button" onClick={() => pick({ row })} className="flex max-w-[260px] items-center gap-3 rounded-md text-left" aria-label={`${row.name}: all requirements`}>
                             <Avatar name={row.name} size="sm" />
                             <span className="min-w-0">
@@ -236,7 +243,7 @@ export function MatrixPage() {
                               <button
                                 type="button"
                                 onClick={() => pick({ row, requirementId: r.id, requirementName: r.name })}
-                                className="rounded-full transition-transform duration-150 hover:scale-[1.04] active:scale-[0.97]"
+                                className="rounded-full transition-transform duration-150 hover:scale-[1.04] active:scale-[0.97] motion-reduce:transition-none"
                                 aria-label={`${row.name} – ${r.name}: ${s.label}${when ? `, ${when}` : ''}`}
                                 title={when ?? undefined}
                               >
@@ -301,8 +308,8 @@ export function MatrixPage() {
 
       <Dialog open={open} onOpenChange={setOpen}>
         {sel ? (
-          <DialogContent side="right" title={sel.row.name} description={sel.requirementName ?? (sel.row.job_title || sel.row.email)} className="w-[min(640px,100vw)]">
-            <div className="grid gap-5 p-4">
+          <DialogContent size="lg" title={sel.row.name} description={sel.requirementName ?? (sel.row.job_title || sel.row.email)}>
+            <div className="grid gap-5">
               <div className="flex items-center gap-3">
                 <Avatar name={sel.row.name} size="lg" />
                 <div className="min-w-0 flex-1">
@@ -313,7 +320,7 @@ export function MatrixPage() {
                   </p>
                 </div>
                 <Button variant="link" size="sm" asChild>
-                  <Link to={`/business/people/${sel.row.member_id}`}>Open profile</Link>
+                  <Link to={`/business/people/${sel.row.member_id}`}>View full profile</Link>
                 </Button>
               </div>
               <PersonRequirements key={`${sel.row.member_id}:${sel.requirementId ?? ''}`} memberId={sel.row.member_id} focusRequirementId={sel.requirementId} />

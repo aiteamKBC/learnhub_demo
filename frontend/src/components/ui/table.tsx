@@ -11,12 +11,13 @@ export function Table({ className, ...props }: HTMLAttributes<HTMLTableElement>)
   )
 }
 
-export function Th({ className, ...props }: ThHTMLAttributes<HTMLTableCellElement>) {
-  return <th className={cn('h-10 border-b border-border px-4 text-left text-xs font-medium whitespace-nowrap text-muted first:pl-5 last:pr-5', className)} {...props} />
+/** `numeric`: right-aligned with tabular figures (money, counts), on the header and its cells alike. */
+export function Th({ className, numeric, ...props }: ThHTMLAttributes<HTMLTableCellElement> & { numeric?: boolean }) {
+  return <th className={cn('h-10 border-b border-border px-4 text-left text-xs font-medium whitespace-nowrap text-muted first:pl-5 last:pr-5', numeric && 'text-right', className)} {...props} />
 }
 
-export function Td({ className, ...props }: TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn('h-14 border-b border-border px-4 align-middle first:pl-5 last:pr-5', className)} {...props} />
+export function Td({ className, numeric, ...props }: TdHTMLAttributes<HTMLTableCellElement> & { numeric?: boolean }) {
+  return <td className={cn('h-14 border-b border-border px-4 align-middle first:pl-5 last:pr-5', numeric && 'text-right tabular', className)} {...props} />
 }
 
 export function Tr({ className, ...props }: HTMLAttributes<HTMLTableRowElement>) {

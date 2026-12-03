@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardBody, CardHeader } from '@/components/ui/card'
+import { Card } from '@/components/ui/card'
 import { CountUp } from '@/components/ui/count-up'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { Field, Input, Label, NativeSelect, Textarea } from '@/components/ui/input'
@@ -40,7 +40,7 @@ import {
 } from '@/features/console/people'
 import { PeopleSwitch, PersonCell, personStatus } from '@/features/console/people-ui'
 import { METHOD_NAME, REQUEST_STATUS } from '@/features/console/payouts'
-import { ConfirmDialog, DetailSheet, gbp, InfoRow, LoadMore, StatusPill, useParam, useTabParam } from '@/features/console/ui'
+import { ConfirmDialog, DetailActions, DetailSection, DetailSheet, gbp, InfoRow, LoadMore, StatusPill, useParam, useTabParam } from '@/features/console/ui'
 import { useStaffPerm } from '@/features/identity/auth'
 import { useDebounced } from '@/features/org/ui'
 import { Link } from '@/lib/router'
@@ -251,42 +251,46 @@ function InstructorPanel({ id, onAction }: { id: string; onAction: (p: Pending) 
           {money ? <TabsTrigger value="earnings">Earnings</TabsTrigger> : null}
           {money ? <TabsTrigger value="payouts">Payouts</TabsTrigger> : null}
         </TabsList>
-        <TabsContent value="overview" className="grid gap-4">
+        <TabsContent value="overview" className="grid gap-6">
+          <DetailSection title="Teaching">
           <div>
+            {d.headline ? <InfoRow label="Headline">{d.headline}</InfoRow> : null}
             <InfoRow label="Total courses">{d.courses}</InfoRow>
             <InfoRow label="Total students">{d.students.toLocaleString('en-GB')}</InfoRow>
-            {money ? (
-              <>
-                <InfoRow label="Total earnings (all time)">{gbp(d.earnings_gbp_minor)}</InfoRow>
-                <InfoRow label="Commission rate">
-                  {d.keeps_pct}% {d.fee_is_custom ? <Badge tone="info">Own rate</Badge> : <Badge tone="neutral">Default</Badge>}
-                </InfoRow>
-              </>
-            ) : null}
             <InfoRow label="Applied">{day(d.applied_at)}</InfoRow>
             {d.approved_at ? <InfoRow label="Approved">{day(d.approved_at)}</InfoRow> : null}
-            {d.headline ? <InfoRow label="Headline">{d.headline}</InfoRow> : null}
           </div>
-          {canFees && money ? <CommissionEditor d={d} /> : null}
+          </DetailSection>
+          {money ? (
+          <DetailSection title="Earnings and commission" description="A new rate applies to sales from now on. Past earnings never change.">
+          <div>
+            <InfoRow label="Total earnings (all time)">{gbp(d.earnings_gbp_minor)}</InfoRow>
+            <InfoRow label="Instructor keeps">
+              {d.keeps_pct}% {d.fee_is_custom ? <Badge tone="info">Own rate</Badge> : <Badge tone="neutral">Default</Badge>}
+            </InfoRow>
+          </div>
+          {canFees ? <CommissionEditor d={d} /> : null}
           {d.rules.length ? (
             <div className="rounded-lg bg-info-soft p-3 text-xs text-info">
               Commission rules take priority:{' '}
               {d.rules.map((r) => `${r.name} (${r.target}, ${r.keeps_pct}%)`).join('; ')}.{' '}
-              <Link to="/console/commissions?tab=rules" className="font-medium underline">
+              <Link to="/finance/commissions?tab=rules" className="font-medium underline">
                 Manage rules
               </Link>
             </div>
           ) : null}
+          </DetailSection>
+          ) : null}
         </TabsContent>
         <TabsContent value="courses">
           {d.course_list.length === 0 ? (
-            <EmptyState icon={<BookOpen />} title="No courses yet" className="py-6" />
+            <EmptyState icon={<BookOpen />} title="No courses yet" body="Courses they create in the studio appear here." className="py-6" />
           ) : (
             <ul className="stagger grid gap-2">
               {d.course_list.map((c) => (
                 <li key={c.id} className="rounded-lg border border-border p-3 text-sm">
                   <div className="flex items-start justify-between gap-3">
-                    <Link to={`/console/courses?course=${c.id}`} className="min-w-0 truncate font-medium hover:text-primary">
+                    <Link to={`/curriculum/courses?course=${c.id}`} className="min-w-0 truncate font-medium hover:text-primary">
                       {c.title}
                     </Link>
                     <StatusPill status={c.status} />
@@ -301,7 +305,8 @@ function InstructorPanel({ id, onAction }: { id: string; onAction: (p: Pending) 
             </ul>
           )}
         </TabsContent>
-        <TabsContent value="permissions">
+        <TabsContent value="permissions" className="grid gap-2">
+          <p className="text-[13px] text-muted">The studio enforces these, so a switched-off permission really is off. The instructor is told when you save.</p>
           <PermissionsForm key={JSON.stringify(d.permissions)} d={d} />
         </TabsContent>
         {money ? <TabsContent value="earnings" className="grid gap-4">
@@ -328,8 +333,8 @@ function InstructorPanel({ id, onAction }: { id: string; onAction: (p: Pending) 
         </TabsContent> : null}
         {money ? <TabsContent value="payouts" className="grid gap-3">
           <p className="text-sm text-muted">
-            Payout method: {d.payout_method ? METHOD_NAME[d.payout_method] : 'not set'}
-            {d.payout_method ? (d.payout_verified ? ' · checked' : ' · waiting to be checked') : ''}
+            Payout method: {d.payout_method ? METHOD_NAME[d.payout_method] : 'not set yet'}
+            {d.payout_method ? (d.payout_verified ? ' (checked)' : ' (waiting to be checked)') : ''}
           </p>
           {d.payouts.length === 0 ? (
             <EmptyState icon={<Wallet />} title="No payouts yet" className="py-6" />
@@ -338,7 +343,7 @@ function InstructorPanel({ id, onAction }: { id: string; onAction: (p: Pending) 
               {d.payouts.map((p) => (
                 <li key={p.id} className="flex items-center justify-between gap-3 rounded-lg border border-border p-3 text-sm">
                   <div className="min-w-0">
-                    <Link to={p.kind === 'request' ? `/console/payouts?tab=requests&request=${p.id}` : '/console/payouts?tab=history'} className="font-medium hover:text-primary">
+                    <Link to={p.kind === 'request' ? `/finance/payouts?tab=requests&request=${p.id}` : '/finance/payouts?tab=history'} className="font-medium hover:text-primary">
                       {p.reference}
                     </Link>
                     <p className="text-xs text-muted">
@@ -356,23 +361,29 @@ function InstructorPanel({ id, onAction }: { id: string; onAction: (p: Pending) 
           )}
         </TabsContent> : null}
       </Tabs>
-      <div className="flex flex-wrap gap-2 border-t border-border pt-4">
-        <Button variant="secondary" size="sm" onClick={() => setEditing(true)}>
-          <Pencil /> Edit instructor
-        </Button>
-        <Button variant="secondary" size="sm" onClick={() => setTab('permissions')}>
-          <ShieldCheck /> Set permissions
-        </Button>
-        {d.status === 'approved' ? (
-          <Button variant="danger" size="sm" onClick={() => onAction({ kind: 'suspend', id: d.user_id, name: d.name })}>
-            <Pause /> Suspend
-          </Button>
-        ) : d.status === 'suspended' ? (
-          <Button variant="secondary" size="sm" onClick={() => onAction({ kind: 'reactivate', id: d.user_id, name: d.name })}>
-            <Play /> Reactivate
+      <DetailActions
+        danger={
+          d.status === 'approved' ? (
+            <Button variant="danger" size="sm" onClick={() => onAction({ kind: 'suspend', id: d.user_id, name: d.name })}>
+              <Pause /> Suspend instructor
+            </Button>
+          ) : null
+        }
+      >
+        {d.status === 'suspended' ? (
+          <Button size="sm" onClick={() => onAction({ kind: 'reactivate', id: d.user_id, name: d.name })}>
+            <Play /> Reactivate instructor
           </Button>
         ) : null}
-      </div>
+        <Button variant="secondary" size="sm" onClick={() => setEditing(true)}>
+          <Pencil /> Edit public profile
+        </Button>
+        {tab !== 'permissions' ? (
+          <Button variant="secondary" size="sm" onClick={() => setTab('permissions')}>
+            <ShieldCheck /> Set permissions
+          </Button>
+        ) : null}
+      </DetailActions>
       <EditInstructorDialog d={d} open={editing} onOpenChange={setEditing} />
     </div>
   )
@@ -408,7 +419,7 @@ function Applications() {
                 loading={decide.isPending && decide.variables?.id === a.user_id && decide.variables.approve}
                 onClick={() => decide.mutate({ id: a.user_id, approve: true }, { onSuccess: () => toast.success(`${a.name || a.email} can now teach`), onError: (e) => toast.error((e as Error).message) })}
               >
-                <Check /> Approve
+                <Check /> Approve application
               </Button>
               <Button size="sm" variant="secondary" onClick={() => setRejecting({ id: a.user_id, name: a.name || a.email })}>
                 <X /> Reject
@@ -420,7 +431,7 @@ function Applications() {
       <ConfirmDialog
         open={!!rejecting}
         onOpenChange={(o) => !o && setRejecting(null)}
-        title={`Reject ${rejecting?.name ?? ''}?`}
+        title={`Reject the application from ${rejecting?.name ?? ''}?`}
         body="They get your reason by email and can apply again."
         confirmLabel="Reject application"
         reason="required"
@@ -445,11 +456,11 @@ function RowMenu({ r, onOpen, onAction }: { r: InstructorRow; onOpen: () => void
       </MenuTrigger>
       <MenuContent onClick={(e) => e.stopPropagation()}>
         <MenuItem onSelect={onOpen}>
-          <ShieldCheck /> Details and permissions
+          <ShieldCheck /> Open details
         </MenuItem>
         {r.status === 'approved' ? (
           <MenuItem onSelect={() => onAction({ kind: 'suspend', id: r.user_id, name: r.name })}>
-            <Pause /> Suspend
+            <Pause /> Suspend instructor
           </MenuItem>
         ) : r.status === 'suspended' ? (
           <MenuItem onSelect={() => onAction({ kind: 'reactivate', id: r.user_id, name: r.name })}>
@@ -505,7 +516,7 @@ function Invitations({ onInvite }: { onInvite: () => void }) {
                 <Send /> Resend
               </Button>
               <Button size="sm" variant="ghost" onClick={() => setCancelling({ id: i.id, email: i.email })}>
-                <X /> Cancel
+                <X /> Cancel invitation
               </Button>
             </div>
           </li>
@@ -516,7 +527,7 @@ function Invitations({ onInvite }: { onInvite: () => void }) {
         onOpenChange={(o) => !o && setCancelling(null)}
         title={`Cancel the invitation to ${cancelling?.email ?? ''}?`}
         body="The link in their email stops working. You can invite them again later."
-        confirmLabel="Cancel invitation"
+        confirmLabel="Yes, cancel it"
         loading={cancel.isPending}
         onConfirm={() => cancel.mutate(cancelling!.id, { onSuccess: () => (toast.success('Invitation cancelled'), setCancelling(null)), onError: (e) => toast.error((e as Error).message) })}
       />
@@ -570,7 +581,7 @@ export function ConsoleInstructorsPage() {
 
   return (
     <>
-      <PageHeader title="Instructor management" description="Manage instructors, their permissions, courses, commission rates and payouts." actions={<PeopleSwitch active="instructors" />} />
+      <PageHeader title="Instructor management" description="Approve people who want to teach, set what each instructor may do, and see their courses and earnings." actions={<PeopleSwitch active="instructors" />} />
       <div className="grid gap-6">
         <Kpis />
         <Card>
@@ -647,7 +658,7 @@ export function ConsoleInstructorsPage() {
                   <ul className="stagger grid gap-3 p-3 md:hidden">
                     {rows.map((r) => (
                       <li key={r.user_id}>
-                        <button type="button" onClick={() => setUserId(r.user_id)} className="w-full rounded-lg border border-border bg-surface p-3.5 text-left shadow-sm transition-colors hover:border-border-strong">
+                        <button type="button" onClick={() => setUserId(r.user_id)} className="w-full rounded-lg border border-border bg-surface p-4 text-left shadow-sm transition-colors hover:border-border-strong">
                           <div className="flex items-start justify-between gap-3">
                             <PersonCell name={r.name} email={r.email} />
                             <StatusPill status={r.status} label={personStatus(r.status)} />
@@ -715,16 +726,6 @@ export function ConsoleInstructorsPage() {
             </TabsContent>
           </Tabs>
         </Card>
-        <Card>
-          <CardHeader title="How instructor accounts work" />
-          <CardBody>
-            <ul className="grid gap-2 text-sm text-muted sm:grid-cols-3">
-              <li>Suspending stops studio access. Their courses stay on sale and learners keep them.</li>
-              <li>Permissions are checked by the studio itself, not only shown here.</li>
-              <li>A commission change applies to sales from now on. Past earnings never change.</li>
-            </ul>
-          </CardBody>
-        </Card>
       </div>
       <DetailSheet open={!!userId} onOpenChange={(o) => !o && setUserId('')} title="Instructor details">
         {userId ? <InstructorPanel id={userId} onAction={setPending} /> : null}
@@ -734,7 +735,7 @@ export function ConsoleInstructorsPage() {
         open={pending?.kind === 'suspend'}
         onOpenChange={(o) => !o && setPending(null)}
         title={`Suspend ${pending?.name ?? 'this instructor'}?`}
-        body="Studio access stops at once. Their courses stay live and learners keep access. They get your reason."
+        body="Studio access stops at once. Their courses stay on sale and learners keep access. They see your reason."
         confirmLabel="Suspend instructor"
         reason="required"
         loading={suspend.isPending}
@@ -745,7 +746,7 @@ export function ConsoleInstructorsPage() {
         onOpenChange={(o) => !o && setPending(null)}
         title={`Reactivate ${pending?.name ?? 'this instructor'}?`}
         body="They can use the studio again straight away."
-        confirmLabel="Reactivate"
+        confirmLabel="Reactivate instructor"
         tone="primary"
         loading={reactivate.isPending}
         onConfirm={() => reactivate.mutate(pending!.id, { onSuccess: () => (toast.success('Instructor reactivated'), setPending(null)), onError: (e) => toast.error((e as Error).message) })}

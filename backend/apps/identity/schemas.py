@@ -17,12 +17,14 @@ StaffPerm = Literal[
     "courses.manage",
     "people.view",
     "people.manage",
+    "people.invite",
     "finance.view",
     "finance.manage",
     "payouts.manage",
     "support.manage",
     "companies.manage",
     "settings.manage",
+    "inclusion.view",
 ]
 
 
@@ -53,6 +55,9 @@ class MeOut(Schema):
     # the staff permission codes this person holds (empty for everyone who isn't staff);
     # the console hides menu items they can't open. The endpoints check again.
     staff_permissions: list[StaffPerm] = []
+    # M29: the staff area this person lands in (None: not staff, none chosen, or their roles
+    # no longer open it; the app then uses their first area)
+    staff_main_area: str | None = None
 
 
 class MePatchIn(Schema):

@@ -19,10 +19,10 @@ function ContinueCard() {
   const c = data?.items.find((i) => i.status === 'active' && i.last_lecture_key)
   if (!c) return null
   return (
-    <Link to={`/learn/${c.slug}`} className="group mb-1 flex animate-reveal items-start gap-2.5 rounded-lg border border-border bg-surface p-3 shadow-sm transition-shadow duration-150 hover:shadow">
+    <Link to={`/learn/${c.slug}`} className="group mb-1 flex animate-reveal items-start gap-3 rounded-lg border border-border bg-surface p-3 shadow-sm transition-shadow duration-150 hover:shadow">
       <PlayCircle className="mt-0.5 size-5 shrink-0 text-primary transition-transform duration-200 group-hover:scale-110 motion-reduce:transition-none" aria-hidden />
       <span className="min-w-0">
-        <span className="block text-[11px] font-medium tracking-wider text-subtle uppercase">Continue</span>
+        <span className="block text-xs font-medium text-subtle">Continue</span>
         <span className="line-clamp-2 text-sm font-medium text-text">{c.last_lecture_title ?? c.title}</span>
         {c.last_lecture_title ? <span className="line-clamp-1 text-xs text-muted">{c.title}</span> : null}
       </span>
@@ -48,7 +48,7 @@ export function LearnerLayout() {
             <ContinueCard />
             {groups.map((g) => (
               <div key={g.title}>
-                {g.title ? <p className="px-3 pb-1.5 text-[11px] font-medium tracking-wider text-subtle uppercase">{g.title}</p> : null}
+                {g.title ? <p className="px-3 pb-1.5 text-xs font-medium text-subtle">{g.title}</p> : null}
                 <ul className="grid gap-0.5">
                   {g.entries.map((e) => {
                     const on = active?.entry === e
@@ -59,7 +59,8 @@ export function LearnerLayout() {
                           aria-current={on ? 'page' : undefined}
                           className={cn('flex h-10 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors duration-150', on ? 'bg-primary-soft text-primary-soft-text' : 'text-muted hover:bg-surface-2 hover:text-text')}
                         >
-                          {e.Icon ? <e.Icon className="size-[18px]" aria-hidden /> : null} {e.label}
+                          {e.Icon ? <e.Icon className="size-[18px] shrink-0" aria-hidden /> : null}
+                          <span className="min-w-0 truncate">{e.label}</span>
                         </Link>
                       </li>
                     )

@@ -30,7 +30,7 @@ export function SocialButtons({ next }: { next?: string }) {
   if (!providers.length) return null
   return (
     <>
-      <div className="grid gap-2.5">
+      <div className="grid gap-2">
         {providers.map((p) => (
           <Button key={p.id} variant="secondary" size="lg" className="w-full" onClick={() => providerRedirect(p.id, next, audience)}>
             {marks[p.id]}

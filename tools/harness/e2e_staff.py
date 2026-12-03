@@ -4,7 +4,7 @@ Prints one JSON line: a staff member, a learner and an approved instructor, all 
 all with the password given as the first argument (the harness test password, never the
 demo staff password).
 
-Console areas need a staff role (2026-11-28): the staff member holds the Admin role. With
+Console areas need a staff role (2026-11-28): the staff member holds the Super admin role. With
 role names after the password (e.g. "Curriculum designer" Support), the line also has one
 staff member per role, keyed by the role name, holding only that role."""
 
@@ -44,7 +44,7 @@ slug = lambda r: r.lower().replace(" ", "-")  # noqa: E731
 print(
     json.dumps(
         {
-            "staff": make("staff", "Erin Staff", staff=True, role="Admin"),
+            "staff": make("staff", "Erin Staff", staff=True, role="Super admin"),
             **{r: make(slug(r), f"{r} Staff", staff=True, role=r) for r in roles},
             "learner": make("learner", "Leo Learner"),
             "teacher": make("teacher", "Tia Teacher", instructor="approved"),

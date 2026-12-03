@@ -33,7 +33,7 @@ function covers(access: Detail['program_access'], o: Offer) {
 }
 
 function haveLabel(a: Access, modules: Detail['modules']) {
-  const what = a.scope === 'program' ? 'The whole program' : a.module_keys.map((k) => modules.find((m) => m.module_key === k)?.title ?? 'A module').join(', ')
+  const what = a.scope === 'program' ? 'The whole programme' : a.module_keys.map((k) => modules.find((m) => m.module_key === k)?.title ?? 'A module').join(', ')
   return `${what} · ${a.live ? 'live in a cohort' : 'recorded'}`
 }
 
@@ -41,14 +41,14 @@ function Choice({ options, value, onChange, label }: { options: { value: string;
   return (
     <div role="group" aria-label={label} className="grid gap-1.5">
       <p className="text-sm font-medium">{label}</p>
-      <div className="grid grid-cols-2 gap-1.5">
+      <div className="grid grid-cols-2 gap-2">
         {options.map((o) => (
           <button
             key={o.value}
             type="button"
             aria-pressed={value === o.value}
             onClick={() => onChange(o.value)}
-            className={cn('flex min-w-0 items-center justify-center gap-1.5 rounded-md border px-2 py-2 text-[13px] font-medium transition-colors duration-150', value === o.value ? 'border-primary bg-primary-soft text-primary-soft-text' : 'border-border text-muted hover:bg-surface-2 hover:text-text')}
+            className={cn('flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-md border px-2 py-2 text-[13px] font-medium transition-colors duration-150', value === o.value ? 'border-primary bg-primary-soft text-primary-soft-text' : 'border-border text-muted hover:bg-surface-2 hover:text-text')}
           >
             {o.icon}
             <span className="truncate">{o.label}</span>
@@ -84,7 +84,7 @@ export function ProgramBuy({ course, progress }: { course: Detail; progress: num
   const fail = (e: unknown) => toast.error((e as Error).message)
   const needLogin = () => navigate(`/login?next=${encodeURIComponent(location.pathname)}`)
 
-  const moduleTitle = (key: string | null) => (key ? (course.modules.find((m) => m.module_key === key)?.title ?? 'Module') : 'Whole program')
+  const moduleTitle = (key: string | null) => (key ? (course.modules.find((m) => m.module_key === key)?.title ?? 'Module') : 'Whole programme')
   const owned = offer ? covers(access, offer) : false
   const monthly = offer?.price && offer.instalments_max > 1 ? Math.min(Math.max(months, 1), offer.instalments_max) : 1
   const list = offer?.price?.list_minor ?? 0
@@ -115,7 +115,7 @@ export function ProgramBuy({ course, progress }: { course: Detail; progress: num
         <div>
           <p className="text-sm font-medium">You're enrolled</p>
           <p className="mt-0.5 text-xs text-muted">{haveLabel(access, course.modules)}</p>
-          <Progress value={progress ?? 0} className="mt-3" label="Program progress" />
+          <Progress value={progress ?? 0} className="mt-3" label="Programme progress" />
           <Button size="lg" className="mt-4 w-full" asChild>
             <Link to={`/learn/${course.slug}`}>
               <PlayCircle /> {(progress ?? 0) > 0 ? 'Continue learning' : 'Start learning'}
@@ -125,21 +125,21 @@ export function ProgramBuy({ course, progress }: { course: Detail; progress: num
       ) : null}
 
       {access?.paused ? (
-        <p className="rounded-md bg-danger/10 px-3 py-2.5 text-[13px] text-danger">
+        <p className="rounded-md bg-danger/10 px-3 py-2 text-[13px] text-danger">
           Your access is paused because a monthly payment didn't go through.{' '}
           <Link to="/account/orders" className="font-medium underline">
             Update your card
           </Link>
         </p>
       ) : access?.paying_monthly ? (
-        <p className="text-xs text-muted">You're paying for this program monthly. You can add more once it is paid.</p>
+        <p className="text-xs text-muted">You're paying for this programme monthly. You can add more once it is paid.</p>
       ) : !offers.length ? (
         <div className="grid gap-1.5">
           <p className="text-sm font-medium">Places are arranged by your training provider</p>
-          <p className="text-sm text-muted">Learners join this program in a cohort and group. Ask your provider for a place.</p>
+          <p className="text-sm text-muted">Learners join this programme in a cohort and group. Ask your provider for a place.</p>
         </div>
       ) : access && !remaining.length ? null : (
-        <div className={cn('grid gap-3.5', access && 'border-t border-border pt-4')}>
+        <div className={cn('grid gap-4', access && 'border-t border-border pt-4')}>
           {access ? <p className="text-sm font-semibold">Add to your learning</p> : null}
           {modes.length > 1 ? (
             <Choice
@@ -181,8 +181,8 @@ export function ProgramBuy({ course, progress }: { course: Detail; progress: num
           ) : null}
           {needsIntake && !owned ? (
             access?.cohort_id ? (
-              <p className="flex items-center gap-1.5 text-sm text-muted">
-                <CalendarDays className="size-4" /> With your intake: {course.intakes.find((i) => i.id === access.cohort_id)?.name ?? 'your cohort'}
+              <p className="flex items-start gap-1.5 text-sm text-muted">
+                <CalendarDays className="mt-0.5 size-4 shrink-0" /> With your intake: {course.intakes.find((i) => i.id === access.cohort_id)?.name ?? 'your cohort'}
               </p>
             ) : course.intakes.length ? (
               <Field label="Intake" hint={open.length ? undefined : 'Every intake is full right now.'}>
@@ -256,7 +256,7 @@ export function ProgramBuy({ course, progress }: { course: Detail; progress: num
             </Button>
           ) : null}
           {!owned && offer?.token_price ? (
-            <div className={cn(offer.price && 'border-t border-border pt-3')}>
+            <div className={cn(offer.price && 'border-t border-border pt-4')}>
               {offer.price ? <p className="mb-2 text-xs font-medium text-muted">Or unlock this module with tokens</p> : null}
               {confirmTokens ? (
                 <div className="grid grid-cols-2 gap-2">

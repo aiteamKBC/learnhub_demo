@@ -8,7 +8,12 @@ import { Link } from '@/lib/router'
 
 /** `art={false}` inside a workspace layout, which already draws the page's artwork. */
 const HOMES: [string, string, string][] = [
-  ['/console', '/console', 'Go to the console'],
+  ['/console', '/console', 'Go to the admin console'],
+  ['/curriculum', '/curriculum', 'Go to Curriculum'],
+  ['/teaching', '/teaching', 'Go to Teaching'],
+  ['/people', '/people', 'Go to People'],
+  ['/finance', '/finance', 'Go to Finance'],
+  ['/support-desk', '/support-desk', 'Go to Support'],
   ['/business', '/business', 'Go to the company overview'],
   ['/studio', '/studio', 'Go to the studio'],
 ]

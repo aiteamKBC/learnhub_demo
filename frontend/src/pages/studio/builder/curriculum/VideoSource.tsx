@@ -124,7 +124,7 @@ export function VideoSource({ courseId, lecture, readOnly, onDirty }: { courseId
                 )}
               >
                 <span className={cn('absolute top-3 right-3 flex size-4 items-center justify-center rounded-full border-2 transition-colors', on ? 'border-primary' : 'border-border-strong')} aria-hidden>
-                  <span className={cn('size-2 rounded-full bg-primary transition-transform duration-200', on ? 'scale-100' : 'scale-0')} />
+                  <span className={cn('size-2 rounded-full bg-primary transition-transform duration-200 motion-reduce:transition-none', on ? 'scale-100' : 'scale-0')} />
                 </span>
                 <s.Icon className={cn('size-6', on ? 'text-primary' : 'text-muted')} aria-hidden />
                 <span className="text-sm font-semibold">{s.title}</span>

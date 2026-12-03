@@ -43,8 +43,12 @@ def _group(request, group_id, *, plan: bool = False) -> Group:
     """A group the caller may run: every group (cohorts.manage) or one they tutor."""
     manage = _manage(request)
     g = get_object_or_404(Group.objects.select_related("cohort__program"), pk=group_id)
-    if manage or (not plan and has_perm(request, TEACH) and g.tutor_id == request.user.id):
+    mine = has_perm(request, TEACH) and g.tutor_id == request.user.id
+    if manage or (not plan and mine):
         return g
+    if has_perm(request, TEACH) and not mine:
+        # M32: another tutor's group (or its sessions) never confirms it exists
+        raise ServiceError("not_found", "Not found.", status=404)
     raise ServiceError(*FORBIDDEN, status=403)
 
 

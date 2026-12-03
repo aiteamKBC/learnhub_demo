@@ -9,17 +9,9 @@ type S = components['schemas']
 export type CnOffering = S['ConsoleOfferingOut']
 export type CnSuggestion = S['ConsoleCompanySuggestionOut']
 export type CnPurchase = S['ConsoleSeatPurchaseOut']
-export type CnAllocation = S['ConsoleSeatAllocationOut']
-export type CnQuote = S['ConsoleQuoteOut']
 export type CnRequest = S['ConsoleTrainingRequestOut']
 export type CnCohort = S['ConsoleCohortOut']
-export type CnCohortCompany = S['ConsoleCohortCompanyOut']
-export type CnSession = S['ConsoleSessionOut']
-export type CnTutor = S['ConsoleTutorOut']
-export type CnAttendee = S['ConsoleLiveAttendeeOut']
 export type CnCancellation = S['ConsoleCancellationOut']
-export type CnPolicy = S['ConsoleDeparturePolicyOut']
-export type CnAttendance = S['ConsoleAttendanceOut']
 
 const K = ['console', 'corporate'] as const
 const k = (...p: unknown[]) => [...K, ...p]
@@ -95,7 +87,50 @@ export function useCnReleaseSeat() {
   return useMutation({
     mutationFn: ({ id, reason }: { id: string; reason: string }) =>
       unwrap(api.POST('/api/v1/console/corporate/allocations/{allocation_id}/release', { params: { path: { allocation_id: id } }, body: { reason } })),
-    onSuccess: () => inv('allocations', 'purchases'),
+    onSuccess: () => inv('allocations', 'purchases', 'members'),
+  })
+}
+/** A company's current members, for picking who gets a seat. With `purchaseId`, each row says
+ * whether they already hold a seat from that package. */
+export function useCnCompanyMembers(orgId: string, q: string, purchaseId?: string) {
+  return useQuery({
+    queryKey: k('members', orgId, q, purchaseId ?? ''),
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/console/companies/{org_id}/members', {
+          params: { path: { org_id: orgId }, query: { q: q || undefined, seat_purchase_id: purchaseId } },
+        }),
+      ),
+    placeholderData: keepPreviousData,
+    enabled: !!orgId,
+  })
+}
+export function useCnGiveSeat() {
+  const inv = useInvalidate()
+  return useMutation({
+    mutationFn: (body: S['ConsoleAllocateIn']) => unwrap(api.POST('/api/v1/console/corporate/allocations', { body })),
+    onSuccess: () => inv('allocations', 'purchases', 'members', 'overview'),
+  })
+}
+/** Live cohorts of one course, for choosing where postponed places go. */
+export function useCnCourseCohorts(courseId?: string) {
+  return useQuery({
+    queryKey: k('cohorts', 'course', courseId),
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/console/corporate/cohorts', {
+          params: { query: { course_id: courseId, limit: LIMIT } },
+        }),
+      ),
+    enabled: !!courseId,
+  })
+}
+export function useCnPostpone() {
+  const inv = useInvalidate()
+  return useMutation({
+    mutationFn: ({ id, ...body }: S['ConsolePostponementIn'] & { id: string }) =>
+      unwrap(api.POST('/api/v1/console/corporate/cancellations/{cancellation_id}/postpone', { params: { path: { cancellation_id: id } }, body })),
+    onSuccess: () => inv('cancellations', 'cohorts', 'cohort-companies', 'overview'),
   })
 }
 export function useCnReassignSeat() {
@@ -103,7 +138,7 @@ export function useCnReassignSeat() {
   return useMutation({
     mutationFn: ({ id, ...body }: S['ConsoleReassignIn'] & { id: string }) =>
       unwrap(api.POST('/api/v1/console/corporate/allocations/{allocation_id}/reassign', { params: { path: { allocation_id: id } }, body })),
-    onSuccess: () => inv('allocations', 'purchases'),
+    onSuccess: () => inv('allocations', 'purchases', 'members'),
   })
 }
 export function useCnQuotes(status: string) {
@@ -195,19 +230,6 @@ export function useCnCreateCohort() {
     onSuccess: () => inv('cohorts'),
   })
 }
-export function useCnUpdateCohort() {
-  const inv = useInvalidate()
-  return useMutation({
-    mutationFn: ({ id, ...body }: S['ConsoleCohortPatch'] & { id: string }) =>
-      unwrap(
-        api.PATCH('/api/v1/console/corporate/cohorts/{cohort_id}', {
-          params: { path: { cohort_id: id } },
-          body,
-        }),
-      ),
-    onSuccess: () => inv('cohorts'),
-  })
-}
 export function useCnConfirmCohort() {
   const inv = useInvalidate()
   return useMutation({
@@ -285,19 +307,6 @@ export function useCnCancelSession() {
       unwrap(
         api.DELETE('/api/v1/console/corporate/sessions/{session_id}', {
           params: { path: { session_id: id } },
-        }),
-      ),
-    onSuccess: () => inv('sessions'),
-  })
-}
-export function useCnUpdateSession() {
-  const inv = useInvalidate()
-  return useMutation({
-    mutationFn: ({ id, ...body }: S['ConsoleSessionPatch'] & { id: string }) =>
-      unwrap(
-        api.PATCH('/api/v1/console/corporate/sessions/{session_id}', {
-          params: { path: { session_id: id } },
-          body,
         }),
       ),
     onSuccess: () => inv('sessions'),

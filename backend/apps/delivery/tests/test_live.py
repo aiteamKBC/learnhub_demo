@@ -148,7 +148,9 @@ class LiveTest(ProgramBase):
         with tenant_context(staff=True):
             StaffRoleAssignment.objects.create(user=other, role=StaffRole.objects.get(name="Tutor"))
         self.as_(other)  # a tutor of another group
-        self.assertEqual(self.call("get", f"/console/program-groups/{self.group}/sessions").status_code, 403)
+        self.assertEqual(
+            self.call("get", f"/console/program-groups/{self.group}/sessions").status_code, 404
+        )  # M32: never confirms it exists
 
         # the join link shows only inside the window
         self.as_(self.sara)

@@ -491,7 +491,8 @@ def _refund_notices(order: Order, item: OrderItem, by) -> None:
            dedupe=f"refund:{item.id}")  # fmt: skip
     if by.pk == item.user_id:  # a learner refunded themselves: staff hear about it
         notify_staff("staff_self_refund", {"name": by.full_name or by.email, "course": title, "amount": amount},
-                     url=f"/console/sales?order={order.id}", dedupe=f"self-refund:{item.id}")  # fmt: skip
+                     url=f"/finance/sales?order={order.id}", dedupe=f"self-refund:{item.id}",
+                     perms=("finance.view",))  # fmt: skip
 
 
 # ---------------------------------------------------------------- subscriptions & add-ons

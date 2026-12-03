@@ -101,7 +101,7 @@ function PriceForm({ title, count, initial, loading, onSave }: { title: string; 
     <form className="grid gap-4" onSubmit={(e) => (e.preventDefault(), tier && onSave(tier))}>
       <p className="text-sm text-muted">{count ? `The new price applies to ${count} course${count === 1 ? '' : 's'} straight away, in every currency.` : 'The new price applies straight away, in every currency.'}</p>
       <Field label={title}>{(p) => <TierSelect {...p} value={tier} onChange={setTier} />}</Field>
-      <div className="flex justify-end">
+      <div className="flex flex-wrap justify-end gap-2">
         <Button type="submit" loading={loading} disabled={!tier}>Save price</Button>
       </div>
     </form>
@@ -296,7 +296,7 @@ function RuleForm({ onDone }: { onDone: (id: string) => void }) {
       ) : (
         <Field label="New price">{(p) => <TierSelect {...p} allowFree={false} value={v.tier} onChange={(t) => setV({ ...v, tier: t })} />}</Field>
       )}
-      <div className="flex justify-end">
+      <div className="flex flex-wrap justify-end gap-2">
         <Button type="submit" loading={create.isPending} disabled={!ok}><Wand2 /> Preview changes</Button>
       </div>
     </form>
@@ -328,7 +328,7 @@ function RulePreview({ rule, onDone }: { rule: RuleRow; onDone: () => void }) {
           </tbody>
         </Table>
       ) : null}
-      <div className="flex justify-end">
+      <div className="flex flex-wrap justify-end gap-2">
         <Button disabled={!n} onClick={() => setConfirm(true)}>Apply to {n} course{n === 1 ? '' : 's'}</Button>
       </div>
       <ConfirmDialog
@@ -425,7 +425,7 @@ function SubscriptionPricing() {
       ) : !plans.data ? (
         <div className="grid gap-2 px-5 pb-5"><Skeleton className="h-12" /><Skeleton className="h-12" /></div>
       ) : plans.data.length === 0 ? (
-        <EmptyState icon={<Crown />} title="No plans yet" action={<Button asChild><Link to="/console/subscriptions?tab=plans">Go to subscriptions</Link></Button>} />
+        <EmptyState icon={<Crown />} title="No plans yet" body="Create a plan first, then set its prices here." action={<Button asChild><Link to="/finance/subscriptions?tab=plans">Go to subscriptions</Link></Button>} />
       ) : (
         <Table className="animate-reveal">
           <thead><tr><Th>Plan</Th><Th>Billing cycle</Th><Th>Prices</Th><Th>Status</Th><Th><span className="sr-only">Actions</span></Th></tr></thead>
@@ -440,7 +440,7 @@ function SubscriptionPricing() {
                   </span>
                 </Td>
                 <Td><StatusPill status={p.is_active ? 'active' : 'ended'} label={p.is_active ? 'Active' : 'Inactive'} /></Td>
-                <Td><Button asChild size="sm" variant="ghost"><Link to={`/console/subscriptions?tab=plans&plan=${p.id}`}>Edit prices</Link></Button></Td>
+                <Td><Button asChild size="sm" variant="ghost"><Link to={`/finance/subscriptions?tab=plans&plan=${p.id}`}>Edit prices</Link></Button></Td>
               </Tr>
             ))}
           </tbody>
@@ -460,7 +460,7 @@ function RateDialog({ cur, onClose }: { cur: CurrencyRow | null; onClose: () => 
         <form className="grid gap-4" onSubmit={(e) => (e.preventDefault(), save.mutate({ code: cur.code, rate: rate.trim() }, { onSuccess: () => (toast.success('Rate saved. Unlocked prices were recalculated.'), setRate(''), onClose()), onError: fail }))}>
           <p className="text-sm text-muted">How many {cur.code} one pound buys. A manual rate stays until the next refresh. Current: {cur.latest ? `${cur.latest.rate} (${cur.latest.source}, ${cur.latest.date})` : 'none'}.</p>
           <Field label={`1 GBP in ${cur.code}`}>{(p) => <Input {...p} value={rate} onChange={(e) => setRate(e.target.value)} inputMode="decimal" placeholder={cur.latest?.rate ?? '1.25'} />}</Field>
-          <div className="flex justify-end"><Button type="submit" loading={save.isPending} disabled={!(Number(rate) > 0)}>Save rate</Button></div>
+          <div className="flex flex-wrap justify-end gap-2"><Button type="submit" loading={save.isPending} disabled={!(Number(rate) > 0)}>Save rate</Button></div>
         </form>
       ) : null}
     </DetailSheet>
@@ -539,7 +539,7 @@ function TierEdit({ tier, currency, exponent, onClose }: { tier: TierRow | null;
         <div className="grid gap-6">
           <form className="grid gap-3" onSubmit={(e) => (e.preventDefault(), gMinor && setConfirm(true))}>
             <Field label="Price in pounds" hint={`Now ${gbp(tier.gbp_minor)}. Other currencies follow unless they are locked.`}>{(p) => <Input {...p} value={g} onChange={(e) => setG(e.target.value)} inputMode="decimal" placeholder={toMajor(tier.gbp_minor)} />}</Field>
-            <div className="flex justify-end"><Button type="submit" disabled={!gMinor}>Save pound price</Button></div>
+            <div className="flex flex-wrap justify-end gap-2"><Button type="submit" disabled={!gMinor}>Save pound price</Button></div>
           </form>
           {currency !== 'GBP' ? (
             <form className="grid gap-3 border-t border-border pt-5" onSubmit={(e) => (e.preventDefault(), aMinor !== null && setAmount.mutate({ id: tier.id, code: currency, amount_minor: aMinor, lock }, { onSuccess: () => (toast.success(`${currency} price saved.`), setA(''), onClose()), onError: fail }))}>
@@ -547,7 +547,7 @@ function TierEdit({ tier, currency, exponent, onClose }: { tier: TierRow | null;
                 {(p) => <Input {...p} value={a} onChange={(e) => setA(e.target.value)} inputMode="decimal" />}
               </Field>
               <label className="flex items-center gap-2 text-sm"><Checkbox checked={lock} onCheckedChange={(v) => setLock(!!v)} /> Keep this price when rates change</label>
-              <div className="flex justify-end"><Button type="submit" variant="secondary" loading={setAmount.isPending} disabled={aMinor === null}>Save {currency} price</Button></div>
+              <div className="flex flex-wrap justify-end gap-2"><Button type="submit" variant="secondary" loading={setAmount.isPending} disabled={aMinor === null}>Save {currency} price</Button></div>
             </form>
           ) : null}
           <ConfirmDialog
@@ -669,7 +669,7 @@ function RegionalForm({ onDone }: { onDone: () => void }) {
         </Field>
         <Field label="Price">{(p) => <Input {...p} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" />}</Field>
       </div>
-      <div className="flex justify-end"><Button type="submit" loading={create.isPending} disabled={!ok}>Save regional price</Button></div>
+      <div className="flex flex-wrap justify-end gap-2"><Button type="submit" loading={create.isPending} disabled={!ok}>Save regional price</Button></div>
     </form>
   )
 }
@@ -690,7 +690,7 @@ function RegionalCard() {
       ) : !rows.data ? (
         <div className="grid gap-2 px-5 pb-5"><Skeleton className="h-12" /><Skeleton className="h-12" /></div>
       ) : rows.data.length === 0 ? (
-        <EmptyState icon={<MapPin />} title="No regional prices" body="Everyone pays the standard price in their currency." />
+        <EmptyState icon={<MapPin />} title="No regional prices" body="Everyone pays the standard price in their currency. Add one to charge a country its own price." />
       ) : (
         <Table className="animate-reveal">
           <thead><tr><Th>Applies to</Th><Th>Country</Th><Th className="text-right">Standard</Th><Th className="text-right">Regional</Th><Th>Status</Th><Th><span className="sr-only">Actions</span></Th></tr></thead>
@@ -720,7 +720,7 @@ function RegionalCard() {
         {edit ? (
           <form className="grid gap-4" onSubmit={(e) => (e.preventDefault(), minor && update.mutate({ id: edit.id, amount_minor: minor }, { onSuccess: () => (toast.success('Regional price saved.'), setEdit(null)), onError: fail }))}>
             <Field label={`Price in ${edit.currency}`}>{(p) => <Input {...p} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" />}</Field>
-            <div className="flex justify-end"><Button type="submit" loading={update.isPending} disabled={!minor}>Save price</Button></div>
+            <div className="flex flex-wrap justify-end gap-2"><Button type="submit" loading={update.isPending} disabled={!minor}>Save price</Button></div>
           </form>
         ) : null}
       </DetailSheet>
@@ -786,11 +786,11 @@ export function ConsolePricingPage() {
     <>
       <PageHeader
         title="Pricing"
-        description="Manage course and subscription prices, currencies and regional prices."
+        description="Set what courses and subscriptions cost, in every currency and region."
         actions={
           <>
             <Button onClick={() => setRule(true)}><Plus /> Add price rule</Button>
-            <ExportButton path={pricingCsvPath(filters)} filename="course-prices.csv" />
+            <ExportButton path={pricingCsvPath(filters)} filename="course-prices.csv" label="Export course prices" />
           </>
         }
       />
@@ -802,21 +802,21 @@ export function ConsolePricingPage() {
           <TabsTrigger value="regional"><Globe aria-hidden /> Regional pricing</TabsTrigger>
           <TabsTrigger value="settings"><Settings2 aria-hidden /> Pricing settings</TabsTrigger>
         </TabsList>
-        <div className="mt-5 grid gap-5">
+        <div className="mt-5 grid gap-6">
           <Figures />
-          <TabsContent value="courses" className="mt-0">
-            <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
-              <div className="grid min-w-0 gap-5">
+          <TabsContent value="courses" className="pt-0">
+            <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
+              <div className="grid min-w-0 gap-6">
                 <CoursesCard filters={filters} setFilters={setFilters} />
                 <RulesCard open={openRule} setOpen={setOpenRule} />
               </div>
               <Tools go={setTab} onRule={() => document.getElementById('price-rules')?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' })} />
             </div>
           </TabsContent>
-          <TabsContent value="subscriptions" className="mt-0"><SubscriptionPricing /></TabsContent>
-          <TabsContent value="currencies" className="mt-0 grid gap-5"><CurrenciesCard /><TiersCard /></TabsContent>
-          <TabsContent value="regional" className="mt-0"><RegionalCard /></TabsContent>
-          <TabsContent value="settings" className="mt-0">
+          <TabsContent value="subscriptions" className="pt-0"><SubscriptionPricing /></TabsContent>
+          <TabsContent value="currencies" className="pt-0 grid gap-6"><CurrenciesCard /><TiersCard /></TabsContent>
+          <TabsContent value="regional" className="pt-0"><RegionalCard /></TabsContent>
+          <TabsContent value="settings" className="pt-0">
             <Card>
               <CardHeader title="Pricing settings" description="These apply at checkout straight away." />
               <SettingRows />

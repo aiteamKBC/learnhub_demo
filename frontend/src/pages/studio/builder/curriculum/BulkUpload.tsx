@@ -36,7 +36,7 @@ export function BulkUploadDialog({ courseId, sections, defaultSectionId, open, o
   return (
     <Dialog open={open} onOpenChange={(o) => !o && close()}>
       {open ? (
-        <DialogContent title="Bulk upload videos" description="Each video becomes a new video lesson, named after its file. You can rename them afterwards." className="max-w-2xl">
+        <DialogContent size="md" title="Bulk upload videos" description="Each video becomes a new video lesson, named after its file. You can rename them afterwards.">
           <BulkUploadForm courseId={courseId} sections={sections} defaultSectionId={defaultSectionId} onBusy={setBusy} stopRef={stop} onClose={close} />
         </DialogContent>
       ) : null}
@@ -185,7 +185,7 @@ function BulkUploadForm({ courseId, sections, defaultSectionId, onBusy, stopRef,
         <ul className="stagger grid max-h-[46vh] gap-2 overflow-y-auto pr-0.5" aria-label="Videos to upload">
           {items.map((it) => (
             <li key={it.key} className="grid gap-2 rounded-lg border border-border bg-surface p-2.5">
-              <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex min-w-0 items-center gap-3">
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary-soft-text"><Clapperboard className="size-4" aria-hidden /></span>
                 <div className="min-w-0 flex-1">
                   {it.state === 'queued' && !running ? (

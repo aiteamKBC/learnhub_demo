@@ -79,7 +79,7 @@ function ReviewCard({ review: r }: { review: InboxReview }) {
   const fieldId = `reply-${r.id}`
 
   return (
-    <li className="rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-5">
+    <li className="rounded-lg border border-border bg-surface p-4 shadow-sm sm:p-5">
       <div className="flex flex-wrap items-center gap-3">
         <Avatar name={r.author} size="sm" />
         <div className="min-w-0 flex-1">

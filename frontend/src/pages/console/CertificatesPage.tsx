@@ -65,9 +65,9 @@ function TemplateEditor({ template, open, onOpenChange }: { template: CertTempla
   const toggles: [keyof CertLayout, string][] = [['show_platform', 'Platform name'], ['show_seal', 'Seal'], ['show_cpd', 'CPD hours'], ['show_instructor', 'Instructor name']]
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title={template ? `Edit "${template.name}"` : 'Create template'} description="The preview is drawn from the same settings as the PDF." className="max-w-4xl">
+      <DialogContent title={template ? `Edit "${template.name}"` : 'Create template'} description="The preview is drawn from the same settings as the PDF." size="xl">
         <form
-          className="grid gap-5 lg:grid-cols-[1fr_1.1fr]"
+          className="grid gap-6 lg:grid-cols-[1fr_1.1fr]"
           onSubmit={(e) => {
             e.preventDefault()
             save.mutate({ ...f, id: template?.id }, { onSuccess: () => (toast.success(template ? 'Template saved' : 'Template created'), onOpenChange(false)), onError: (err) => toast.error((err as Error).message) })
@@ -138,13 +138,13 @@ function TemplateEditor({ template, open, onOpenChange }: { template: CertTempla
                     }
                   }}
                 />
-                {f.signature_image_url ? <Button type="button" size="sm" variant="ghost" onClick={() => (setF({ ...f, signature_image_url: '' }), setPreview(''))}>Remove</Button> : <span className="text-[12.5px] text-muted">Without one, the name is written in script.</span>}
+                {f.signature_image_url ? <Button type="button" size="sm" variant="ghost" onClick={() => (setF({ ...f, signature_image_url: '' }), setPreview(''))}>Remove</Button> : <span className="text-[13px] text-muted">Without one, the name is written in script.</span>}
               </div>
             </div>
           </div>
           <div className="grid content-start gap-3">
             <CertificatePreview data={{ ...f, signature_preview_url: preview }} />
-            {template?.status === 'pending' ? <p className="text-[12.5px] text-warning">An instructor's template: approve it in Approvals.</p> : null}
+            {template?.status === 'pending' ? <p className="text-[13px] text-warning">An instructor's template: approve it in Approvals.</p> : null}
             <div className="flex flex-wrap justify-end gap-2">
               <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button>
               <Button type="submit" loading={save.isPending}>{template ? 'Save template' : 'Create template'}</Button>
@@ -206,7 +206,7 @@ function Templates({ selected, onSelect, onEdit }: { selected: string; onSelect:
                 <Th>Template</Th>
                 <Th>Type</Th>
                 <Th className="hidden md:table-cell">Created by</Th>
-                <Th className="hidden sm:table-cell">Courses</Th>
+                <Th className="hidden text-right sm:table-cell">Courses</Th>
                 <Th>Status</Th>
                 <Th className="hidden lg:table-cell">Last updated</Th>
                 <Th className="w-12"><span className="sr-only">Actions</span></Th>
@@ -224,7 +224,7 @@ function Templates({ selected, onSelect, onEdit }: { selected: string; onSelect:
                   </Td>
                   <Td><Badge tone={t.type === 'platform' ? 'primary' : 'info'}>{t.type === 'platform' ? 'Platform' : 'Instructor'}</Badge></Td>
                   <Td className="hidden text-[13px] md:table-cell">{t.created_by}</Td>
-                  <Td className="hidden text-[13px] tabular sm:table-cell">{t.is_default ? `${t.courses} (default)` : t.courses}</Td>
+                  <Td className="hidden text-right text-[13px] tabular sm:table-cell">{t.is_default ? `${t.courses} (default)` : t.courses}</Td>
                   <Td><StatusPill status={t.status} label={t.status === 'pending' ? 'Pending' : undefined} /></Td>
                   <Td className="hidden text-[13px] whitespace-nowrap text-muted lg:table-cell">{relativeDate(t.updated_at)}</Td>
                   <Td>
@@ -235,7 +235,7 @@ function Templates({ selected, onSelect, onEdit }: { selected: string; onSelect:
                         <MenuItem onSelect={() => onEdit(t)}><Pencil /> Edit</MenuItem>
                         <MenuItem onSelect={() => run(t, 'duplicate')}><Copy /> Duplicate</MenuItem>
                         {t.type === 'platform' && t.status === 'active' && !t.is_default ? <MenuItem onSelect={() => run(t, 'default')}><Star /> Set as default</MenuItem> : null}
-                        {t.status === 'pending' ? <MenuItem asChild><Link to={`/console/approvals?tab=templates&kind=template&item=${t.id}`}><BadgeCheck /> Review in Approvals</Link></MenuItem> : null}
+                        {t.status === 'pending' ? <MenuItem asChild><Link to={`/curriculum/approvals?tab=templates&kind=template&item=${t.id}`}><BadgeCheck /> Review in Approvals</Link></MenuItem> : null}
                         <MenuSeparator />
                         <MenuItem disabled={t.is_default} onSelect={() => setArchive(t)} className="text-danger"><XCircle /> Archive</MenuItem>
                       </MenuContent>
@@ -279,7 +279,7 @@ function Issued({ selected, onSelect, onRevoke, onExpiry }: { selected: string; 
       ) : !list.data ? (
         <div className="grid gap-2 p-5">{Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-11" />)}</div>
       ) : rows.length === 0 ? (
-        <EmptyState icon={<Award />} title="No certificates match" body={term || status ? 'Try another search or filter.' : 'Certificates appear here when learners finish courses.'} />
+        <EmptyState icon={<Award />} title={term || status ? 'No certificates match' : 'No certificates yet'} body={term || status ? 'Try another search or filter.' : 'Certificates appear here when learners finish courses.'} />
       ) : (
         <>
           <div className="overflow-x-auto">
@@ -299,7 +299,7 @@ function Issued({ selected, onSelect, onRevoke, onExpiry }: { selected: string; 
                 {rows.map((c) => (
                   <Tr key={c.id} className={cn(selected === c.id && 'bg-primary-soft/30')}>
                     <Td><button type="button" onClick={() => onSelect(c)} className="font-mono text-[13px] font-medium hover:text-primary focus-visible:underline focus-visible:outline-none">{c.code}</button></Td>
-                    <Td><span className="block max-w-[12rem] truncate text-[13px]">{c.recipient_name}</span><span className="block max-w-[12rem] truncate text-[12px] text-muted">{c.email}</span></Td>
+                    <Td><span className="block max-w-[12rem] truncate text-[13px]">{c.recipient_name}</span><span className="block max-w-[12rem] truncate text-xs text-muted">{c.email}</span></Td>
                     <Td className="hidden md:table-cell"><span className="line-clamp-2 max-w-[16rem] text-[13px]">{c.course_title}</span></Td>
                     <Td className="hidden text-[13px] whitespace-nowrap lg:table-cell">{shortDate(c.issued_at)}</Td>
                     <Td className="hidden text-[13px] whitespace-nowrap lg:table-cell">{c.expires_at ? shortDate(c.expires_at) : '—'}</Td>
@@ -382,8 +382,8 @@ export function ConsoleCertificatesPage() {
   const shown = live.find((t) => t.id === templateId) ?? live.find((t) => t.is_default) ?? live[0]
   return (
     <>
-      <PageHeader title="Certificate management" description="Create and manage certificate templates, review instructors' templates, and check, expire or revoke issued certificates." />
-      <section aria-label="Certificate figures" className={cn('mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4', k.data && 'stagger')}>
+      <PageHeader title="Certificate management" description="Design certificate templates, and look after the certificates learners have earned." />
+      <section aria-label="Certificate figures" className={cn('mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4', k.data && 'stagger')}>
         {k.error ? (
           <div className="sm:col-span-2 xl:col-span-4"><ErrorState message={(k.error as Error).message} onRetry={() => void k.refetch()} /></div>
         ) : !k.data ? (
@@ -391,40 +391,47 @@ export function ConsoleCertificatesPage() {
         ) : (
           <>
             <StatCard label="Templates" value={k.data.templates} icon={<FileBadge />} />
-            <StatCard label="Pending approvals" value={k.data.pending} icon={<BadgeCheck />} tone="warning" hint={k.data.pending ? <Link to="/console/approvals?tab=templates" className="text-primary hover:underline">Review now</Link> : undefined} />
+            <StatCard label="Pending approvals" value={k.data.pending} icon={<BadgeCheck />} tone="warning" hint={k.data.pending ? <Link to="/curriculum/approvals?tab=templates" className="text-primary hover:underline">Review now</Link> : undefined} />
             <KpiCard label="Issued in the last 30 days" kpi={k.data.issued} icon={<Award />} tone="success" />
             <StatCard label="Expiring soon" value={k.data.expiring_soon} icon={<CalendarClock />} tone="danger" hint="in the next 30 days" />
           </>
         )}
       </section>
-      <div className="grid gap-5 xl:grid-cols-[1fr_380px]">
-        <div className="grid min-w-0 content-start gap-5">
+      <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
+        <div className="grid min-w-0 content-start gap-6">
           <Templates selected={shown?.id ?? ''} onSelect={(t) => setTemplateId(t.id)} onEdit={(t) => setEditing({ t })} />
           <Issued selected={cert?.id ?? ''} onSelect={setCert} onRevoke={setRevoking} onExpiry={setExpiry} />
         </div>
-        <div className="grid min-w-0 content-start gap-5">
+        <div className="grid min-w-0 content-start gap-6">
           <Card>
             <CardHeader title={<span className="flex items-center gap-2"><Eye className="size-4 text-primary" aria-hidden /> Certificate preview</span>} description={shown ? `${shown.name}, with sample details` : undefined} />
             <CardBody className="grid gap-3">
-              {templates.isLoading ? <Skeleton className="aspect-[297/210]" /> : shown ? <CertificatePreview data={shown} className="animate-reveal" key={shown.id} /> : <EmptyState icon={<FileBadge />} title="No template to show" />}
+              {templates.isLoading ? <Skeleton className="aspect-[297/210]" /> : shown ? <CertificatePreview data={shown} className="animate-reveal" key={shown.id} /> : <EmptyState icon={<FileBadge />} title="No template to show" body="Create a template to see it here." />}
               {shown ? (
                 <Button asChild variant="secondary">
-                  <a href={`${API_BASE_URL}${templatePreviewPath(shown.id)}`} target="_blank" rel="noreferrer"><ExternalLink /> View full size</a>
+                  <a href={`${API_BASE_URL}${templatePreviewPath(shown.id)}`} target="_blank" rel="noreferrer"><ExternalLink /> Open full-size PDF</a>
                 </Button>
               ) : null}
             </CardBody>
           </Card>
           <VerifyBox />
           <Card>
-            <CardHeader title={<span className="flex items-center gap-2"><Settings2 className="size-4 text-primary" aria-hidden /> Certificate actions</span>} description={cert ? `Certificate ${cert.code}` : 'Choose a template or a certificate first.'} />
-            <ul className="grid p-2">
-              {[
+            <CardHeader title={<span className="flex items-center gap-2"><Settings2 className="size-4 text-primary" aria-hidden /> Actions</span>} description="For the template in the preview and the certificate you pick in the list." />
+            {[
+              { group: shown ? `Template: ${shown.name}` : 'Template', items: [
                 { icon: <Pencil />, label: 'Edit template', on: () => shown && setEditing({ t: shown }), ok: !!shown },
                 { icon: <Copy />, label: 'Duplicate template', on: () => shown && act.mutate({ id: shown.id, action: 'duplicate' }, { onSuccess: () => toast.success('Copy created'), onError: (e) => toast.error((e as Error).message) }), ok: !!shown },
-                { icon: <XCircle />, label: 'Revoke certificate', on: () => cert && setRevoking(cert), ok: !!cert && cert.status !== 'revoked' },
-                { icon: <CalendarClock />, label: 'Set expiry date', on: () => cert && setExpiry(cert), ok: !!cert && cert.status !== 'revoked' },
+              ] },
+              { group: cert ? `Certificate ${cert.code}` : 'Certificate (choose one in the list)', items: [
                 { icon: <Download />, label: 'Download certificate (PDF)', on: () => cert && void downloadCsv(certificatePdfPath(cert.id), `certificate-${cert.code}.pdf`), ok: !!cert },
-              ].map((a) => (
+                { icon: <CalendarClock />, label: 'Set expiry date', on: () => cert && setExpiry(cert), ok: !!cert && cert.status !== 'revoked' },
+                { icon: <XCircle />, label: 'Revoke certificate', on: () => cert && setRevoking(cert), ok: !!cert && cert.status !== 'revoked' },
+              ] },
+            ].map((g) => (
+            <section key={g.group} aria-label={g.group} className="border-t border-border first-of-type:border-0">
+            <h3 className="truncate px-5 pt-3 text-xs font-medium text-muted">{g.group}</h3>
+            <ul className="grid p-2">
+              {g.items.map((a) => (
                 <li key={a.label}>
                   <button type="button" disabled={!a.ok} onClick={a.on} className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm transition-colors hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none disabled:opacity-45 [&_svg]:size-4 [&_svg]:text-primary">
                     {a.icon} {a.label}
@@ -432,6 +439,8 @@ export function ConsoleCertificatesPage() {
                 </li>
               ))}
             </ul>
+            </section>
+            ))}
           </Card>
         </div>
       </div>

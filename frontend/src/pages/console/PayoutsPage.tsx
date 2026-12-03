@@ -33,7 +33,7 @@ import {
   useVerifyAccount,
 } from '@/features/console/payouts'
 import { PersonCell } from '@/features/console/people-ui'
-import { ConfirmDialog, DetailSheet, gbp, InfoRow, KpiCard, LoadMore, StatusPill, useParam, useTabParam } from '@/features/console/ui'
+import { ConfirmDialog, DetailSection, DetailSheet, gbp, InfoRow, KpiCard, LoadMore, StatusPill, useParam, useTabParam } from '@/features/console/ui'
 import { useDebounced } from '@/features/org/ui'
 import { Link } from '@/lib/router'
 import { useUrlState } from '@/lib/url-state'
@@ -150,9 +150,10 @@ function RequestSheet({ id, onClose, ask }: { id: string; onClose: () => void; a
             </div>
             <StatusPill status={r.status} label={REQUEST_STATUS[r.status]} />
           </div>
+          <DetailSection title="Paid to">
           <dl className="grid gap-0.5">
             <InfoRow label="Instructor">
-              <Link to={`/console/instructors?user=${r.user_id}`} className="font-medium hover:text-primary">
+              <Link to={`/people/instructors?user=${r.user_id}`} className="font-medium hover:text-primary">
                 {r.instructor}
               </Link>
             </InfoRow>
@@ -163,6 +164,10 @@ function RequestSheet({ id, onClose, ask }: { id: string; onClose: () => void; a
             </InfoRow>
             <InfoRow label="Details checked">{r.account_verified ? <Badge tone="success">Verified</Badge> : <Badge tone="warning">Not verified</Badge>}</InfoRow>
             <InfoRow label="Available balance now">{gbp(r.available_gbp_minor)}</InfoRow>
+          </dl>
+          </DetailSection>
+          <DetailSection title="History">
+          <dl className="grid gap-0.5">
             <InfoRow label="Requested">{dateTime(r.created_at)}</InfoRow>
             {r.decided_at ? (
               <InfoRow label="Decided">
@@ -175,10 +180,11 @@ function RequestSheet({ id, onClose, ask }: { id: string; onClose: () => void; a
             {r.note ? <InfoRow label="Instructor's note">{r.note}</InfoRow> : null}
             {r.reason ? <InfoRow label="Reason">{r.reason}</InfoRow> : null}
           </dl>
+          </DetailSection>
           {!r.account_verified && NEXT[r.status]?.includes('approve') ? (
-            <p className="rounded-lg bg-warning-soft p-3 text-sm text-warning-soft-text">Verify the instructor’s payout details (Payout methods tab) before approving.</p>
+            <p className="rounded-lg bg-warning-soft p-3 text-sm text-warning-soft-text">Check the instructor’s payout details in the Payout methods tab before you approve.</p>
           ) : null}
-          <RequestButtons row={r} ask={ask} />
+          {NEXT[r.status]?.length ? <div className="border-t border-border pt-4"><RequestButtons row={r} ask={ask} /></div> : null}
         </div>
       )}
     </DetailSheet>
@@ -215,13 +221,13 @@ function Requests() {
           ))}
         </div>
       ) : rows.length === 0 ? (
-        <EmptyState icon={<Inbox />} title={q || status ? 'No requests match' : 'No payout requests yet'} body={q || status ? undefined : 'Instructors request payouts from their studio. They show up here.'} />
+        <EmptyState icon={<Inbox />} title={q || status ? 'No requests match' : 'No payout requests yet'} body={q || status ? 'Try another name, or clear the filters.' : 'Instructors request payouts from their studio. They show up here.'} action={q || status ? <Button variant="secondary" onClick={() => (setQText(''), setStatus(''))}>Clear filters</Button> : undefined} />
       ) : (
         <div className="animate-reveal">
           <ul className="stagger grid gap-3 p-3 md:hidden">
             {rows.map((r) => (
               <li key={r.id}>
-                <button type="button" onClick={() => setRequestId(r.id)} className="w-full rounded-lg border border-border p-3.5 text-left text-sm">
+                <button type="button" onClick={() => setRequestId(r.id)} className="w-full rounded-lg border border-border p-4 text-left text-sm">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="truncate font-medium">{r.instructor}</p>
@@ -334,7 +340,7 @@ function Balances() {
         <div className="animate-reveal">
           <ul className="stagger grid gap-3 p-3 md:hidden">
             {b.data.map((r) => (
-              <li key={r.user_id} className="rounded-lg border border-border p-3.5 text-sm">
+              <li key={r.user_id} className="rounded-lg border border-border p-4 text-sm">
                 <PersonCell name={r.name} email={r.email} />
                 <dl className="mt-3 grid grid-cols-3 gap-2 text-xs">
                   <div>
@@ -370,7 +376,7 @@ function Balances() {
                 {b.data.map((r) => (
                   <Tr key={r.user_id}>
                     <Td>
-                      <Link to={`/console/instructors?user=${r.user_id}&tab=payouts`} className="hover:text-primary">
+                      <Link to={`/people/instructors?user=${r.user_id}&tab=payouts`} className="hover:text-primary">
                         <PersonCell name={r.name} email={r.email} />
                       </Link>
                     </Td>
@@ -461,20 +467,29 @@ function ScheduleForm() {
   )
 }
 
-function Schedule() {
+function Schedule({ onEdit }: { onEdit: () => void }) {
   const o = usePayoutOverview()
   const run = useRunPayouts()
   const [confirm, setConfirm] = useState(false)
   const s = o.data?.settings
   return (
-    <div className="grid gap-5 lg:grid-cols-12">
+    <div className="grid gap-6 lg:grid-cols-12">
       <Card className="lg:col-span-7">
-        <CardHeader title="Payout schedule" description="Balances at or above the minimum are bundled into payouts on the payout day." />
+        <CardHeader title="How payouts run" description="Balances at or above the minimum are bundled into payouts on the payout day." action={<Button size="sm" variant="secondary" onClick={onEdit}><Settings /> Change settings</Button>} />
         <CardBody>
-          <ScheduleForm />
+          {!s ? (
+            <Skeleton className="h-40" />
+          ) : (
+            <div className="animate-reveal">
+              <InfoRow label="Schedule">{s.schedule === 'weekly' ? 'Weekly, on Mondays' : `Monthly, on day ${s.day_of_month}`}</InfoRow>
+              <InfoRow label="Minimum payout">{gbp(s.minimum_gbp_minor)}</InfoRow>
+              <InfoRow label="Hold after a sale">{s.hold_days} days</InfoRow>
+              <InfoRow label="Instructors can request payouts">{s.requests_enabled ? 'Yes' : 'No'}</InfoRow>
+            </div>
+          )}
         </CardBody>
       </Card>
-      <div className="grid content-start gap-5 lg:col-span-5">
+      <div className="grid content-start gap-6 lg:col-span-5">
         <Card>
           <CardHeader title="Next payout" />
           <CardBody className="grid gap-4">
@@ -487,15 +502,14 @@ function Schedule() {
                 </span>
                 <div>
                   <p className="text-xl font-semibold">{day(s.next_payout_date)}</p>
-                  <p className="text-sm text-muted">
-                    {s.schedule === 'weekly' ? 'Every Monday' : `Monthly on day ${s.day_of_month}`} · minimum {gbp(s.minimum_gbp_minor)}
-                  </p>
+                  <p className="text-sm text-muted">Balances of {gbp(s.minimum_gbp_minor)} or more are paid.</p>
                 </div>
               </div>
             )}
             <Button variant="secondary" onClick={() => setConfirm(true)}>
               <Play /> Run payouts now
             </Button>
+            <p className="text-xs text-muted">Bundles payouts today instead of waiting for the payout day.</p>
           </CardBody>
         </Card>
       </div>
@@ -548,7 +562,7 @@ function Methods() {
           ))}
         </div>
       ) : a.data.length === 0 ? (
-        <EmptyState icon={<ShieldCheck />} title={all ? 'No payout details yet' : 'All payout details are verified'} />
+        <EmptyState icon={<ShieldCheck />} title={all ? 'No payout details yet' : 'All payout details are checked'} body={all ? 'Instructors add payout details in their studio.' : 'Turn on "Show verified too" to see everyone.'} />
       ) : (
         <ul className="stagger animate-reveal divide-y divide-border">
           {a.data.map((r) => (
@@ -624,7 +638,7 @@ function PayHistory() {
           ))}
         </div>
       ) : rows.length === 0 ? (
-        <EmptyState icon={<History />} title={q || status ? 'No payouts match' : 'No payouts yet'} />
+        <EmptyState icon={<History />} title={q || status ? 'No payouts match' : 'No payouts yet'} body={q || status ? 'Try another name or status.' : 'Scheduled payouts appear here after each payout day.'} />
       ) : (
         <div className="animate-reveal">
           <div className="overflow-x-auto">
@@ -664,7 +678,7 @@ function PayHistory() {
                             </Button>
                           </MenuTrigger>
                           <MenuContent>
-                            <MenuItem onSelect={() => setPaying(p)}>Pay</MenuItem>
+                            <MenuItem onSelect={() => setPaying(p)}>Pay now</MenuItem>
                             <MenuItem onSelect={() => setFailing(p)}>Mark failed</MenuItem>
                           </MenuContent>
                         </Menu>
@@ -683,7 +697,7 @@ function PayHistory() {
         onOpenChange={(o) => !o && setPaying(null)}
         title={`Pay ${paying ? gbp(paying.amount_gbp_minor) : ''} to ${paying?.instructor ?? ''}?`}
         body={paying?.method === 'stripe' ? 'Stripe Connect sends it now.' : 'Pay it by hand first, then enter the reference from your transfer.'}
-        confirmLabel="Pay"
+        confirmLabel={paying?.method === 'stripe' ? 'Send payment' : 'Mark as paid'}
         tone="primary"
         reason={paying?.method === 'stripe' ? undefined : 'required'}
         reasonLabel="Payment reference"
@@ -710,7 +724,7 @@ function Overview({ go }: { go: (t: Tab, status?: string) => void }) {
   const d = o.data
   if (o.error) return <ErrorState message={(o.error as Error).message} onRetry={() => void o.refetch()} />
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-6">
       <section aria-label="Payout figures" className={d ? 'stagger grid grid-cols-2 gap-4 xl:grid-cols-4' : 'grid grid-cols-2 gap-4 xl:grid-cols-4'}>
         {!d ? (
           Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[118px]" />)
@@ -723,15 +737,64 @@ function Overview({ go }: { go: (t: Tab, status?: string) => void }) {
           </>
         )}
       </section>
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="min-w-0 lg:col-span-2">
+          <PendingPreview onAll={() => go('requests', 'pending')} />
+        </div>
+        <div className="grid content-start gap-6">
+          <Card>
+            <CardHeader title="Payout summary" />
+            <CardBody>
+              {!d ? (
+                <Skeleton className="h-40" />
+              ) : (
+                <div className="animate-reveal">
+                  <InfoRow label="Unpaid instructor balances">{gbp(d.total_balance_gbp_minor)}</InfoRow>
+                  <InfoRow label={`Pending requests (${d.pending_requests})`}>{gbp(d.pending_amount_gbp_minor)}</InfoRow>
+                  <InfoRow label="Paid this month">{gbp(d.paid_this_month_gbp_minor)}</InfoRow>
+                  <InfoRow label="Next payout date">{day(d.settings.next_payout_date)}</InfoRow>
+                </div>
+              )}
+            </CardBody>
+          </Card>
+          {d && (d.disputed_requests > 0 || d.unverified_accounts > 0) ? (
+            <Card>
+              <CardHeader title="Needs attention" />
+              <ul className="stagger divide-y divide-border">
+                {d.disputed_requests > 0 ? (
+                  <li className="flex items-start gap-3 px-5 py-3">
+                    <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium">{d.disputed_requests} disputed request{d.disputed_requests === 1 ? '' : 's'}</p>
+                      <p className="text-[13px] text-muted">On hold. Approve or reject once checked.</p>
+                    </div>
+                    <Button size="sm" variant="secondary" onClick={() => go('requests', 'disputed')}>Review</Button>
+                  </li>
+                ) : null}
+                {d.unverified_accounts > 0 ? (
+                  <li className="flex items-start gap-3 px-5 py-3">
+                    <ShieldCheck className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium">{d.unverified_accounts} payout detail{d.unverified_accounts === 1 ? '' : 's'} to check</p>
+                      <p className="text-[13px] text-muted">Payouts to these are blocked until checked.</p>
+                    </div>
+                    <Button size="sm" variant="secondary" onClick={() => go('methods')}>Check</Button>
+                  </li>
+                ) : null}
+              </ul>
+            </Card>
+          ) : null}
+        </div>
+      </div>
       {d ? (
         <section className="grid gap-4 md:grid-cols-2" aria-label="Marketplace revenue split">
           <Card className="border-primary/20 bg-primary-soft/30">
             <CardBody className="flex items-start gap-3">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-on-primary"><CircleDollarSign className="size-5" /></span>
               <div>
-                <p className="text-sm font-medium">Tutor earnings from marketplace sales</p>
+                <p className="text-sm font-medium">Instructor earnings from marketplace sales</p>
                 <p className="mt-1 text-2xl font-semibold tabular">{gbp(d.tutor_earned_gbp_minor)}</p>
-                <p className="mt-1 text-xs text-muted">{d.tutor_keeps_pct === null ? 'No marketplace sale recorded yet.' : `Effective tutor share: ${d.tutor_keeps_pct}% after the commission rules active at each sale.`}</p>
+                <p className="mt-1 text-xs text-muted">{d.tutor_keeps_pct === null ? 'No marketplace sale recorded yet.' : `Instructors kept ${d.tutor_keeps_pct}% on average, after the commission rules in force at each sale.`}</p>
               </div>
             </CardBody>
           </Card>
@@ -739,39 +802,14 @@ function Overview({ go }: { go: (t: Tab, status?: string) => void }) {
             <CardBody className="flex items-start gap-3">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-muted"><Wallet className="size-5" /></span>
               <div>
-                <p className="text-sm font-medium">Platform retained from those sales</p>
+                <p className="text-sm font-medium">Platform share of those sales</p>
                 <p className="mt-1 text-2xl font-semibold tabular">{gbp(d.platform_retained_gbp_minor)}</p>
-                <p className="mt-1 text-xs text-muted">This is only marketplace split revenue; it excludes platform-owned courses and payout timing.</p>
+                <p className="mt-1 text-xs text-muted">Only instructors' courses count here. Company courses are not included.</p>
               </div>
             </CardBody>
           </Card>
         </section>
       ) : null}
-      <div className="grid gap-5 lg:grid-cols-3">
-        {[
-          { show: (d?.disputed_requests ?? 0) > 0, Icon: AlertTriangle, title: `${d?.disputed_requests} disputed request${d?.disputed_requests === 1 ? '' : 's'}`, body: 'On hold. Approve or reject once checked.', label: 'Review disputes', onClick: () => go('requests', 'disputed') },
-          { show: (d?.unverified_accounts ?? 0) > 0, Icon: ShieldCheck, title: `${d?.unverified_accounts} unverified payout detail${d?.unverified_accounts === 1 ? '' : 's'}`, body: 'Payouts to these are blocked until checked.', label: 'Verify details', onClick: () => go('methods') },
-          { show: true, Icon: CalendarClock, title: d ? `Next payout ${day(d.settings.next_payout_date)}` : 'Next payout', body: d ? `${d.settings.schedule === 'weekly' ? 'Weekly' : 'Monthly'}, minimum ${gbp(d.settings.minimum_gbp_minor)}, ${d.settings.hold_days}-day hold.` : '', label: 'Payout schedule', onClick: () => go('schedule') },
-        ]
-          .filter((x) => x.show)
-          .map((x) => (
-            <Card key={x.label}>
-              <CardBody className="flex items-start gap-3">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-soft-text [&_svg]:size-5">
-                  <x.Icon aria-hidden />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium">{x.title}</p>
-                  <p className="text-sm text-muted">{x.body}</p>
-                  <Button size="sm" variant="ghost" className="mt-1 -ml-2" onClick={x.onClick}>
-                    {x.label}
-                  </Button>
-                </div>
-              </CardBody>
-            </Card>
-          ))}
-      </div>
-      <PendingPreview onAll={() => go('requests', 'pending')} />
     </div>
   )
 }
@@ -782,7 +820,7 @@ function PendingPreview({ onAll }: { onAll: () => void }) {
   const jump = useJump()
   return (
     <Card>
-      <CardHeader title="Waiting for a decision" action={<Button size="sm" variant="ghost" onClick={onAll}>View all</Button>} />
+      <CardHeader title="Requests waiting for a decision" action={<Button size="sm" variant="ghost" onClick={onAll}>See all requests</Button>} />
       {list.error ? (
         <ErrorState message={(list.error as Error).message} onRetry={() => void list.refetch()} />
       ) : list.isLoading ? (
@@ -792,7 +830,7 @@ function PendingPreview({ onAll }: { onAll: () => void }) {
           ))}
         </div>
       ) : rows.length === 0 ? (
-        <EmptyState icon={<Inbox />} title="No requests waiting" />
+        <EmptyState icon={<Inbox />} title="No requests waiting" body="When an instructor asks to be paid, the request appears here." />
       ) : (
         <ul className="stagger animate-reveal divide-y divide-border">
           {rows.map((r) => (
@@ -822,7 +860,7 @@ export function ConsolePayoutsPage() {
   const pending = o.data?.pending_requests ?? 0
   return (
     <>
-      <PageHeader title="Payouts" description="Payout requests, balances, schedule and methods." />
+      <PageHeader title="Payout management" description="Decide on payout requests, check instructor balances and payout details, and see what has been paid." />
       <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)}>
         <TabsList aria-label="Payout sections" className="mb-5">
           <TabsTrigger value="overview">
@@ -857,7 +895,7 @@ export function ConsolePayoutsPage() {
           <Balances />
         </TabsContent>
         <TabsContent value="schedule" className="pt-0">
-          <Schedule />
+          <Schedule onEdit={() => setTab('settings')} />
         </TabsContent>
         <TabsContent value="methods" className="pt-0">
           <Methods />
@@ -867,7 +905,7 @@ export function ConsolePayoutsPage() {
         </TabsContent>
         <TabsContent value="settings" className="pt-0">
           <Card className="max-w-2xl">
-            <CardHeader title="Payout settings" description="Client decisions: change them here, never in code." />
+            <CardHeader title="Payout settings" description="These rules apply to every instructor. Changes take effect from the next payout." />
             <CardBody>
               <ScheduleForm />
             </CardBody>

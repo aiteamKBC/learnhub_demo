@@ -3,9 +3,10 @@
 audited and the company's admins are told."""
 
 from datetime import datetime, timedelta
+from typing import Literal
 from uuid import UUID
 
-from django.db.models import Count, Q
+from django.db.models import Count, Exists, OuterRef, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from ninja import Field, Schema
@@ -25,6 +26,20 @@ from ..services import grant as grant_entitlement
 from .common import ConsoleIdOut, ConsoleOkOut, router, staff
 
 ADMIN_ROLES = ("owner", "admin")
+# a plan subscription whose last payment failed (Stripe retries, or has given up)
+PAYMENT_FAILED = ("past_due", "unpaid")
+CompanyBilling = Literal["", "awaiting_payment", "payment_failed"]
+
+
+def billing_filter(qs, billing: str):
+    """Companies by payment state; the People home counts with the same filter, so its
+    numbers always match the list its links open."""
+    if billing == "awaiting_payment":
+        return qs.filter(onboarding_state=Organization.Onboarding.AWAITING_PAYMENT)
+    if billing == "payment_failed":
+        failed = Subscription.objects.filter(org_id=OuterRef("pk"), status__in=PAYMENT_FAILED)
+        return qs.filter(Exists(failed))
+    return qs
 
 
 class ConsoleCompanyIn(Schema):
@@ -171,9 +186,9 @@ def features(request):
 
 
 @router.get("/companies", response=list[ConsoleCompanyOut])
-def companies(request, q: str | None = None, status: str | None = None):
+def companies(request, q: str | None = None, status: str | None = None, billing: CompanyBilling = ""):
     staff(request, "companies")
-    qs = Organization.objects.order_by("name")
+    qs = billing_filter(Organization.objects.order_by("name"), billing)
     if status:
         qs = qs.filter(status=status)
     if q and q.strip():
@@ -230,6 +245,50 @@ def company(request, org_id: UUID):
         "addon_subscriptions": [sub(s, s.addon.name) for s in
                                 AddonSubscription.objects.filter(org=o).select_related("addon")
                                 .order_by("-created_at")[:10]],
+    }  # fmt: skip
+
+
+class ConsoleCompanyMemberOut(Schema):
+    user_id: UUID
+    name: str
+    email: str
+    role: str
+    # with `seat_purchase_id`: they already hold an active seat from that package
+    has_seat: bool = False
+
+
+class ConsoleCompanyMembersOut(Schema):
+    items: list[ConsoleCompanyMemberOut]
+
+
+@router.get("/companies/{org_id}/members", response=ConsoleCompanyMembersOut)
+def company_members(
+    request, org_id: UUID, q: str = "", seat_purchase_id: UUID | None = None, limit: int = 20
+):
+    """A company's current members, for picking who gets a seat (search by name or email)."""
+    staff(request, "companies")
+    o = get_object_or_404(Organization, pk=org_id)
+    qs = OrgMember.objects.filter(org=o, removed_at__isnull=True).select_related("user")
+    term = html.plain(q, 100).strip()
+    if term:
+        qs = qs.filter(Q(user__email__icontains=term) | Q(user__full_name__icontains=term))
+    rows = list(qs.order_by("user__full_name", "user__email", "id")[: max(1, min(limit, 50))])
+    seated: set = set()
+    if seat_purchase_id and rows:
+        from apps.corporate.models import SeatAllocation
+        from apps.corporate.services import ACTIVE_ALLOC
+
+        seated = set(
+            SeatAllocation.objects.filter(ACTIVE_ALLOC, seat_purchase_id=seat_purchase_id,
+                                          user_id__in=[m.user_id for m in rows])
+            .values_list("user_id", flat=True)
+        )  # fmt: skip
+    return {
+        "items": [
+            {"user_id": m.user_id, "name": m.user.full_name or m.user.email, "email": m.user.email,
+             "role": m.role, "has_seat": m.user_id in seated}
+            for m in rows
+        ]
     }  # fmt: skip
 
 

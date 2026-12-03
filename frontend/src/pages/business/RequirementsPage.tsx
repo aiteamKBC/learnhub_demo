@@ -1,4 +1,4 @@
-import { Archive, CalendarClock, MoreHorizontal, Pencil, Plus, RefreshCw, ShieldCheck, Users } from 'lucide-react'
+import { Archive, CalendarClock, MoreHorizontal, Pencil, Plus, RefreshCw, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -38,16 +38,16 @@ function RequirementCard({ r, thumb, admin, onEdit, onArchive }: { r: Requiremen
               {admin ? (
                 <Menu>
                   <MenuTrigger asChild>
-                    <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${r.name}`} className="-mt-1 -mr-2 sm:hidden">
+                    <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${r.name}`} className="-mt-1 -mr-2">
                       <MoreHorizontal />
                     </Button>
                   </MenuTrigger>
                   <MenuContent>
                     <MenuItem onSelect={onEdit}>
-                      <Pencil /> Edit
+                      <Pencil /> Edit requirement
                     </MenuItem>
                     <MenuItem onSelect={onArchive} className="text-danger">
-                      <Archive /> Archive
+                      <Archive /> Archive requirement
                     </MenuItem>
                   </MenuContent>
                 </Menu>
@@ -82,28 +82,19 @@ function RequirementCard({ r, thumb, admin, onEdit, onArchive }: { r: Requiremen
               <div>
                 <dt className="text-xs text-muted">Waiting for a seat</dt>
                 <dd>
-                  <Link to="/business/marketplace?tab=courses" className="font-semibold text-warning tabular hover:underline">
-                    {r.waiting_for_seat} · buy seats
+                  <span className="font-semibold text-warning tabular">{r.waiting_for_seat}</span>{' '}
+                  <Link to="/business/marketplace?tab=courses" className="text-xs font-medium text-primary hover:underline">
+                    Buy seats
                   </Link>
                 </dd>
               </div>
             ) : null}
           </dl>
-          <div className="ml-auto flex flex-col gap-2 sm:ml-2">
-            <Button variant="ghost" size="sm" asChild>
-              <Link to={`/business/matrix?req=${r.id}`}>Matrix</Link>
-            </Button>
-            {admin ? (
-              <div className="hidden flex-col gap-2 sm:flex">
-                <Button variant="secondary" size="sm" onClick={onEdit} aria-label={`Edit ${r.name}`}>
-                  <Pencil /> Edit
-                </Button>
-                <Button variant="ghost" size="sm" onClick={onArchive} aria-label={`Archive ${r.name}`} className="text-danger hover:text-danger">
-                  <Archive /> Archive
-                </Button>
-              </div>
-            ) : null}
-          </div>
+          <Button variant="secondary" size="sm" asChild className="ml-auto sm:ml-2">
+            <Link to={`/business/matrix?req=${r.id}`} aria-label={`See who has done ${r.name}`}>
+              See who
+            </Link>
+          </Button>
         </div>
       </Card>
     </li>
@@ -126,11 +117,11 @@ export function RequirementsPage() {
     <>
       <PageHeader
         title="Requirements"
-        description={admin ? 'The training people must complete, when it is due and who it applies to.' : 'The training your people must complete. Only company admins can change these.'}
+        description={admin ? 'The training people must complete, who it applies to and when it is due.' : 'The training your people must complete. Only company admins can change these.'}
         actions={
           admin ? (
             <Button onClick={openNew}>
-              <Plus /> New requirement
+              <Plus /> Add requirement
             </Button>
           ) : null
         }
@@ -152,7 +143,7 @@ export function RequirementsPage() {
             action={
               admin ? (
                 <Button onClick={openNew}>
-                  <Plus /> New requirement
+                  <Plus /> Add your first requirement
                 </Button>
               ) : undefined
             }
@@ -161,7 +152,7 @@ export function RequirementsPage() {
       ) : (
         <div className="animate-reveal grid gap-3">
           <p className="flex items-center gap-1.5 text-xs text-muted">
-            <Users className="size-3.5" aria-hidden /> {data.length} {data.length === 1 ? 'requirement' : 'requirements'}
+            <ShieldCheck className="size-3.5" aria-hidden /> {data.length} {data.length === 1 ? 'requirement' : 'requirements'}
           </p>
           <ul className="stagger grid gap-4">
             {data.map((r) => (
@@ -173,18 +164,18 @@ export function RequirementsPage() {
 
       {admin ? (
         <Dialog open={sheet.open} onOpenChange={(open) => setSheet((s) => ({ ...s, open }))}>
-          <DialogContent side="right" title={sheet.requirement ? 'Edit requirement' : 'New requirement'} description={sheet.requirement?.name} className="w-[min(680px,100vw)]">
+          <DialogContent size="lg" title={sheet.requirement ? 'Edit requirement' : 'Add a requirement'} description={sheet.requirement?.name}>
             <RequirementForm key={sheet.requirement?.id ?? 'new'} requirement={sheet.requirement} onDone={() => setSheet((s) => ({ ...s, open: false }))} />
           </DialogContent>
         </Dialog>
       ) : null}
 
       <Dialog open={!!archiving} onOpenChange={(o) => !o && setArchiving(null)}>
-        <DialogContent title="Archive this requirement?" description={archiving?.name}>
+        <DialogContent size="sm" title="Archive this requirement?" description={archiving?.name}>
           <p className="text-sm text-muted">It leaves the matrix and people are no longer asked to do it. Completion records are kept.</p>
-          <div className="mt-6 flex justify-end gap-2">
+          <div className="mt-6 flex flex-wrap justify-end gap-2">
             <DialogClose asChild>
-              <Button variant="ghost">Cancel</Button>
+              <Button variant="secondary">Cancel</Button>
             </DialogClose>
             <Button
               variant="danger"
@@ -197,7 +188,7 @@ export function RequirementsPage() {
                 })
               }
             >
-              <Archive /> Archive
+              <Archive /> Archive requirement
             </Button>
           </div>
         </DialogContent>

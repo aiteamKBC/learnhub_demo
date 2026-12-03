@@ -44,10 +44,10 @@ export function ResetPasswordPage() {
   if (reset.isSuccess) {
     return (
       <AuthShell title="Password changed">
-        <div className="animate-reveal rounded-lg border border-border bg-surface p-6 text-center">
+        <div className="animate-reveal rounded-lg border border-border bg-surface p-6 text-center shadow-sm">
           <CheckCircle2 className="mx-auto size-10 text-success" />
           <p className="mt-3 font-medium">Your new password is set.</p>
-          <p className="mt-1 text-sm text-muted">{reset.data === 'signed-in' ? "You're signed in." : 'Log in with it now.'}</p>
+          <p className="mt-1 text-sm text-muted">{reset.data === 'signed-in' ? "You're logged in." : 'Log in with it now.'}</p>
           <Button className="mt-5" asChild>
             <Link to={reset.data === 'signed-in' ? '/learn' : '/login'}>{reset.data === 'signed-in' ? 'Start learning' : 'Log in'}</Link>
           </Button>
@@ -60,10 +60,10 @@ export function ResetPasswordPage() {
   if (!valid.data || err?.fields.key) {
     return (
       <AuthShell title="This link doesn't work">
-        <div className="animate-reveal rounded-lg border border-border bg-surface p-6 text-center">
+        <div className="animate-reveal rounded-lg border border-border bg-surface p-6 text-center shadow-sm">
           <XCircle className="mx-auto size-10 text-danger" />
           <p className="mt-3 font-medium">The link has expired or was already used.</p>
-          <p className="mt-1 text-sm text-muted">Ask for a new one: it only takes a moment.</p>
+          <p className="mt-1 text-sm text-muted">Ask for a new link. It only takes a moment.</p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             <Button variant="secondary" asChild>
               <Link to="/login">Back to log in</Link>

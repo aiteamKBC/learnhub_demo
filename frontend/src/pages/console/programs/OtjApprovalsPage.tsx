@@ -67,7 +67,7 @@ function RejectDialog({ entry, onOpenChange }: { entry: OtjPending | null; onOpe
   }
   return (
     <Dialog open={!!entry} onOpenChange={onOpenChange}>
-      <DialogContent title="Don't approve these hours?" description="The learner sees your reason and can log the time again.">
+      <DialogContent size="sm" title="Don't approve these hours?" description="The learner sees your reason and can log the time again.">
         <form
           className="grid gap-4"
           onSubmit={(e) => {
@@ -83,7 +83,7 @@ function RejectDialog({ entry, onOpenChange }: { entry: OtjPending | null; onOpe
           }}
         >
           <Field label="Reason">{(p) => <Textarea {...p} rows={3} value={note} onChange={(e) => setNote(e.target.value)} minLength={3} maxLength={500} required autoFocus />}</Field>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
@@ -107,36 +107,39 @@ export function ConsoleOtjApprovalsPage() {
     return <EmptyState icon={<ShieldCheck />} title="You can't approve hours" body="Tutors approve hours for their own groups. Cohort managers approve for everyone." />
   return (
     <div className="grid gap-6">
-      <PageHeader title="Hours to approve" description="Off-the-job hours learners logged themselves. Oldest first." />
+      <PageHeader title="Hours to approve" description="Off-the-job hours your learners logged, oldest first. Select a name to see their full record." />
       {q.error ? (
         <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
       ) : !rows ? (
-        <div className="grid gap-3" aria-busy="true">
+        <div className="grid gap-4" aria-busy="true">
           {Array.from({ length: 3 }, (_, i) => (
-            <Skeleton key={i} className="h-24" />
+            <Skeleton key={i} className="h-24 rounded-lg" />
           ))}
         </div>
       ) : !rows.length ? (
-        <EmptyState icon={<ClipboardList />} title="Nothing to approve" body="New logs from your learners appear here." />
+        <EmptyState icon={<ClipboardList />} title="You're up to date" body="When a learner logs off-the-job hours, they wait here for you." />
       ) : (
-        <ul className="stagger grid gap-3 animate-reveal">
+        <ul className="stagger grid gap-4 animate-reveal">
           {rows.map((e) => (
             <li key={e.id}>
               <Card className="flex flex-wrap items-start gap-4 p-4">
-                <div className="min-w-0 flex-1">
-                  <button type="button" className="text-left font-semibold hover:text-primary hover:underline" onClick={() => setRecord(e.enrollment_id)}>
-                    {e.learner_name || e.learner_email}
-                  </button>
-                  <p className="text-xs text-muted">
-                    {e.program_title}
-                    {e.group_name ? ` · ${e.group_name}` : ''} · logged {shortDate(e.created_at)}
+                <div className="grid min-w-0 flex-1 gap-2">
+                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                    <button type="button" className="max-w-full rounded-sm text-left font-semibold break-words transition-colors duration-150 hover:text-primary hover:underline focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none" onClick={() => setRecord(e.enrollment_id)} aria-label={`Open the record of ${e.learner_name || e.learner_email}`}>
+                      {e.learner_name || e.learner_email}
+                    </button>
+                    <span className="text-xs text-muted">
+                      {e.program_title}
+                      {e.group_name ? `, ${e.group_name}` : ''}
+                    </span>
+                  </div>
+                  <p className="text-sm">
+                    <span className="text-base font-semibold tabular">{hours(e.minutes)}</span> on {dayWithWeekday(e.occurred_on)}
+                    <span className="text-xs text-muted"> (logged {shortDate(e.created_at)})</span>
                   </p>
-                  <p className="mt-2 text-sm">
-                    <span className="font-semibold tabular">{hours(e.minutes)}</span> on {dayWithWeekday(e.occurred_on)}
-                  </p>
-                  <p className="mt-1 text-sm text-muted">{e.note}</p>
+                  {e.note ? <p className="rounded-md bg-surface-2 px-3 py-2 text-sm break-words text-muted">{e.note}</p> : null}
                 </div>
-                <div className="flex shrink-0 gap-2">
+                <div className="flex shrink-0 flex-wrap gap-2">
                   <Button variant="secondary" size="sm" onClick={() => setRejecting(e)}>
                     <X /> Don't approve
                   </Button>
@@ -164,7 +167,7 @@ export function ConsoleOtjApprovalsPage() {
       {q.hasNextPage ? (
         <div className="flex justify-center">
           <Button variant="ghost" loading={q.isFetchingNextPage} onClick={() => void q.fetchNextPage()}>
-            Show more
+            Show more logs
           </Button>
         </div>
       ) : null}

@@ -60,7 +60,8 @@ class ProgramSetting(BaseModel):
     otj_amber_pct = models.PositiveSmallIntegerField(default=80)  # below this share of expected: at risk
     otj_daily_cap_min = models.PositiveSmallIntegerField(default=480)  # most a learner may log per day
     # M22 (D8, D11): company seat orders and seat swaps
-    min_seats_per_line = models.PositiveSmallIntegerField(default=2, db_default=2)
+    # 2026-12-02 (user decision): one seat is enough, everywhere
+    min_seats_per_line = models.PositiveSmallIntegerField(default=1, db_default=1)
     swap_cutoff_mode = models.CharField(
         max_length=12, choices=SwapCutoff.choices, default=SwapCutoff.NONE, db_default=SwapCutoff.NONE
     )

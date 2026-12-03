@@ -11,16 +11,20 @@ export function CardHeader({
   description,
   action,
   className,
+  level = 3,
 }: {
   title: ReactNode
   description?: ReactNode
   action?: ReactNode
   className?: string
+  /** heading level: 2 for a card directly under the page's h1, so no level is skipped */
+  level?: 2 | 3
 }) {
+  const H = level === 2 ? 'h2' : 'h3'
   return (
     <div className={cn('flex items-start justify-between gap-4 px-5 pt-5', className)}>
       <div className="min-w-0">
-        <h3 className="text-[15px] font-semibold tracking-tight text-text">{title}</h3>
+        <H className="text-[15px] font-semibold tracking-tight text-text">{title}</H>
         {description ? <p className="mt-0.5 text-[13px] text-muted">{description}</p> : null}
       </div>
       {action}

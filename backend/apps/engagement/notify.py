@@ -135,10 +135,24 @@ def mark_read(*, user, ids=None) -> int:
     return qs.update(read_at=timezone.now(), updated_at=timezone.now())
 
 
-def notify_staff(code: str, context: dict, *, url: str = "", dedupe: str = "") -> list:
-    """Tell every active platform staff member (their own preferences still apply)."""
+def notify_staff(
+    code: str, context: dict, *, url: str = "", dedupe: str = "", perms: tuple[str, ...] = ()
+) -> list:
+    """Tell the active platform staff whose roles hold any of `perms` (superusers always; every
+    staff member when `perms` is empty). The link is then a page they can open (M36). If nobody
+    holds the code, everyone hears, so an alert is never lost. Their own preferences still apply."""
+    from django.db.models import Q
+
     from apps.identity.models import User
 
     with tenant_context(staff=True):
-        staff = list(User.objects.filter(is_staff=True, is_active=True).values_list("id", flat=True))
-    return notify(staff, code, context, url=url, dedupe=dedupe)
+        staff = User.objects.filter(is_staff=True, is_active=True)
+        if perms:
+            chosen = staff.filter(
+                Q(is_superuser=True) | Q(staff_roles__role__permissions__overlap=list(perms))
+            )
+            ids = list(chosen.values_list("id", flat=True).distinct())
+        else:
+            ids = []
+        ids = ids or list(staff.values_list("id", flat=True))
+    return notify(ids, code, context, url=url, dedupe=dedupe)

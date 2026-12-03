@@ -21,6 +21,7 @@ DOMAIN_SCHEMAS = [
     "platform",
     "integrations",
     "inclusion",
+    "quality",
 ]
 
 

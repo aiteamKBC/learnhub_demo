@@ -30,8 +30,15 @@ def _instructor_status(user) -> str:
 
 def _me(user) -> dict:
     from apps.org.models import OrgBranding, OrgMember
-    from core.staff_perms import user_permissions
+    from core.staff_perms import areas_for, user_permissions
 
+    perms = user_permissions(user)
+    main_area = None  # M29: where staff land; only while their roles still open it
+    if perms:
+        from .models import StaffProfile
+
+        main_area = StaffProfile.objects.filter(user=user).values_list("main_area", flat=True).first() or None
+        main_area = main_area if main_area in areas_for(perms) else None
     members = list(
         OrgMember.objects.filter(user=user, removed_at__isnull=True)
         .select_related("org")
@@ -49,7 +56,8 @@ def _me(user) -> dict:
         "is_instructor": _instructor_status(user) == "approved",
         "instructor_status": _instructor_status(user),
         # one query for staff, none for anyone else
-        "staff_permissions": sorted(user_permissions(user)),
+        "staff_permissions": sorted(perms),
+        "staff_main_area": main_area,
         "memberships": [
             {"org_id": m.org_id, "name": m.org.name, "slug": m.org.slug, "role": m.role,
              "onboarding_state": m.org.onboarding_state,
@@ -129,3 +137,7 @@ def totp_qr(request):
 from .invite_api import router as _instructor_invites  # noqa: E402
 
 router.add_router("/instructor-invites", _instructor_invites)
+
+from .staff_invite_api import router as _staff_invites  # noqa: E402
+
+router.add_router("/staff-invites", _staff_invites)

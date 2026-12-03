@@ -60,8 +60,8 @@ function LineCard({ line, selected, onSelect }: { line: SeatLine; selected: bool
       onClick={onSelect}
       aria-pressed={selected}
       className={cn(
-        'grid gap-3 rounded-xl border bg-surface p-4 text-left transition-[border-color,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
-        selected ? 'border-primary shadow-md' : 'border-border hover:shadow-sm',
+        'grid gap-3 rounded-lg border bg-surface p-4 text-left transition-[border-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+        selected ? 'border-primary shadow-sm ring-1 ring-primary' : 'border-border hover:shadow-sm',
       )}
     >
       <span className="line-clamp-2 font-semibold break-words">{lineTitle(line)}</span>
@@ -140,7 +140,7 @@ function SwapDialog({ holder, holders, onClose }: { holder: SeatHolder; holders:
         <div className="grid gap-4">
           {to ? (
             <div className="flex items-center justify-between gap-2 rounded-lg border border-border p-3">
-              <span className="flex min-w-0 items-center gap-2.5">
+              <span className="flex min-w-0 items-center gap-3">
                 <Avatar name={to.name || to.email} size="sm" />
                 <span className="min-w-0 truncate text-sm font-medium">{to.name || to.email}</span>
               </span>
@@ -154,7 +154,7 @@ function SwapDialog({ holder, holders, onClose }: { holder: SeatHolder; holders:
           <Field label={holder.past_cutoff ? 'Why does the seat need to move?' : 'Reason (optional)'} hint={holder.past_cutoff ? 'This seat is past the swap cut-off, so a reason is needed.' : undefined}>
             {(p) => <Textarea {...p} rows={3} maxLength={2000} value={reason} onChange={(e) => setReason(e.target.value)} />}
           </Field>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button variant="secondary" onClick={onClose}>
               Cancel
             </Button>
@@ -285,7 +285,7 @@ function SwapRow({ s }: { s: SeatSwap }) {
         ) : null}
         {s.can_cancel ? (
           <Button size="sm" variant="ghost" onClick={() => cancel.mutate(s.id, done('Swap cancelled'))} loading={cancel.isPending}>
-            Cancel
+            Cancel swap
           </Button>
         ) : null}
       </div>
@@ -320,15 +320,16 @@ export function ProgramSeatsPage() {
 
   return (
     <>
-      <PageHeader title="Program seats" description="Give seats to your people, swap them, and see what you have bought." actions={buy} />
+      <PageHeader title="Programme seats" description="Seats on programmes and modules. Choose one to see who has a seat, give out the rest or swap them." actions={buy} />
+      <div className="grid gap-6">
       {paid && waiting ? (
-        <Card className="mb-4 p-4 text-sm" role="status">
+        <Card className="p-4 text-sm" role="status">
           Confirming your payment. Your new seats appear here in a moment.
         </Card>
       ) : null}
       {swaps.data?.items.length ? (
-        <Card className="mb-5 animate-reveal">
-          <CardHeader title="Seat swaps waiting" description="Swaps need your company's approval, then your training provider's." />
+        <Card className="animate-reveal">
+          <CardHeader title="Seat swaps waiting" description="A swap needs your company's approval first, then your training provider's." />
           <ul className="stagger mt-2">
             {swaps.data.items.map((s) => (
               <SwapRow key={s.id} s={s} />
@@ -338,52 +339,56 @@ export function ProgramSeatsPage() {
       ) : null}
       <QueryBlock query={{ ...orders, data: orders.data ? lines : undefined }} empty={{ icon: <Armchair />, title: 'No program seats yet', body: 'Buy seats on a program or a module, then give them to your people.', action: buy }}>
         {() => (
-          <div className="grid gap-5">
-            <div className="stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          // the seat lines on the left, the chosen line's holders beside them
+          <div className="grid items-start gap-6 xl:grid-cols-[20rem_minmax(0,1fr)]">
+            <section aria-label="What you have bought" className="stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
               {lines.map((l) => (
                 <LineCard key={l.id} line={l} selected={l.id === line?.id} onSelect={() => setSelected(l.id)} />
               ))}
-            </div>
+            </section>
             {line ? <Holders key={line.id} line={line} canBuy={!!orders.data?.can_buy} exponent={orders.data?.exponent ?? 2} /> : null}
-            <Card>
-              <CardHeader title="Orders" />
-              <Table>
-                <thead>
-                  <tr>
-                    <Th>Date</Th>
-                    <Th className="hidden sm:table-cell">Items</Th>
-                    <Th>Total</Th>
-                    <Th>Status</Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(orders.data?.items ?? []).map((o) => (
-                    <Tr key={o.id}>
-                      <Td className="whitespace-nowrap">{shortDate(o.paid_at ?? o.created_at)}</Td>
-                      <Td className="hidden sm:table-cell">{o.lines.reduce((n, l) => n + l.seats, 0)} seats</Td>
-                      <Td className="tabular">{money(o.total_minor, o.currency, orders.data?.exponent)}</Td>
-                      <Td>
-                        <StatusBadge map={ORDER_STATUS} status={o.status} />
-                      </Td>
-                    </Tr>
-                  ))}
-                </tbody>
-              </Table>
-            </Card>
           </div>
         )}
       </QueryBlock>
       {lines.length && orders.data?.can_buy ? (
-        <section className="mt-8 grid gap-3" aria-labelledby="invite-with-seats">
+        <section className="grid gap-3" aria-labelledby="invite-with-seats">
           <div>
-            <h2 id="invite-with-seats" className="text-base font-semibold tracking-tight">
-              Invite people with a seat
+            <h2 id="invite-with-seats" className="text-base font-semibold">
+              Invite new people onto a seat
             </h2>
-            <p className="text-sm text-muted">New people get an email to join, with their seat waiting for them.</p>
+            <p className="text-[13px] text-muted">For people not in your company yet. They get an email to join, with their seat waiting for them.</p>
           </div>
           <InviteTeam />
         </section>
       ) : null}
+      {orders.data?.items.length ? (
+        <Card>
+          <CardHeader title="Order history" description="Every seat order, newest first" />
+          <Table>
+            <thead>
+              <tr>
+                <Th>Date</Th>
+                <Th className="hidden sm:table-cell">Seats</Th>
+                <Th>Total</Th>
+                <Th>Status</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {orders.data.items.map((o) => (
+                <Tr key={o.id}>
+                  <Td className="whitespace-nowrap">{shortDate(o.paid_at ?? o.created_at)}</Td>
+                  <Td className="hidden sm:table-cell">{o.lines.reduce((n, l) => n + l.seats, 0)} seats</Td>
+                  <Td className="tabular">{money(o.total_minor, o.currency, orders.data?.exponent)}</Td>
+                  <Td>
+                    <StatusBadge map={ORDER_STATUS} status={o.status} />
+                  </Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Table>
+        </Card>
+      ) : null}
+      </div>
     </>
   )
 }

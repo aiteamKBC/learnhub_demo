@@ -140,7 +140,7 @@ def update_template(*, template: CertificateTemplate, by, **changes) -> Certific
 
 def _submitted(t: CertificateTemplate, by) -> None:
     _tell_staff("staff_template_submitted", {"template": t.name, "name": by.full_name or by.email.split("@")[0]},
-                url=f"/console/approvals?tab=templates&item={t.id}", dedupe=f"template:{t.id}:{t.updated_at.timestamp()}")  # fmt: skip
+                url=f"/curriculum/approvals?tab=templates&item={t.id}", dedupe=f"template:{t.id}:{t.updated_at.timestamp()}")  # fmt: skip
 
 
 @transaction.atomic

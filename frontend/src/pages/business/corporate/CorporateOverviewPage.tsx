@@ -1,4 +1,4 @@
-import { Armchair, CalendarDays, ClipboardList, GraduationCap, LifeBuoy, PoundSterling, Send, UserCheck } from 'lucide-react'
+import { Armchair, CalendarDays, ClipboardList, GraduationCap, LifeBuoy, PoundSterling, Send, Store, UserCheck } from 'lucide-react'
 
 import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -33,7 +33,7 @@ function Kpis() {
     <div className="stagger grid gap-4 animate-reveal sm:grid-cols-2 xl:grid-cols-4">
       <StatCard label="Seats bought" value={<CountUp value={d.total_seats_purchased} />} icon={<Armchair />} />
       <StatCard label="Seats given" value={<CountUp value={d.seats_allocated} />} icon={<UserCheck />} tone="success" hint={`${d.seats_available} free`} />
-      <StatCard label="Live groups" value={<CountUp value={d.active_cohorts} />} icon={<CalendarDays />} tone="info" hint={d.pending_requests ? `${d.pending_requests} ${d.pending_requests === 1 ? 'request' : 'requests'} under review` : undefined} />
+      <StatCard label="Live training groups" value={<CountUp value={d.active_cohorts} />} icon={<CalendarDays />} tone="info" hint={d.pending_requests ? `${d.pending_requests} ${d.pending_requests === 1 ? 'request' : 'requests'} under review` : undefined} />
       {admin ? (
         <StatCard label="Total spent" value={<CountUp value={d.total_spend_minor} format={(n) => gbp(Math.round(n))} />} icon={<PoundSterling />} tone="warning" />
       ) : (
@@ -63,7 +63,7 @@ function ProgressTab() {
             {rows.map((r, i) => (
               <Tr key={`${r.user_id}-${r.course_title}-${i}`}>
                 <Td>
-                  <div className="flex min-w-0 items-center gap-2.5">
+                  <div className="flex min-w-0 items-center gap-3">
                     <Avatar name={r.user_name} size="sm" className="hidden sm:inline-flex" />
                     <span className="min-w-0">
                       <span className="block max-w-[12rem] truncate font-medium">{r.user_name}</span>
@@ -136,18 +136,15 @@ export function CorporateOverviewPage() {
   return (
     <>
       <PageHeader
-        title="Company training"
-        description="Seats, live groups and how your people are getting on."
+        title="Training overview"
+        description="The training your company has bought, and how your people are getting on with it."
         actions={
           <>
             <Button asChild variant="secondary">
-              <Link to="/business/live-bookings">Short-course live training</Link>
-            </Button>
-            <Button asChild variant="secondary">
-              <Link to="/support"><LifeBuoy /> B2B support</Link>
+              <Link to="/support"><LifeBuoy /> Get help</Link>
             </Button>
             <Button asChild>
-              <Link to="/business/packages">Course packages</Link>
+              <Link to="/business/marketplace"><Store /> Buy training</Link>
             </Button>
           </>
         }
@@ -156,14 +153,14 @@ export function CorporateOverviewPage() {
         <Kpis />
         <Card className="p-5">
           <Tabs defaultValue="progress">
-            <TabsList aria-label="Report">
-              <TabsTrigger value="progress">Progress</TabsTrigger>
+            <TabsList aria-label="What to show">
+              <TabsTrigger value="progress">Course progress</TabsTrigger>
               <TabsTrigger value="attendance">Live attendance</TabsTrigger>
             </TabsList>
-            <TabsContent value="progress" className="-mx-5 mt-4">
+            <TabsContent value="progress" className="-mx-5">
               <ProgressTab />
             </TabsContent>
-            <TabsContent value="attendance" className="-mx-5 mt-4">
+            <TabsContent value="attendance" className="-mx-5">
               <AttendanceTab />
             </TabsContent>
           </Tabs>

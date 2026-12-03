@@ -77,7 +77,7 @@ function Preview({ name, logo, primary, accent }: { name: string; logo: string; 
                 <CompanyMark name={name} logoUrl={logo} className="size-6" />
                 <span className="truncate text-xs font-semibold">{name}</span>
               </span>
-              <span className="ml-auto hidden h-6 w-24 items-center gap-1 rounded-md border border-border px-1.5 text-[10px] text-subtle sm:flex">
+              <span className="ml-auto hidden h-6 w-24 items-center gap-1 rounded-md border border-border px-1.5 text-[11px] text-subtle sm:flex">
                 <Search className="size-3" /> Search
               </span>
             </div>
@@ -183,7 +183,7 @@ export function CompanySettingsPage() {
                 <Label htmlFor="company-name">Company name</Label>
                 <Input id="company-name" value={company.name} readOnly aria-describedby="company-name-hint" />
                 <p id="company-name-hint" className="text-[13px] text-muted">
-                  To change it, contact LearnHub support.
+                  To change it, contact support.
                 </p>
               </div>
               <div className="flex items-start gap-3 rounded-lg border border-border p-4">
@@ -213,7 +213,7 @@ export function CompanySettingsPage() {
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-warning-soft text-warning">
                   <Bell className="size-[18px]" />
                 </span>
-                <p className="text-sm text-muted">Reminder timing is set on each requirement. Contact LearnHub support to change how long records are kept.</p>
+                <p className="text-sm text-muted">Reminder timing is set on each requirement. Contact support to change how long records are kept.</p>
               </div>
             </CardBody>
           </Card>

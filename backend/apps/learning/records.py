@@ -232,10 +232,16 @@ def decide(*, entry: OtjEntry, approve: bool, note: str, by) -> OtjEntry:
 
 # ---------------------------------------------------------------- reads
 def otj_summary(
-    enrollment: Enrollment, today: date | None = None, *, by_status: dict | None = None, program_setting=None
+    enrollment: Enrollment,
+    today: date | None = None,
+    *,
+    by_status: dict | None = None,
+    program_setting=None,
+    weeks: list | None = None,
 ) -> dict:
     """Counted minutes, pending minutes, expected-so-far and the RAG (D14). A list page passes
-    `by_status` ({status: minutes}) and the program setting it fetched for the whole page."""
+    `by_status` ({status: minutes}) and the program setting it fetched for the whole page; a cohort
+    report (M34) also passes the cohort's dated `weeks`, worked out once."""
     today = today or timezone.localdate()
     if by_status is None:
         rows = OtjEntry.objects.filter(enrollment=enrollment).values("status").annotate(m=Sum("minutes"))
@@ -244,11 +250,12 @@ def otj_summary(
     s = program_setting if program_setting is not None else setting(enrollment.course_id)
     expected = target = None
     if s.otj_target_mode != "none" and s.otj_target_value and enrollment.cohort_id:
-        from apps.delivery import selectors as delivery
+        if weeks is None:
+            from apps.delivery import selectors as delivery
 
-        cohort = enrollment.cohort
-        cohort.program = enrollment.course
-        weeks = [w for m in delivery.schedule(cohort).modules for w in m.weeks]
+            cohort = enrollment.cohort
+            cohort.program = enrollment.course
+            weeks = [w for m in delivery.schedule(cohort).modules for w in m.weeks]
         # Only the learner's own span counts (a late joiner can't log days before they joined),
         # and a week is owed once it has ended, not on its first day.
         joined = timezone.localtime(enrollment.enrolled_at).date()

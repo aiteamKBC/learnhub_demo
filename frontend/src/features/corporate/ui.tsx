@@ -86,8 +86,8 @@ export function PersonPicker({
                 disabled={disabled}
                 onClick={() => onPick({ user_id: p.user_id, name: p.name, email: p.email })}
                 className={cn(
-                  'flex w-full min-w-0 items-center gap-2.5 rounded-lg px-2 py-2 text-left text-sm transition-colors duration-150',
-                  'hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-none disabled:opacity-50',
+                  'flex w-full min-w-0 items-center gap-3 rounded-lg px-2 py-2 text-left text-sm transition-colors duration-150',
+                  'hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none disabled:opacity-50',
                 )}
               >
                 <Avatar name={p.name || p.email} size="sm" />

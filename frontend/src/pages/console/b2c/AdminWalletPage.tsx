@@ -28,7 +28,7 @@ export function AdminWalletPage() {
   const [selected, setSelected] = useState<{ id: string; name: string; email: string } | null>(null)
 
   return (
-    <div className="space-y-6">
+    <div className="grid gap-6">
       <PageHeader title="Token wallets" description="Look up a learner to view and adjust their token balance. Every adjustment needs a reason and is audited." />
       {selected ? (
         <WalletDetail user={selected} onBack={() => setSelected(null)} />
@@ -45,11 +45,11 @@ function StudentPicker({ q, setQ, onPick }: { q: string; setQ: (v: string) => vo
   return (
     <Card>
       <CardHeader title="Find a learner" />
-      <div className="p-4">
+      <div className="p-5">
         <SearchBox value={q} onChange={setQ} label="Search learners" placeholder="Search by name or email…" />
         {!q.trim() ? (
           <p className="mt-4 flex items-center gap-2 text-sm text-muted">
-            <Search className="size-4" /> Type a name or email to begin.
+            <Search className="size-4 shrink-0" aria-hidden /> Type a name or email to begin.
           </p>
         ) : search.isLoading ? (
           <Skeleton className="mt-4 h-40 rounded-lg" />
@@ -59,7 +59,8 @@ function StudentPicker({ q, setQ, onPick }: { q: string; setQ: (v: string) => vo
           <EmptyState className="mt-4" icon={<Search />} title="No learners found" body="Try a different name or email." />
         ) : (
           <>
-            <Table className="mt-4">
+            <div className="-mx-5 mt-4 border-t border-border">
+            <Table>
               <thead>
                 <Tr>
                   <Th>Name</Th>
@@ -72,7 +73,7 @@ function StudentPicker({ q, setQ, onPick }: { q: string; setQ: (v: string) => vo
                 {rows.map((r) => (
                   <Tr key={r.id}>
                     <Td className="font-medium">{r.name || '—'}</Td>
-                    <Td className="text-muted">{r.email}</Td>
+                    <Td className="max-w-[28ch] truncate text-muted">{r.email}</Td>
                     <Td>
                       <Badge tone={r.status === 'active' ? 'success' : 'neutral'} className="capitalize">
                         {r.status}
@@ -87,6 +88,7 @@ function StudentPicker({ q, setQ, onPick }: { q: string; setQ: (v: string) => vo
                 ))}
               </tbody>
             </Table>
+            </div>
             {search.hasNextPage ? (
               <Button variant="secondary" className="mt-3" loading={search.isFetchingNextPage} onClick={() => void search.fetchNextPage()}>
                 Load more
@@ -104,10 +106,10 @@ function WalletDetail({ user, onBack }: { user: { id: string; name: string; emai
   const ledger = useAdminWalletLedger(user.id)
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="grid gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-lg font-semibold">{user.name || user.email}</p>
+          <p className="truncate text-base font-semibold">{user.name || user.email}</p>
           <p className="truncate text-sm text-muted">{user.email}</p>
         </div>
         <Button variant="ghost" size="sm" onClick={onBack}>
@@ -135,14 +137,14 @@ function WalletDetail({ user, onBack }: { user: { id: string; name: string; emai
           <AdjustForm userId={user.id} who={user.name || user.email} balance={wallet.data?.balance.balance ?? 0} />
 
           <Card>
-            <CardHeader title="Grants" description={`${wallet.data?.grants.length ?? 0} most recent`} />
-            <div className="overflow-x-auto">
+            <CardHeader title="Token grants" description={`The ${wallet.data?.grants.length ?? 0} most recent batches of tokens, with what is left of each.`} />
+            <div className="mt-3">
               <Table>
                 <thead>
                   <Tr>
                     <Th>Source</Th>
-                    <Th>Amount</Th>
-                    <Th>Remaining</Th>
+                    <Th className="text-right">Amount</Th>
+                    <Th className="text-right">Remaining</Th>
                     <Th>Granted</Th>
                     <Th>Expires</Th>
                     <Th>Note</Th>
@@ -152,8 +154,8 @@ function WalletDetail({ user, onBack }: { user: { id: string; name: string; emai
                   {wallet.data?.grants.map((g) => (
                     <Tr key={g.id}>
                       <Td>{SOURCE[g.source] ?? words(g.source)}</Td>
-                      <Td className="tabular-nums">{count(g.amount)}</Td>
-                      <Td className="tabular-nums">{count(g.remaining)}</Td>
+                      <Td className="text-right tabular-nums">{count(g.amount)}</Td>
+                      <Td className="text-right tabular-nums">{count(g.remaining)}</Td>
                       <Td className="whitespace-nowrap text-muted">{dateTime(g.granted_at)}</Td>
                       <Td className="whitespace-nowrap text-muted">{g.expires_at ? dateTime(g.expires_at) : '—'}</Td>
                       <Td className="max-w-[18ch] truncate text-muted">{g.note || '—'}</Td>
@@ -165,22 +167,22 @@ function WalletDetail({ user, onBack }: { user: { id: string; name: string; emai
           </Card>
 
           <Card>
-            <CardHeader title="Ledger" description="Every movement, newest first" />
+            <CardHeader title="Token history" description="Every token in and out, newest first." />
             {ledger.isLoading ? (
-              <Skeleton className="m-4 h-32 rounded-lg" />
+              <Skeleton className="m-5 h-32 rounded-lg" />
             ) : ledger.error ? (
               <ErrorState message="We couldn't load the ledger." onRetry={() => void ledger.refetch()} />
             ) : !ledger.data?.length ? (
-              <p className="p-4 text-sm text-muted">No ledger entries.</p>
+              <p className="p-5 text-sm text-muted">No ledger entries.</p>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="mt-3">
                 <Table>
                   <thead>
                     <Tr>
                       <Th>When</Th>
                       <Th>Kind</Th>
-                      <Th>Amount</Th>
-                      <Th>Balance after</Th>
+                      <Th className="text-right">Amount</Th>
+                      <Th className="text-right">Balance after</Th>
                       <Th>Note</Th>
                     </Tr>
                   </thead>
@@ -189,11 +191,11 @@ function WalletDetail({ user, onBack }: { user: { id: string; name: string; emai
                       <Tr key={e.id}>
                         <Td className="whitespace-nowrap text-muted">{dateTime(e.created_at)}</Td>
                         <Td>{KIND[e.kind] ?? words(e.kind)}</Td>
-                        <Td className={`tabular-nums ${e.amount < 0 ? 'text-danger' : 'text-success'}`}>
+                        <Td className={`text-right tabular-nums ${e.amount < 0 ? 'text-danger' : 'text-success'}`}>
                           {e.amount > 0 ? '+' : ''}
                           {count(e.amount)}
                         </Td>
-                        <Td className="tabular-nums">{count(e.balance_after)}</Td>
+                        <Td className="text-right tabular-nums">{count(e.balance_after)}</Td>
                         <Td className="max-w-[24ch] truncate text-muted">{e.note || '—'}</Td>
                       </Tr>
                     ))}
@@ -238,8 +240,8 @@ function AdjustForm({ userId, who, balance }: { userId: string; who: string; bal
   return (
     <Card>
       <CardHeader title="Adjust balance" description="Add or remove tokens. A reason is required and audited." />
-      <div className="grid gap-4 p-4 sm:grid-cols-[auto_1fr] sm:items-start">
-        <div className="flex gap-2">
+      <div className="grid gap-4 p-5 sm:grid-cols-[auto_1fr] sm:items-start">
+        <div className="flex flex-wrap gap-2">
           <Button type="button" variant={sign > 0 ? 'primary' : 'secondary'} onClick={() => setSign(1)} aria-pressed={sign > 0}>
             <PlusCircle /> Add
           </Button>

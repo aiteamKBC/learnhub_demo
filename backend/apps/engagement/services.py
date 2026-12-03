@@ -264,7 +264,8 @@ def _ticket_opened(ticket: Ticket, requester) -> None:
     notify.notify([requester.id], "ticket_opened", context, url=f"/support/{ticket.id}",
                   dedupe=f"ticket-opened:{ticket.id}")  # fmt: skip
     notify.notify_staff("staff_ticket_new", {**context, "name": requester.full_name or requester.email},
-                        url=f"/console/communications?ticket={ticket.id}", dedupe=f"staff-ticket:{ticket.id}")  # fmt: skip
+                        url=f"/support-desk/tickets?ticket={ticket.id}", dedupe=f"staff-ticket:{ticket.id}",
+                        perms=("support.manage",))  # fmt: skip
 
 
 @transaction.atomic
@@ -337,7 +338,8 @@ def reply(*, ticket: Ticket, author, body: str, internal: bool = False, attachme
                       dedupe=f"ticket-msg:{msg.id}")  # fmt: skip
     elif not is_staff:
         notify.notify_staff("staff_ticket_reply", {**context, "name": author.full_name or author.email},
-                            url=f"/console/communications?ticket={ticket.id}", dedupe=f"staff-ticket-msg:{msg.id}")  # fmt: skip
+                            url=f"/support-desk/tickets?ticket={ticket.id}", dedupe=f"staff-ticket-msg:{msg.id}",
+                            perms=("support.manage",))  # fmt: skip
     return msg
 
 

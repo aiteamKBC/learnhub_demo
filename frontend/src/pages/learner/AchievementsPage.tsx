@@ -24,6 +24,10 @@ export function AchievementsPage() {
   const total = q.data?.length ?? 0
   const n = useCountUp(earned, !!q.data)
   const fill = useFill(total ? (earned / total) * 100 : 0, !!q.data)
+  const groups = [
+    { title: 'Earned', list: (q.data ?? []).filter((b) => b.earned_at) },
+    { title: 'Still to earn', list: (q.data ?? []).filter((b) => !b.earned_at) },
+  ]
 
   return (
     <>
@@ -33,7 +37,7 @@ export function AchievementsPage() {
       ) : q.isLoading ? (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
           {Array.from({ length: 8 }, (_, i) => (
-            <Skeleton key={i} className="h-44 rounded-xl" />
+            <Skeleton key={i} className="h-44 rounded-lg" />
           ))}
         </div>
       ) : !total ? (
@@ -43,7 +47,7 @@ export function AchievementsPage() {
       ) : (
         <>
           <Card className="mb-6 flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
-            <span className="flex size-12 items-center justify-center rounded-xl bg-warning-soft text-warning">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-warning-soft text-warning">
               <Trophy className="size-6" />
             </span>
             <div className="min-w-0 flex-1">
@@ -53,20 +57,26 @@ export function AchievementsPage() {
               </p>
             </div>
             <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-2 sm:w-64">
-              <div className="h-full rounded-full bg-gradient-to-r from-chart-3 to-primary transition-[width] duration-700 ease-out" style={{ width: `${fill}%` }} />
+              <div className="h-full rounded-full bg-gradient-to-r from-chart-3 to-primary transition-[width] duration-300 ease-out motion-reduce:transition-none" style={{ width: `${fill}%` }} />
             </div>
           </Card>
+          {/* earned first, then what's still to earn: two groups, so progress reads at a glance */}
+          {groups.map(({ title, list }) => list.length ? (
+          <section key={title} aria-label={title} className="mb-8 last:mb-0">
+          <h2 className="mb-3 text-base font-semibold">
+            {title} <span className="font-normal text-muted tabular">({list.length})</span>
+          </h2>
           <ul className="stagger grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
-            {q.data!.map((b) => {
+            {list.map((b) => {
               const got = !!b.earned_at
               return (
-                <li key={b.code} className={cn('group flex flex-col items-center rounded-xl border bg-surface p-5 text-center shadow-sm transition-all', got ? 'border-chart-3/40 hover:-translate-y-0.5 hover:shadow' : 'border-dashed border-border')}>
-                  <span className={cn('relative flex size-16 items-center justify-center [clip-path:polygon(25%_5%,75%_5%,100%_50%,75%_95%,25%_95%,0_50%)] transition-transform duration-300', got ? 'bg-gradient-to-br from-chart-3 to-primary text-white group-hover:scale-110' : 'bg-surface-2 text-subtle')}>
+                <li key={b.code} className={cn('group flex flex-col items-center rounded-lg border bg-surface p-5 text-center shadow-sm', got ? 'border-chart-3/40' : 'border-dashed border-border')}>
+                  <span className={cn('relative flex size-16 items-center justify-center [clip-path:polygon(25%_5%,75%_5%,100%_50%,75%_95%,25%_95%,0_50%)] transition-transform duration-300 motion-reduce:transition-none', got ? 'bg-gradient-to-br from-chart-3 to-primary text-white group-hover:scale-110' : 'bg-surface-2 text-subtle')}>
                     <BadgeIcon name={b.icon} className="size-7" />
                   </span>
                   <p className={cn('mt-3 text-sm font-semibold', !got && 'text-muted')}>{b.name}</p>
                   <p className="mt-1 text-xs text-muted">{b.description}</p>
-                  <p className="mt-auto pt-3 text-[11px] font-medium">
+                  <p className="mt-auto pt-3 text-xs font-medium">
                     {got ? (
                       <span className="text-success">Earned {shortDate(b.earned_at!)}</span>
                     ) : (
@@ -79,6 +89,8 @@ export function AchievementsPage() {
               )
             })}
           </ul>
+          </section>
+          ) : null)}
         </>
       )}
     </>

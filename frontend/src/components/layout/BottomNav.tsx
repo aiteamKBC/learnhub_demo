@@ -22,7 +22,7 @@ export function BottomNav() {
               <NavLink
                 to={to}
                 end={'end' in rest}
-                className={({ isActive }) => cn('flex h-15 flex-col items-center justify-center gap-1 text-[11px] font-medium', isActive ? 'text-primary' : 'text-muted')}
+                className={({ isActive }) => cn('flex h-15 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors duration-150', isActive ? 'text-primary' : 'text-muted')}
               >
                 {({ isActive }) => (
                   <>

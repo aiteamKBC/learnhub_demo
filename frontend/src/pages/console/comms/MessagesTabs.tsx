@@ -69,22 +69,22 @@ function Composer({ kind }: { kind: 'broadcast' | 'announcement' }) {
             )}
           </div>
           <div className="grid gap-3 rounded-lg border border-border p-3">
-            <label className="flex items-center justify-between gap-3 text-sm">
-              <span><span className="font-medium">In the app</span><span className="block text-xs text-muted">Shows in the notification bell</span></span>
+            <label className="flex min-h-10 items-center justify-between gap-3 text-sm">
+              <span className="min-w-0"><span className="font-medium">In the app</span><span className="block text-xs text-muted">Shows in the notification bell</span></span>
               <Switch checked={v.send_in_app} onCheckedChange={(c) => setV({ ...v, send_in_app: c })} aria-label="Send in the app" />
             </label>
-            <label className="flex items-center justify-between gap-3 text-sm">
-              <span><span className="font-medium">By email</span><span className="block text-xs text-muted">People who turned these emails off are skipped</span></span>
+            <label className="flex min-h-10 items-center justify-between gap-3 text-sm">
+              <span className="min-w-0"><span className="font-medium">By email</span><span className="block text-xs text-muted">People who turned these emails off are skipped</span></span>
               <Switch checked={v.send_email} onCheckedChange={(c) => setV({ ...v, send_email: c })} aria-label="Send by email" />
             </label>
             {kind === 'announcement' ? (
               <>
-                <label className="flex items-center justify-between gap-3 text-sm">
-                  <span><span className="font-medium">Site banner</span><span className="block text-xs text-muted">Across the top of every page</span></span>
+                <label className="flex min-h-10 items-center justify-between gap-3 text-sm">
+                  <span className="min-w-0"><span className="font-medium">Site banner</span><span className="block text-xs text-muted">Across the top of every page</span></span>
                   <Switch checked={!!v.show_as_banner} onCheckedChange={(c) => setV({ ...v, show_as_banner: c })} aria-label="Show as a site banner" />
                 </label>
                 {v.show_as_banner ? (
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid gap-4 sm:grid-cols-2">
                     <Field label="Banner from" hint="Empty: now">{(p) => <Input {...p} type="datetime-local" onChange={(e) => setV({ ...v, banner_starts_at: toIso(e.target.value) })} />}</Field>
                     <Field label="Banner until" hint="Empty: until you end it">{(p) => <Input {...p} type="datetime-local" onChange={(e) => setV({ ...v, banner_ends_at: toIso(e.target.value) })} />}</Field>
                   </div>
@@ -94,22 +94,22 @@ function Composer({ kind }: { kind: 'broadcast' | 'announcement' }) {
           </div>
           {/* preview: how it looks in the notification list */}
           <div className="rounded-lg border border-dashed border-border-strong bg-surface-2/50 p-3" aria-label="Preview">
-            <p className="text-[11px] font-medium tracking-wider text-subtle uppercase">Preview</p>
+            <p className="text-xs font-medium text-subtle">Preview</p>
             <div className="mt-2 flex gap-3 rounded-md bg-surface p-3 shadow-sm">
-              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary-soft text-primary"><BellRing className="size-4" /></span>
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary-soft text-primary"><BellRing className="size-4" aria-hidden /></span>
               <div className="min-w-0 text-sm">
-                <p className="font-medium">{v.title || 'Your title'}</p>
+                <p className="font-medium break-words">{v.title || 'Your title'}</p>
                 <p className="line-clamp-3 text-muted">{v.body || 'Your message'}</p>
               </div>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <span className="text-sm text-muted" aria-live="polite">
-              <Users className="mr-1 inline size-4" />
+            <span className="inline-flex items-center gap-1.5 text-sm text-muted tabular" aria-live="polite">
+              <Users className="size-4 shrink-0" aria-hidden />
               {count.data ? `${count.data.count.toLocaleString('en-GB')} people` : '…'}
             </span>
             <Button type="submit" className="ml-auto" disabled={!ready}>
-              <Send /> {kind === 'announcement' ? 'Publish' : 'Send'}
+              <Send /> {kind === 'announcement' ? 'Publish announcement' : 'Send notification'}
             </Button>
           </div>
         </form>
@@ -124,12 +124,12 @@ function Composer({ kind }: { kind: 'broadcast' | 'announcement' }) {
             ? `It goes to ${count.data?.count.toLocaleString('en-GB') ?? '…'} people (${AUDIENCES[v.audience]?.toLowerCase()})${v.send_email ? ', including by email' : ''}. This can't be undone.`
             : 'It shows as a site banner only.'
         }
-        confirmLabel={kind === 'announcement' ? 'Publish' : 'Send now'}
+        confirmLabel={kind === 'announcement' ? 'Publish announcement' : 'Send now'}
         loading={send.isPending}
         onConfirm={() =>
           send.mutate(v, {
             onSuccess: (b) => {
-              toast.success(`Sent to ${b.recipient_count.toLocaleString('en-GB')} people`)
+              toast.success(`${kind === 'announcement' ? 'Published' : 'Sent'} to ${b.recipient_count.toLocaleString('en-GB')} people`)
               setConfirm(false)
               setV(blank)
             },
@@ -147,19 +147,19 @@ function BroadcastList({ kind }: { kind: 'broadcast' | 'announcement' }) {
   const [ending, setEnding] = useState<ConsoleBroadcast | null>(null)
   return (
     <Card className="min-w-0">
-      <CardHeader title={kind === 'announcement' ? 'Announcements' : 'Sent broadcasts'} />
+      <CardHeader title={kind === 'announcement' ? 'Published announcements' : 'Sent notifications'} description="Newest first, with how many people each one reached and read." />
       {error ? (
         <ErrorState message={error.message} onRetry={() => void refetch()} />
       ) : isLoading ? (
-        <div className="grid gap-3 p-4">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-16" />)}</div>
+        <div className="grid gap-3 p-5">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-16" />)}</div>
       ) : !data?.length ? (
         <EmptyState icon={kind === 'announcement' ? <Megaphone /> : <Send />} title={kind === 'announcement' ? 'No announcements yet' : 'Nothing sent yet'} body="What you send appears here with how many people it reached." />
       ) : (
-        <ul className="stagger grid divide-y divide-border">
+        <ul className="stagger mt-3 grid divide-y divide-border border-t border-border">
           {data.map((b) => (
-            <li key={b.id} className="grid gap-1 px-5 py-3.5 text-sm">
+            <li key={b.id} className="grid gap-1 px-5 py-3 text-sm">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium">{b.title}</span>
+                <span className="min-w-0 font-medium break-words">{b.title}</span>
                 {b.banner_live ? <StatusPill status="live" label="Banner showing" /> : b.show_as_banner ? <StatusPill status="ended" label="Banner ended" /> : null}
                 <span className="ml-auto text-xs text-muted">{b.sent_at ? relativeDate(b.sent_at) : ''}</span>
               </div>
@@ -168,7 +168,7 @@ function BroadcastList({ kind }: { kind: 'broadcast' | 'announcement' }) {
                 <span>{b.company ?? AUDIENCES[b.audience]}</span>
                 <span className="tabular">{b.recipient_count.toLocaleString('en-GB')} people</span>
                 {b.send_in_app ? <span className="tabular">{b.read_count.toLocaleString('en-GB')} read</span> : null}
-                {b.send_email ? <span className="inline-flex items-center gap-1"><Mail className="size-3" /> email</span> : null}
+                {b.send_email ? <span className="inline-flex items-center gap-1"><Mail className="size-3" aria-hidden /> email</span> : null}
                 <span>by {b.sent_by}</span>
                 {b.banner_live ? (
                   <Button variant="link" size="sm" className="ml-auto text-danger" onClick={() => setEnding(b)}>
@@ -212,7 +212,7 @@ function NotificationLog() {
   const rows = log.data?.pages.flatMap((p) => p.items) ?? []
   return (
     <Card className="min-w-0">
-      <div className="flex flex-wrap items-center gap-3 border-b border-border p-4">
+      <div className="flex flex-wrap items-center gap-3 border-b border-border px-5 py-4">
         <h2 className="text-base font-semibold">Sent notifications</h2>
         <div className="grid w-full gap-2 sm:grid-cols-2 xl:ml-auto xl:w-auto xl:grid-cols-[14rem_12rem]">
           <Input icon={<Search />} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Email or title" aria-label="Search notifications" />
@@ -225,12 +225,12 @@ function NotificationLog() {
       {log.error ? (
         <ErrorState message={log.error.message} onRetry={() => void log.refetch()} />
       ) : log.isLoading ? (
-        <div className="grid gap-3 p-4">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-10" />)}</div>
+        <div className="grid gap-3 p-5">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-10" />)}</div>
       ) : !rows.length ? (
         <EmptyState icon={<Bell />} title="Nothing matches" body="Notifications people receive are listed here." />
       ) : (
         <div className="animate-reveal">
-          <div className="overflow-x-auto">
+          <div>
             <Table>
               <thead>
                 <tr>
@@ -314,24 +314,24 @@ function TemplateEditor({ t }: { t: ConsoleTemplate }) {
       </div>
       <div className="flex flex-wrap gap-1.5" aria-label="Placeholders you can use">
         {t.placeholders.map((p) => (
-          <button key={p} type="button" className="rounded-md bg-primary-soft px-2 py-0.5 font-mono text-xs text-primary-soft-text hover:bg-primary-soft/70" onClick={() => setV({ ...v, body: `${v.body}{${p}}` })} title="Add to the message">
+          <button key={p} type="button" className="rounded-md bg-primary-soft px-2 py-1 font-mono text-xs text-primary-soft-text transition-colors duration-150 hover:bg-primary-soft/70 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none" onClick={() => setV({ ...v, body: `${v.body}{${p}}` })} title="Add to the message">
             {`{${p}}`}
           </button>
         ))}
       </div>
       <Field label="Title (and email subject)">{(p) => <Input {...p} maxLength={200} value={v.title} onChange={(e) => setV({ ...v, title: e.target.value })} />}</Field>
       <Field label="Message">{(p) => <Textarea {...p} maxLength={5000} value={v.body} onChange={(e) => setV({ ...v, body: e.target.value })} className="min-h-24" />}</Field>
-      <div className="flex flex-wrap gap-5 text-sm">
-        <label className="flex items-center gap-2"><Switch checked={v.is_active} onCheckedChange={(c) => setV({ ...v, is_active: c })} aria-label="Active" /> Active</label>
-        <label className="flex items-center gap-2"><Switch checked={v.email_enabled} onCheckedChange={(c) => setV({ ...v, email_enabled: c })} aria-label="Also send by email" /> Also send by email</label>
+      <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        <label className="flex min-h-10 items-center gap-2"><Switch checked={v.is_active} onCheckedChange={(c) => setV({ ...v, is_active: c })} aria-label="Active" /> Active</label>
+        <label className="flex min-h-10 items-center gap-2"><Switch checked={v.email_enabled} onCheckedChange={(c) => setV({ ...v, email_enabled: c })} aria-label="Also send by email" /> Also send by email</label>
       </div>
       {error ? <p role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p> : null}
       <div className="rounded-lg border border-dashed border-border-strong bg-surface-2/50 p-3">
-        <p className="text-[11px] font-medium tracking-wider text-subtle uppercase">Preview with sample values</p>
+        <p className="text-xs font-medium text-subtle">Preview with sample values</p>
         {preview.data ? (
           <div className="mt-2 text-sm">
             <p className="font-medium">{preview.data.title}</p>
-            <p className="text-muted">{preview.data.body}</p>
+            <p className="break-words whitespace-pre-line text-muted">{preview.data.body}</p>
           </div>
         ) : (
           <Skeleton className="mt-2 h-10" />
@@ -363,7 +363,7 @@ export function TemplatesTab() {
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
       <Card className="min-w-0">
-        <div className="grid gap-2 border-b border-border p-3">
+        <div className="grid gap-2 border-b border-border p-4">
           <Input icon={<Search />} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search templates" aria-label="Search templates" />
           <NativeSelect aria-label="Filter by audience" value={audience} onChange={(e) => setAudience(e.target.value)}>
             <option value="">Everyone</option>
@@ -378,9 +378,9 @@ export function TemplatesTab() {
           <ul className="stagger max-h-[60vh] overflow-y-auto p-1.5" aria-label="Notification templates">
             {rows.map((t) => (
               <li key={t.code}>
-                <button type="button" aria-current={current?.code === t.code} onClick={() => setCode(t.code)} className={cn('w-full rounded-md px-3 py-2 text-left text-sm transition-colors', current?.code === t.code ? 'bg-primary-soft text-primary-soft-text' : 'hover:bg-surface-2')}>
-                  <span className="flex items-center gap-2">
-                    <span className="truncate font-mono text-xs">{t.code}</span>
+                <button type="button" aria-current={current?.code === t.code} onClick={() => setCode(t.code)} className={cn('w-full rounded-md px-3 py-2 text-left text-sm transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none', current?.code === t.code ? 'bg-primary-soft text-primary-soft-text' : 'hover:bg-surface-2')}>
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="min-w-0 truncate font-mono text-xs">{t.code}</span>
                     {t.is_active ? null : <Badge tone="neutral">Off</Badge>}
                   </span>
                   <span className="block truncate text-xs text-muted">{t.title}</span>

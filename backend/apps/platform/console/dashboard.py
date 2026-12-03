@@ -1,7 +1,7 @@
 """Console > Dashboard (mockup 26): KPIs for a date range vs the period before, sales,
 pending approvals, payout requests, needs attention, recent activity and health tiles."""
 
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from uuid import UUID
 
 from django.db.models import Count, Q, Sum
@@ -18,7 +18,16 @@ from apps.payouts.models import Payout, PayoutRequest
 
 from ..models import OutboxEvent, WebhookEvent
 from . import healthchecks, metrics
-from .common import ConsoleKpiOut, ConsolePointOut, ConsoleRangeOut, kpi, parse_range, router, staff
+from .common import (
+    ConsoleKpiOut,
+    ConsolePointOut,
+    ConsoleRangeOut,
+    kpi,
+    parse_range,
+    router,
+    staff,
+    staff_any,
+)
 
 
 class ConsoleSalesSummaryOut(Schema):
@@ -60,17 +69,6 @@ class ConsoleOverviewOut(Schema):
     approvals: ConsoleApprovalCountsOut
     payout_requests: ConsolePayoutRequestSummaryOut
     attention: list[ConsoleAttentionOut]
-
-
-class ConsoleDashboardActivityOut(Schema):
-    kind: str  # course_submitted | course_published | instructor_applied | payout_requested | order | ticket | subscription
-    text: str
-    at: datetime
-    url: str
-
-
-class ConsoleDashboardActivityListOut(Schema):
-    items: list[ConsoleDashboardActivityOut]
 
 
 class ConsoleOutboxFailOut(Schema):
@@ -193,54 +191,11 @@ def overview(request, range: str = "30d", start: date | None = None, end: date |
     }  # fmt: skip
 
 
-def _gbp(minor: int) -> str:
-    return f"£{minor / 100:,.2f}"
-
-
-@router.get("/activity", response=ConsoleDashboardActivityListOut)
-def activity(request, limit: int = 10):
-    """The latest things that happened on the platform, newest first, each with a link."""
-    staff(request, "finance")
-    limit = max(1, min(limit, 30))
-    items: list[dict] = []
-    for v in (
-        CourseVersion.objects.filter(submitted_at__isnull=False)
-        .select_related("course")
-        .order_by("-submitted_at")[:limit]
-    ):
-        items.append({"kind": "course_submitted", "at": v.submitted_at, "url": f"/console/approvals?version={v.id}",
-                      "text": f"Course submitted for approval: “{v.course.title}”"})  # fmt: skip
-    for v in (
-        CourseVersion.objects.filter(published_at__isnull=False)
-        .select_related("course")
-        .order_by("-published_at")[:limit]
-    ):
-        items.append({"kind": "course_published", "at": v.published_at, "url": f"/console/courses?course={v.course_id}",
-                      "text": f"Course approved and published: “{v.course.title}”"})  # fmt: skip
-    for p in InstructorProfile.objects.select_related("user").order_by("-created_at")[:limit]:
-        items.append({"kind": "instructor_applied", "at": p.created_at, "url": f"/console/instructors?user={p.user_id}",
-                      "text": f"New instructor application: {p.user.full_name or p.user.email}"})  # fmt: skip
-    for q in PayoutRequest.objects.select_related("user").order_by("-created_at")[:limit]:
-        items.append({"kind": "payout_requested", "at": q.created_at, "url": "/console/payouts?tab=requests",
-                      "text": f"Payout request from {q.user.full_name or q.user.email} ({_gbp(q.amount_gbp_minor)})"})  # fmt: skip
-    for o in Order.objects.filter(paid_at__isnull=False).order_by("-paid_at")[:limit]:
-        items.append({"kind": "order", "at": o.paid_at, "url": f"/console/sales?order={o.id}",
-                      "text": f"New order {str(o.id)[-8:].upper()} ({_gbp(o.gbp_total_minor)})"})  # fmt: skip
-    for t in Ticket.objects.order_by("-created_at")[:limit]:
-        items.append({"kind": "ticket", "at": t.created_at, "url": f"/console/communications?ticket={t.id}",
-                      "text": f"Support ticket {t.reference}: {t.subject}"})  # fmt: skip
-    for ev in SubscriptionEvent.objects.filter(kind__in=("created", "cancelled")).order_by("-at")[:limit]:
-        verb = "started" if ev.kind == "created" else "cancelled"
-        items.append({"kind": "subscription", "at": ev.at, "url": "/console/subscriptions?tab=changes",
-                      "text": f"Subscription {verb}{f': {ev.to_value or ev.from_value}' if ev.to_value or ev.from_value else ''}"})  # fmt: skip
-    items.sort(key=lambda i: i["at"], reverse=True)
-    return {"items": items[:limit]}
-
-
 @router.get("/health", response=ConsoleHealthOut)
 def health(request):
-    """Background machinery and outside services: anything stuck or failing shows up here."""
-    staff(request, "finance")
+    """Background machinery and outside services: anything stuck or failing shows up here. The
+    Admin console's home shows it (M35); finance staff kept it from the old dashboard."""
+    staff_any(request, "settings.manage", "finance.view")
     stuck = timezone.now() - timedelta(minutes=10)
     return {
         "tiles": healthchecks.tiles(),

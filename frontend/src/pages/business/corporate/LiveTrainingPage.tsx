@@ -46,7 +46,7 @@ function CancelRequest({ r }: { r: TrainingRequest }) {
       <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
         Cancel
       </Button>
-      <DialogContent title="Cancel this request?" description={`We will stop planning ${r.course_title} for your team.`}>
+      <DialogContent size="sm" title="Cancel this request?" description={`We will stop planning ${r.course_title} for your team.`}>
         <div className="flex flex-wrap justify-end gap-2">
           <DialogClose asChild>
             <Button variant="secondary">Keep it</Button>
@@ -80,7 +80,7 @@ function Requests() {
           {(rows) => (
             <ul className="stagger divide-y divide-border">
               {rows.map((r) => (
-                <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+                <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
                   <div className="min-w-0">
                     <p className="truncate font-medium">{r.course_title}</p>
                     <p className="text-xs text-muted">
@@ -166,7 +166,7 @@ function Attendees({ b, admin }: { b: LiveBooking; admin: boolean }) {
             <ul className="stagger grid gap-1">
               {rows.map((a) => (
                 <li key={a.id} className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5">
-                  <span className="flex min-w-0 items-center gap-2.5">
+                  <span className="flex min-w-0 items-center gap-3">
                     <Avatar name={a.user_name} size="sm" />
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-medium">{a.user_name}</span>
@@ -232,7 +232,7 @@ function PayButton({ b }: { b: LiveBooking }) {
 function BookingDetail({ b, admin, onClose }: { b: LiveBooking; admin: boolean; onClose: () => void }) {
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent side="right" title={b.course_title} description={b.cohort_title || (b.intake ? `${b.intake} group` : 'Live training group')}>
+      <DialogContent size="md" title={b.course_title} description={b.cohort_title || (b.intake ? `${b.intake} group` : 'Live training group')}>
         <div className="grid gap-6">
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge map={BOOKING_STATUS} status={b.status} />
@@ -265,7 +265,7 @@ function BookingCard({ b, onOpen }: { b: LiveBooking; onOpen: () => void }) {
   return (
     <Card className="flex flex-col gap-3 p-5">
       <div className="flex items-start justify-between gap-2">
-        <h3 className="line-clamp-2 font-semibold">{b.course_title}</h3>
+        <h3 className="min-w-0 line-clamp-2 font-semibold">{b.course_title}</h3>
         <StatusBadge map={BOOKING_STATUS} status={b.status} />
       </div>
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">

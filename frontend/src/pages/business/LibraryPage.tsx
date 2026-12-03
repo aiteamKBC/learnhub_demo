@@ -24,14 +24,14 @@ const STATUS: Record<string, { label: string; tone: 'success' | 'info' | 'neutra
   expired: { label: 'Expired', tone: 'warning' },
 }
 
-/** Who has this course and how far they are (side sheet). */
+/** Who has this course and how far they are (a modal). */
 function ProgressSheet({ course, onClose }: { course: LibraryCourse | null; onClose: () => void }) {
   const { data, isLoading, error, refetch } = useAssignments(course?.id ?? null)
   return (
     <Dialog open={!!course} onOpenChange={(o) => !o && onClose()}>
       {course ? (
-        <DialogContent side="right" title={course.title} description="Who has this course and how far they are" className="w-[min(640px,100vw)]">
-          <div className="grid gap-4 p-4">
+        <DialogContent size="lg" title={course.title} description="Who has this course and how far they are">
+          <div className="grid gap-4">
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-lg border border-border p-3">
                 <p className="text-xs text-muted">Assigned</p>
@@ -58,7 +58,7 @@ function ProgressSheet({ course, onClose }: { course: LibraryCourse | null; onCl
             ) : data.length === 0 ? (
               <EmptyState className="py-8" icon={<Users />} title="Nobody has it yet" body="Assign it to people or whole teams." />
             ) : (
-              <ul className="stagger grid gap-1 animate-reveal">
+              <ul className="stagger grid gap-2 animate-reveal">
                 {data.map((r) => {
                   const s = STATUS[r.status] ?? { label: r.status, tone: 'neutral' as const }
                   return (
@@ -71,7 +71,7 @@ function ProgressSheet({ course, onClose }: { course: LibraryCourse | null; onCl
                         </div>
                         <Badge tone={s.tone}>{s.label}</Badge>
                       </div>
-                      <div className="mt-2.5 flex items-center gap-2">
+                      <div className="mt-3 flex items-center gap-2">
                         <Progress value={r.progress_pct} tone={r.status === 'completed' ? 'success' : 'primary'} label={`${r.name}: ${Math.round(r.progress_pct)}% done`} />
                         <span className="w-9 shrink-0 text-right text-xs text-muted tabular">{Math.round(r.progress_pct)}%</span>
                       </div>
@@ -90,11 +90,11 @@ function ProgressSheet({ course, onClose }: { course: LibraryCourse | null; onCl
 function LibraryCard({ c, onProgress }: { c: LibraryCourse; onProgress: () => void }) {
   const pct = c.assigned ? (c.completed / c.assigned) * 100 : 0
   return (
-    <Card className="flex flex-col p-2.5 transition-all hover:-translate-y-0.5 hover:border-border-strong hover:shadow">
+    <Card className="flex flex-col p-2.5">
       <div className="relative">
         <CourseThumb src={c.thumbnail_url} title={c.title} />
         <Badge tone={c.ownership === 'organization' ? 'primary' : 'neutral'} className="absolute top-2 left-2 shadow-sm">
-          {c.ownership === 'organization' ? 'Your company' : 'LearnHub'}
+          {c.ownership === 'organization' ? 'Your company' : 'Catalogue'}
         </Badge>
         {/* bought courses: each person takes a seat (null: free, the company's own or in its plan) */}
         {c.seats_free != null ? (
@@ -157,7 +157,7 @@ export function LibraryPage() {
     <>
       <PageHeader
         title="Course library"
-        description="Courses your company can assign: your own, and the ones you bought seats on in the Marketplace."
+        description="Courses your company can give to people: the ones you made, and the ones you bought seats on. Select a course to see who has it."
         actions={
           <Button asChild>
             <Link to="/business/assign">
@@ -166,12 +166,12 @@ export function LibraryPage() {
           </Button>
         }
       />
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <Tabs value={source || 'all'} onValueChange={(v) => setParams(v === 'all' ? {} : { source: v }, { replace: true })}>
           <TabsList aria-label="Where courses come from" className="border-b-0">
-            <TabsTrigger value="all">All</TabsTrigger>
-            <TabsTrigger value="company">Company</TabsTrigger>
-            <TabsTrigger value="platform">LearnHub</TabsTrigger>
+            <TabsTrigger value="all">All courses</TabsTrigger>
+            <TabsTrigger value="company">Your own</TabsTrigger>
+            <TabsTrigger value="platform">From the catalogue</TabsTrigger>
           </TabsList>
         </Tabs>
         <div className="w-full sm:w-72">

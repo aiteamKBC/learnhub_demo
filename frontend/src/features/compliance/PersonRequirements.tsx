@@ -72,7 +72,7 @@ function ExtendForm({ memberId, status, onDone }: { memberId: string; status: Pe
     )
   }
   return (
-    <FormShell title="Extend the due date" onCancel={onDone} onSubmit={submit} pending={extend.isPending} submitLabel="Extend">
+    <FormShell title="Extend the due date" onCancel={onDone} onSubmit={submit} pending={extend.isPending} submitLabel="Save new date">
       <Field label="New due date" error={error} hint={status.due_at ? `Currently due ${shortDate(status.due_at)}` : undefined}>
         {(p) => <Input type="date" min={tomorrow()} value={day} onChange={(e) => setDay(e.target.value)} {...p} />}
       </Field>
@@ -99,7 +99,7 @@ function ExemptForm({ memberId, status, onDone }: { memberId: string; status: Pe
     )
   }
   return (
-    <FormShell title="Exempt from this requirement" onCancel={onDone} onSubmit={submit} pending={exempt.isPending} submitLabel="Exempt">
+    <FormShell title="Exempt from this requirement" onCancel={onDone} onSubmit={submit} pending={exempt.isPending} submitLabel="Grant exemption">
       <Field label="Reason" error={errors.reason} hint="Shown in the history and the audit trail.">
         {(p) => <Textarea maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} className="min-h-20" {...p} />}
       </Field>
@@ -129,11 +129,11 @@ function RecordForm({ memberId, status, onDone }: { memberId: string; status: Pe
     )
   }
   return (
-    <FormShell title="Record a completion" onCancel={onDone} onSubmit={submit} pending={record.isPending} submitLabel="Record">
+    <FormShell title="Record a completion" onCancel={onDone} onSubmit={submit} pending={record.isPending} submitLabel="Record completion">
       <Field label="Completed on" error={errors.day}>
         {(p) => <Input type="date" max={today()} value={day} onChange={(e) => setDay(e.target.value)} {...p} />}
       </Field>
-      <Field label="Note" error={errors.note} hint="For example: external certificate seen, number 12345.">
+      <Field label="Evidence" error={errors.note} hint="What you saw, for example an external certificate and its number.">
         {(p) => <Textarea maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} className="min-h-20" {...p} />}
       </Field>
     </FormShell>
@@ -167,7 +167,7 @@ function RevokeConfirm({ memberId, exemption, onDone }: { memberId: string; exem
     revoke.mutate(exemption.id, { onSuccess: () => (toast.success('Exemption revoked'), onDone()), onError: (err) => toast.error(errorText(err)) })
   }
   return (
-    <FormShell title="Revoke this exemption?" onCancel={onDone} onSubmit={submit} pending={revoke.isPending} submitLabel="Revoke" tone="danger">
+    <FormShell title="Revoke this exemption?" onCancel={onDone} onSubmit={submit} pending={revoke.isPending} submitLabel="Revoke exemption" tone="danger">
       <p className="text-[13px] text-muted">The requirement applies to this person again from today.</p>
     </FormShell>
   )
@@ -253,7 +253,7 @@ function RequirementItem({ memberId, status, records, exemptions, open, onToggle
 
   return (
     <li className="rounded-lg border border-border bg-surface">
-      <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={open ? bodyId : undefined}className="flex w-full items-start gap-3 rounded-lg p-4 text-left transition-colors hover:bg-surface-2/60">
+      <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={open ? bodyId : undefined} className="flex w-full items-start gap-3 rounded-lg p-4 text-left transition-colors hover:bg-surface-2/60">
         <div className="min-w-0 flex-1">
           <p className="font-medium break-words">{status.name}</p>
           <p className="mt-0.5 truncate text-[13px] text-muted">{status.course_title}</p>
@@ -261,7 +261,7 @@ function RequirementItem({ memberId, status, records, exemptions, open, onToggle
         <Badge tone={s.tone} dot>
           {s.label}
         </Badge>
-        <ChevronDown aria-hidden className={cn('mt-0.5 size-4 shrink-0 text-muted transition-transform duration-200', open && 'rotate-180')} />
+        <ChevronDown aria-hidden className={cn('mt-0.5 size-4 shrink-0 text-muted transition-transform duration-200 motion-reduce:transition-none', open && 'rotate-180')} />
       </button>
       {open ? (
         <div id={bodyId} className="animate-reveal grid gap-4 border-t border-border p-4">
@@ -291,22 +291,8 @@ function RequirementItem({ memberId, status, records, exemptions, open, onToggle
               ))}
           </dl>
 
+          {/* the everyday action first; the admin-only changes after it */}
           <div className="flex flex-wrap gap-2">
-            {admin ? (
-              <>
-                <Button size="sm" variant="secondary" onClick={() => setPanel({ kind: 'extend' })} aria-pressed={panel?.kind === 'extend'}>
-                  <CalendarPlus /> Extend
-                </Button>
-                <Button size="sm" variant="secondary" onClick={() => setPanel({ kind: 'record' })} aria-pressed={panel?.kind === 'record'}>
-                  <ClipboardCheck /> Record completion
-                </Button>
-                {status.status !== 'exempt' ? (
-                  <Button size="sm" variant="secondary" onClick={() => setPanel({ kind: 'exempt' })} aria-pressed={panel?.kind === 'exempt'}>
-                    <ShieldOff /> Exempt
-                  </Button>
-                ) : null}
-              </>
-            ) : null}
             {!nothingDue ? (
               <Button
                 size="sm"
@@ -316,6 +302,21 @@ function RequirementItem({ memberId, status, records, exemptions, open, onToggle
               >
                 <BellRing /> Send reminder
               </Button>
+            ) : null}
+            {admin ? (
+              <>
+                <Button size="sm" variant="secondary" onClick={() => setPanel({ kind: 'record' })} aria-pressed={panel?.kind === 'record'}>
+                  <ClipboardCheck /> Record completion
+                </Button>
+                <Button size="sm" variant="secondary" onClick={() => setPanel({ kind: 'extend' })} aria-pressed={panel?.kind === 'extend'}>
+                  <CalendarPlus /> Extend due date
+                </Button>
+                {status.status !== 'exempt' ? (
+                  <Button size="sm" variant="secondary" onClick={() => setPanel({ kind: 'exempt' })} aria-pressed={panel?.kind === 'exempt'}>
+                    <ShieldOff /> Exempt
+                  </Button>
+                ) : null}
+              </>
             ) : null}
           </div>
 

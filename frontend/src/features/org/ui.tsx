@@ -26,7 +26,7 @@ export function ComplianceMiniBar({ compliant, total, overdue }: { compliant: nu
     <div ref={ref} className="flex min-w-[120px] items-center gap-2">
       <Tooltip content={`${compliant} of ${total} requirements in date`}>
         <div className="h-1.5 w-20 overflow-hidden rounded-full bg-surface-2" role="img" aria-label={`${compliant} of ${total} requirements in date`}>
-          <div className="h-full rounded-full transition-[width] duration-700 ease-out" style={{ width: `${shown}%`, background: tone }} />
+          <div className="h-full rounded-full transition-[width] duration-300 ease-out motion-reduce:transition-none" style={{ width: `${shown}%`, background: tone }} />
         </div>
       </Tooltip>
       <span className="text-xs text-muted tabular">
@@ -110,9 +110,9 @@ export function UnitPicker({ units, value, onChange, label = 'Units' }: { units:
             return (
               <li key={id}>
                 <Badge tone={i === 0 ? 'primary' : 'neutral'} className="gap-1.5 py-1 pr-1">
-                  {u?.name ?? 'Unknown unit'}
-                  {i === 0 ? <span className="text-[10px] uppercase opacity-80">primary</span> : null}
-                  <button type="button" className="rounded-full p-0.5 hover:bg-black/10" aria-label={`Remove ${u?.name ?? 'unit'}`} onClick={() => onChange(value.filter((v) => v !== id))}>
+                  {u?.name ?? 'Unknown location'}
+                  {i === 0 ? <span className="text-[11px] opacity-80">primary</span> : null}
+                  <button type="button" className="rounded-full p-0.5 hover:bg-black/10" aria-label={`Remove ${u?.name ?? 'location'}`} onClick={() => onChange(value.filter((v) => v !== id))}>
                     <X className="size-3" />
                   </button>
                 </Badge>
@@ -130,8 +130,8 @@ export function UnitPicker({ units, value, onChange, label = 'Units' }: { units:
         search={units.length > 8 ? { value: q, onChange: setQ, placeholder: `Find a unit` } : undefined}
         render={(u) => (
           <span className="flex items-center gap-2" style={{ paddingLeft: unitLevel(u, units) * 14 }}>
-            <span className="truncate">{u.name}</span>
-            <span className="text-xs text-subtle capitalize">{u.kind}</span>
+            <span className="min-w-0 truncate">{u.name}</span>
+            <span className="shrink-0 text-xs text-subtle capitalize">{u.kind}</span>
           </span>
         )}
       />

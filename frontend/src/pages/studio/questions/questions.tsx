@@ -158,9 +158,9 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
         {d.answers.length} {d.answers.length === 1 ? 'answer' : 'answers'}
       </h3>
       {d.answers.length ? (
-        <ul className="stagger grid gap-2.5">
+        <ul className="stagger grid gap-3">
           {d.answers.map((a) => (
-            <li key={a.id} className={cn('rounded-xl border bg-surface p-4 shadow-sm', a.is_instructor ? 'border-primary/40' : 'border-border')}>
+            <li key={a.id} className={cn('rounded-lg border bg-surface p-4 shadow-sm', a.is_instructor ? 'border-primary/40' : 'border-border')}>
               <div className="flex flex-wrap items-center gap-2.5">
                 <Avatar name={a.author.name} src={a.author.avatar_url} size="sm" />
                 <p className="text-sm font-medium">{a.author.name}</p>
@@ -191,7 +191,7 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
             },
           )
         }}
-        className="rounded-xl border border-border bg-surface p-3 shadow-sm"
+        className="rounded-lg border border-border bg-surface p-3 shadow-sm"
       >
         <label htmlFor="studio-answer" className="sr-only">
           Your answer

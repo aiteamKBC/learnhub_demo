@@ -27,7 +27,7 @@ function Kpis({ onCreate }: { onCreate: () => void }) {
   const { data, isLoading } = useTicketKpis()
   if (isLoading || !data) {
     return (
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-[repeat(4,minmax(0,1fr))_auto]">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4" aria-busy="true">
         {Array.from({ length: 4 }, (_, i) => (
           <Skeleton key={i} className="h-[118px] rounded-lg" />
         ))}
@@ -164,17 +164,23 @@ function Thread({ id, onClose }: { id: string; onClose?: () => void }) {
             </span>
           </span>
           <span className="text-xs text-muted">
-            Created {relativeDate(d.created_at)} · {TICKET_CATEGORIES[d.category] ?? d.category}
-            {d.assigned_to ? ` · with ${d.assigned_to}` : ''}
+            {TICKET_CATEGORIES[d.category] ?? d.category}, opened {relativeDate(d.created_at)}.
+            {d.assigned_to ? ` Assigned to ${d.assigned_to}.` : ' Not assigned yet.'}
           </span>
         </div>
-        <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
-          <NativeSelect aria-label="Status" value={d.status} disabled={update.isPending} onChange={(e) => change({ status: e.target.value }, 'Status updated')}>
-            {Object.entries(TICKET_STATUSES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-          </NativeSelect>
-          <NativeSelect aria-label="Priority" value={d.priority} disabled={update.isPending} onChange={(e) => change({ priority: e.target.value }, 'Priority updated')}>
-            {Object.entries(PRIORITIES).map(([k, l]) => <option key={k} value={k}>{l} priority</option>)}
-          </NativeSelect>
+        <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+          <label className="grid gap-1 text-xs font-medium text-muted">
+            Status
+            <NativeSelect value={d.status} disabled={update.isPending} onChange={(e) => change({ status: e.target.value }, 'Status updated')}>
+              {Object.entries(TICKET_STATUSES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </NativeSelect>
+          </label>
+          <label className="grid gap-1 text-xs font-medium text-muted">
+            Priority
+            <NativeSelect value={d.priority} disabled={update.isPending} onChange={(e) => change({ priority: e.target.value }, 'Priority updated')}>
+              {Object.entries(PRIORITIES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </NativeSelect>
+          </label>
           <Button variant="secondary" onClick={() => change({ assign_to_me: true }, 'Assigned to you')}>
             <UserCheck /> Assign to me
           </Button>
@@ -183,17 +189,17 @@ function Thread({ id, onClose }: { id: string; onClose?: () => void }) {
 
       <ol className="stagger grid gap-3 p-4 sm:p-5" aria-label="Conversation">
         {d.messages.map((m) => (
-          <li key={m.id} className={cn('rounded-lg border p-3.5 text-sm', m.internal ? 'border-warning/40 bg-warning-soft/60' : m.is_staff ? 'border-primary/25 bg-primary-soft/40' : 'border-border bg-surface')}>
+          <li key={m.id} className={cn('rounded-lg border p-4 text-sm', m.internal ? 'border-warning/40 bg-warning-soft/60' : m.is_staff ? 'border-primary/25 bg-primary-soft/40' : 'border-border bg-surface')}>
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="font-semibold text-text">{m.author}</span>
+              <span className="min-w-0 font-semibold break-words text-text">{m.author}</span>
               {m.internal ? <Badge tone="warning"><Lock /> Internal note</Badge> : m.is_staff ? <Badge tone="primary">Staff</Badge> : null}
               <span className="ml-auto text-muted">{relativeDate(m.created_at)}</span>
             </div>
             {/* body_html is cleaned on the server (nh3) */}
             <div className="prose-sm mt-2 break-words [&_a]:text-primary [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5" dangerouslySetInnerHTML={{ __html: m.body_html }} />
             {m.attachment ? (
-              <button type="button" className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-medium hover:bg-surface-2" onClick={() => void openTicketFile(d.id, m.id).catch((e: Error) => toast.error(e.message))}>
-                <Paperclip className="size-3.5" /> {m.attachment.name}
+              <button type="button" className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-medium transition-colors duration-150 hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none" onClick={() => void openTicketFile(d.id, m.id).catch((e: Error) => toast.error(e.message))}>
+                <Paperclip className="size-3.5 shrink-0" aria-hidden /> <span className="truncate">{m.attachment.name}</span>
               </button>
             ) : null}
           </li>
@@ -201,7 +207,7 @@ function Thread({ id, onClose }: { id: string; onClose?: () => void }) {
       </ol>
 
       <form
-        className="border-t border-border p-4 sm:p-5"
+        className="grid gap-2 border-t border-border p-4 sm:p-5"
         onSubmit={(e) => {
           e.preventDefault()
           if (file && !file.id) return toast.error('Wait for the file to finish uploading.')
@@ -218,25 +224,25 @@ function Thread({ id, onClose }: { id: string; onClose?: () => void }) {
           )
         }}
       >
-        <div role="tablist" aria-label="Message type" className="mb-2 flex gap-1">
+        <div role="tablist" aria-label="Message type" className="flex gap-1">
           {(['reply', 'note'] as const).map((k) => (
-            <button key={k} type="button" role="tab" aria-selected={mode === k} onClick={() => setMode(k)} className={cn('inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition-colors', mode === k ? (k === 'note' ? 'bg-warning-soft text-warning' : 'bg-primary-soft text-primary-soft-text') : 'text-muted hover:bg-surface-2')}>
+            <button key={k} type="button" role="tab" aria-selected={mode === k} onClick={() => setMode(k)} className={cn('inline-flex h-10 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none sm:h-8', mode === k ? (k === 'note' ? 'bg-warning-soft text-warning' : 'bg-primary-soft text-primary-soft-text') : 'text-muted hover:bg-surface-2')}>
               {k === 'note' ? <><StickyNote className="size-3.5" /> Internal note</> : <><Send className="size-3.5" /> Reply</>}
             </button>
           ))}
         </div>
         <RichText id={`reply-${id}`} label={mode === 'note' ? 'Internal note' : 'Reply'} value={body} onChange={setBody} minHeight={110} placeholder={mode === 'note' ? 'Only staff see this' : 'Type your reply'} />
-        <div className="mt-2 flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <input ref={fileRef} type="file" className="sr-only" aria-label="Attach a file" onChange={(e) => e.target.files?.[0] && void attach(e.target.files[0])} />
           <Button type="button" variant="ghost" size="sm" onClick={() => fileRef.current?.click()}>
-            <Paperclip /> Attach
+            <Paperclip /> Attach file
           </Button>
           {file ? (
-            <span className="inline-flex max-w-[14rem] items-center gap-1.5 truncate rounded-md bg-surface-2 px-2 py-1 text-xs">
-              {file.id ? <Paperclip className="size-3" /> : <Loader2 className="size-3 animate-spin" />}
+            <span className="inline-flex max-w-56 min-w-0 items-center gap-1.5 rounded-md bg-surface-2 px-2 py-1 text-xs">
+              {file.id ? <Paperclip className="size-3 shrink-0" aria-hidden /> : <Loader2 className="size-3 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />}
               <span className="truncate">{file.name}</span>
               {file.id ? null : <span className="tabular">{file.pct}%</span>}
-              <button type="button" aria-label="Remove attachment" onClick={() => setFile(null)}>
+              <button type="button" aria-label="Remove attachment" className="grid size-5 shrink-0 place-items-center rounded-sm text-muted transition-colors duration-150 hover:text-text focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none" onClick={() => setFile(null)}>
                 <X className="size-3" />
               </button>
             </span>
@@ -252,15 +258,15 @@ function Thread({ id, onClose }: { id: string; onClose?: () => void }) {
 
 function TicketCard({ t, active, onOpen }: { t: ConsoleTicketRow; active: boolean; onOpen: () => void }) {
   return (
-    <button type="button" onClick={onOpen} className={cn('w-full rounded-lg border bg-surface p-3.5 text-left shadow-sm transition-colors', active ? 'border-primary' : 'border-border hover:border-border-strong')}>
+    <button type="button" onClick={onOpen} className={cn('w-full rounded-lg border bg-surface p-3 text-left shadow-sm transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none', active ? 'border-primary' : 'border-border hover:border-border-strong')}>
       <div className="flex items-center gap-2 text-xs">
         <span className="font-mono font-semibold">{t.reference}</span>
         <StatusPill status={t.status} label={TICKET_STATUSES[t.status]} />
         <span className="ml-auto text-muted">{relativeDate(t.last_message_at)}</span>
       </div>
-      <p className="mt-1.5 truncate font-medium">{t.subject}</p>
+      <p className="mt-1.5 truncate text-sm font-medium">{t.subject}</p>
       <p className="truncate text-xs text-muted">
-        {t.requester_name} · {TICKET_CATEGORIES[t.category] ?? t.category}
+        {t.requester_name}, {(TICKET_CATEGORIES[t.category] ?? t.category).toLowerCase()}
       </p>
     </button>
   )
@@ -271,25 +277,26 @@ export function TicketsTab() {
   const [status, setStatus] = useParam('status')
   const [category, setCategory] = useParam('category')
   const [priority, setPriority] = useParam('priority')
+  const [assigned, setAssigned] = useParam('assigned')
   const [q, setQ] = useUrlState('q')
   const [creating, setCreating] = useState(false)
   const debounced = useDebounced(q)
-  const filters = { status: status || 'active', category, priority, q: debounced.trim() }
+  const filters = { status: status || 'active', category, priority, q: debounced.trim(), mine: assigned === 'me', unassigned: assigned === 'none' }
   const list = useTickets(filters)
   const rows = list.data?.pages.flatMap((p) => p.items) ?? []
   const total = list.data?.pages[0]?.total ?? 0
-  const filtered = !!(debounced || category || priority || (status && status !== 'active'))
+  const filtered = !!(debounced || category || priority || assigned || (status && status !== 'active'))
 
   return (
     <div className="grid gap-6">
       <Kpis onCreate={() => setCreating(true)} />
       <div className={cn('grid gap-6', ticket && 'lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)]')}>
         <Card className="min-w-0">
-          <div className="flex flex-wrap items-center gap-3 border-b border-border p-4">
+          <div className="flex flex-wrap items-center gap-3 border-b border-border px-5 py-4">
             <h2 className="text-base font-semibold">
               Support tickets <span className="text-muted tabular">({total})</span>
             </h2>
-            <div className="grid w-full gap-2 sm:grid-cols-2 xl:ml-auto xl:w-auto xl:grid-cols-[16rem_repeat(3,9.5rem)]">
+            <div className="grid w-full gap-2 sm:grid-cols-2 xl:ml-auto xl:w-auto xl:grid-cols-[16rem_repeat(4,9.5rem)]">
               <Input icon={<Search />} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search ID, subject or person" aria-label="Search tickets" />
               <NativeSelect aria-label="Filter by status" value={status || 'active'} onChange={(e) => setStatus(e.target.value === 'active' ? '' : e.target.value)}>
                 <option value="active">Not resolved</option>
@@ -304,19 +311,24 @@ export function TicketsTab() {
                 <option value="">All priorities</option>
                 {Object.entries(PRIORITIES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
               </NativeSelect>
+              <NativeSelect aria-label="Filter by who it is assigned to" value={assigned} onChange={(e) => setAssigned(e.target.value)}>
+                <option value="">Anyone</option>
+                <option value="me">Assigned to me</option>
+                <option value="none">Nobody assigned</option>
+              </NativeSelect>
             </div>
           </div>
           {list.error ? (
             <ErrorState message={list.error.message} onRetry={() => void list.refetch()} />
           ) : list.isLoading ? (
-            <div className="grid gap-3 p-4">
+            <div className="grid gap-3 p-5">
               {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-12" />)}
             </div>
           ) : rows.length === 0 ? (
             <EmptyState icon={filtered ? <Search /> : <Inbox />} title={filtered ? 'No tickets match' : 'The queue is clear'} body={filtered ? 'Try other filters.' : 'New requests from learners, instructors and companies appear here.'} />
           ) : (
             <div className="animate-reveal">
-              <ul className={cn('stagger grid gap-2.5 p-3', ticket ? '' : 'md:hidden')}>
+              <ul className={cn('stagger grid gap-2 p-4', ticket ? '' : 'md:hidden')}>
                 {rows.map((t) => (
                   <li key={t.id}>
                     <TicketCard t={t} active={t.id === ticket} onOpen={() => setTicket(t.id)} />
@@ -339,7 +351,7 @@ export function TicketsTab() {
                     {rows.map((t) => (
                       <Tr key={t.id} className="cursor-pointer" onClick={() => setTicket(t.id)}>
                         <Td className="font-mono text-xs font-semibold">
-                          <button type="button" className="hover:text-primary" onClick={(e) => (e.stopPropagation(), setTicket(t.id))}>
+                          <button type="button" className="rounded-sm transition-colors duration-150 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none" onClick={(e) => (e.stopPropagation(), setTicket(t.id))}>
                             {t.reference}
                           </button>
                         </Td>
@@ -369,7 +381,7 @@ export function TicketsTab() {
             </Card>
             <div className="lg:hidden">
               <DetailSheet open onOpenChange={(o) => !o && setTicket('')} title="Ticket">
-                <div className="-m-4 sm:-m-5">
+                <div className="-mx-5 -my-5 sm:-mx-6">
                   <Thread key={ticket} id={ticket} />
                 </div>
               </DetailSheet>

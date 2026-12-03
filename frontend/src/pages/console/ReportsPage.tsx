@@ -78,12 +78,12 @@ function FiltersPanel({ applied, onApply, types, setTypes, onExport, exporting }
           <DateRangeSelect value={draft} onChange={(r) => setDraft({ ...draft, ...r, start: r.start, end: r.end })} />
           <p className="text-xs text-muted">{rangeLabel(draft)}</p>
         </div>
-        <fieldset className="grid gap-2.5">
+        <fieldset className="grid gap-3">
           <legend className="mb-1 text-[13px] font-medium">Report types</legend>
           {TYPES.map((t) => {
             const on = types.includes(t.key)
             return (
-              <label key={t.key} className="flex cursor-pointer items-center gap-2.5 text-sm">
+              <label key={t.key} className="flex cursor-pointer items-center gap-2 text-sm">
                 <Checkbox checked={on} onCheckedChange={() => setTypes(on ? types.filter((x) => x !== t.key) : [...types, t.key])} aria-label={t.label} />
                 {t.label}
               </label>
@@ -183,7 +183,7 @@ function TopCourses({ r, limit }: { r: ConsoleReport; limit?: number }) {
   const rows = limit ? r.top_courses.slice(0, limit) : r.top_courses
   return (
     <Card className="min-w-0">
-      <CardHeader title={<span className="inline-flex items-center gap-2"><Trophy className="size-4 text-warning" aria-hidden /> Top performing courses</span>} action={<Link to="/console/courses" className="text-[13px] font-medium text-primary hover:underline">View all courses</Link>} />
+      <CardHeader title={<span className="inline-flex items-center gap-2"><Trophy className="size-4 text-warning" aria-hidden /> Top performing courses</span>} action={<Link to="/curriculum/courses" className="text-[13px] font-medium text-primary hover:underline">View all courses</Link>} />
       {rows.length ? (
         <Table className="mt-3">
           <thead>
@@ -201,7 +201,7 @@ function TopCourses({ r, limit }: { r: ConsoleReport; limit?: number }) {
               <Tr key={c.id}>
                 <Td className="text-muted tabular">{i + 1}</Td>
                 <Td className="max-w-64">
-                  <Link to={`/console/courses?course=${c.id}`} className="block truncate font-medium hover:text-primary">{c.title}</Link>
+                  <Link to={`/curriculum/courses?course=${c.id}`} className="block truncate font-medium hover:text-primary">{c.title}</Link>
                   {c.category ? <span className="block truncate text-xs text-muted">{c.category}</span> : null}
                 </Td>
                 <Td className="text-right tabular">{count(c.enrolments)}</Td>
@@ -224,7 +224,7 @@ function TopCourses({ r, limit }: { r: ConsoleReport; limit?: number }) {
 function RecentSales({ r }: { r: ConsoleReport }) {
   return (
     <Card className="min-w-0">
-      <CardHeader title={<span className="inline-flex items-center gap-2"><ShoppingCart className="size-4 text-primary" aria-hidden /> Recent sales</span>} action={<Link to="/console/sales?tab=orders" className="text-[13px] font-medium text-primary hover:underline">View all orders</Link>} />
+      <CardHeader title={<span className="inline-flex items-center gap-2"><ShoppingCart className="size-4 text-primary" aria-hidden /> Recent sales</span>} action={<Link to="/finance/sales?tab=orders" className="text-[13px] font-medium text-primary hover:underline">View all orders</Link>} />
       {r.recent_sales.length ? (
         <Table className="mt-3">
           <thead>
@@ -336,7 +336,7 @@ function TabBody({ tab, r, show }: { tab: Tab; r: ConsoleReport; show: (t: strin
           <CardBody><AreaChart points={r.subscription_series} format={gbpShort} label="Subscription revenue per day" color="var(--chart-2)" /></CardBody>
         </Card>
         <Card className="min-w-0">
-          <CardHeader title="By plan" action={<Link to="/console/subscriptions?tab=plans" className="text-[13px] font-medium text-primary hover:underline">Manage plans</Link>} />
+          <CardHeader title="By plan" action={<Link to="/finance/subscriptions?tab=plans" className="text-[13px] font-medium text-primary hover:underline">Manage plans</Link>} />
           {r.filtered ? (
             <CardBody><p className="text-sm text-muted">Plans are not split by course. Clear the category and instructor filters to see them.</p></CardBody>
           ) : r.plans.length ? (
@@ -426,7 +426,7 @@ export function ConsoleReportsPage() {
         </TabsList>
       </Tabs>
       <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="order-2 grid min-w-0 content-start gap-5 lg:order-1">
+        <div className="order-2 grid min-w-0 content-start gap-6 lg:order-1">
           {q.error ? (
             <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
           ) : !r ? (
@@ -436,7 +436,7 @@ export function ConsoleReportsPage() {
               <Skeleton className="h-[260px]" />
             </>
           ) : (
-            <div key={tab} className={cn('grid min-w-0 gap-5 animate-reveal', q.isFetching && 'opacity-80 transition-opacity')}>
+            <div key={tab} className={cn('grid min-w-0 gap-6 animate-reveal', q.isFetching && 'opacity-80 transition-opacity')}>
               <TabBody tab={tab} r={r} show={(t) => types.includes(t)} />
             </div>
           )}

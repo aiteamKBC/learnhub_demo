@@ -71,6 +71,8 @@ page and faded out so content stays readable. Purely decorative (`aria-hidden`).
 | Console: company training / live training / refunds and departures | seats / timetable / ribbons |
 | Console: programs and a program (M18) | curriculum (module bands holding week blocks) |
 | Console: a cohort / staff roles (M18) | timetable / orgchart |
+| Staff areas (M28) default: Curriculum / Teaching / People / Finance / Support / Admin console | curriculum / timetable / orgchart / coins / bubbles / circuit |
+| Public help centre and articles (`/help`, M35) | bubbles (drawn by the page: the public layout has no art) |
 
 These pages sit inside a layout that already draws the route's artwork, so they never
 render their own `<Backdrop>` (that doubled the shapes on the B2C pages until 2026-11-15).
@@ -86,6 +88,93 @@ sidebar and page titles.
 
 New page: pick the area's variant with `<Backdrop variant="..." />` inside a
 `relative isolate` wrapper, or add a new variant to the same file in the same style.
+
+## Spacing, type and layering (standing rule, 2026-12-02)
+
+One scale, so pages look like one product. Most of it comes from the shared components (`PageHeader`, `Card`,
+`CardHeader`/`CardBody`, `StatCard`, `EmptyState`, `DialogContent`); a page only adds the gaps between them.
+
+* **Rhythm:**
+  * `PageHeader` drops its own `mb-6` when it is a direct child of a `grid` (the grid's gap spaces it), so the space
+    under a title is always 24 px.
+  * `PageHeader` (it has its own `mb-6`), then the page's sections in `grid gap-6`.
+  * Stat rows and card grids use `gap-4`.
+  * Inside a card: `CardHeader` + `CardBody` (`px-5 pt-5` / `p-5`). Never stack `mt-*` chains where a `grid gap-*`
+    works.
+  * List rows: `px-4 py-3` (or `p-3` for compact tiles) with `gap-3` between the icon, text and actions.
+  * Form fields: `grid gap-4`; a field's label and hint come from `Field`.
+* **Spacing steps:** 0.5, 1, 1.5, 2, 3, 4, 5, 6, 8 (and 10 or 12 only for page-level breathing room). 2.5 and 3.5 only
+  to line text up with an icon.
+* **Type:**
+
+  | Use | Style |
+  |---|---|
+  | Page title | `PageHeader` |
+  | Section title | `CardHeader` (15 px semibold) or `text-base font-semibold` |
+  | Body | `text-sm` |
+  | Secondary | `text-[13px] text-muted` |
+  | Captions and meta | `text-xs text-muted` or `text-xs text-subtle` |
+  | Badges and counters only | `text-[11px]` |
+
+  * No other pixel sizes (12.5, 12, 10).
+  * Labels are sentence case. No tracked capitals, unless the approved mockup shows them for that element.
+* **Corners and shadows:**
+  * A card is `rounded-lg shadow-sm`.
+  * Tiles and inputs inside a card are `rounded-md`, or `rounded-lg` for bordered tiles.
+  * Modals and floating cards are `rounded-xl shadow-lg`.
+  * Pills and avatars are `rounded-full`.
+  * Nothing in the page flow gets `shadow-md` or `shadow-lg`.
+* **Layers:**
+  * Page content: z 0–10 (a sticky table head or in-page bar is `z-10`, with a solid or blurred background).
+  * Sticky headers: `z-30`/`z-40`.
+  * Everything floating: menus, popovers, tooltips, modals and toasts all portal and use `z-50`.
+  * Never position something fixed over the header or the phone bottom bar.
+* **Motion:**
+  * Hover and press: 150 ms.
+  * Opening, revealing and switching tabs: 200–250 ms.
+  * Bars and rings filling: 300 ms.
+  * Every transition or animation that moves or resizes has a `motion-reduce:` opt-out (the global rule in
+    `index.css` is the safety net, not the plan).
+  * Only cards that are links lift or change on hover. Static cards don't.
+* **Small screens:**
+  * Every flex child that holds text gets `min-w-0`; long strings are cut with an ellipsis or wrap with
+    `break-words`.
+  * Tables sit in an `overflow-x-auto` wrapper inside their card.
+  * Tap targets are at least 40 px (`size-10`, or `h-10` on phones).
+  * Nothing has a fixed width over 340 px without `max-w-full`.
+* **Dialog footers:** `flex flex-wrap justify-end gap-2`, Cancel (`secondary`) before the main action. Inside a
+  form the footer is the form's last row (the form's `gap-4` spaces it).
+
+## Modals and menus (standing rule, 2026-12-02)
+
+No side panels. Nothing slides in from the edge of the screen.
+
+* **Forms and details open in a centred modal:** `<DialogContent size="sm|md|lg|xl">` (440, 640, 800 or 1000 px;
+  on a phone, the full width less 12 px each side).
+  * The title bar stays put and the body scrolls inside it.
+  * The body has its own padding (`px-5 py-5 sm:px-6`), so the content inside adds none.
+  * A dialog that pins a list with a footer passes `bodyClassName` (for example the question-bank picker).
+  * `DetailSheet` (console) is the `lg` modal; the name is kept so its pages didn't change.
+* **The phone navigation is a pop-up menu** (`MenuPanel`): a card that grows from the menu button at the top left.
+* **Small choices use a drop-down menu** (`components/ui/menu.tsx`) or a popover, not a dialog.
+* **Motion:** modals pop in (160 ms) and fade out (120 ms); menus scale in from their corner (150 ms); the backdrop
+  fades in. All of it is switched off by "reduce motion".
+* **Inside a console detail modal** (`features/console/ui.tsx`):
+  * group the content with `DetailSection` (a titled block);
+  * put the buttons in `DetailActions` at the foot, with risky actions (archive, suspend, delete) set apart on the right;
+  * a list with selectable rows shows `BulkBar` ("N selected", the actions, "Clear selection").
+* **Filter pills use `FilterChips`** (`components/ui/filter-chips.tsx`), never a hand-written button row.
+* **A figure that has a list behind it takes `StatCard to=…`.** The whole card is the link.
+* **Staff area homes** (`features/staff/hub.tsx`) all have the same shape:
+  * the page header and the main action;
+  * a row of figures;
+  * "Needs attention" in the main column, and a "Go to" list of the area's pages on the right (one column on a phone).
+* **Buttons name their action** ("Save offer", "Approve request", "Move seat"), never a bare "Save", "Approve" or
+  "Edit". The toast repeats the same verb.
+* **Product name and spelling:**
+  * The product name comes from the platform settings, never the literal "LearnHub", because the product is sold
+    to other providers.
+  * Write "programme" (British spelling) in UI text, and "log in" rather than "sign in".
 
 ## Page width (standing rule, 2026-11-28)
 
@@ -119,7 +208,8 @@ Each area has **one navigation list**. The sidebar, phone bottom bar, Account-pa
 
 | Area | List |
 |---|---|
-| Console | `features/console/nav.ts` |
+| Curriculum, Teaching, People, Finance, Support (M28) | `features/staff/nav.ts` |
+| Admin console (settings, audit, inclusion) | `features/console/nav.ts` |
 | Business | `features/org/nav.ts` |
 | Studio | `features/studio/nav.ts` |
 | Learner | `features/learning/nav.ts` (also `bottomNav`) |
@@ -130,6 +220,7 @@ Each area has **one navigation list**. The sidebar, phone bottom bar, Account-pa
   * `match` (extra path patterns that highlight it);
   * `count` (a key from the area's `nav-counts` endpoint);
   * `keywords` (extra words for search).
+* **Staff areas (M28):** one area per job, registered in `lib/areas.ts` (menus, artwork) and `lib/area-entry.ts` (who may enter, small enough for the main bundle). An area is open to someone when they can see at least one page of its menu; the two lists are checked against each other in development. All six share `pages/staff/StaffAreaShell.tsx` and one search. Routes are in `app/staff-routes.tsx`; old `/console/...` addresses redirect to the page's new home (`movedFromConsole`). A new staff page: add its leaf to the area's menu, its route to `staff-routes.tsx`, and its permission to the area's `enter` list if it is new.
 * `visibleNav(list, useNavWho())` filters the list. Hiding is only for comfort: the backend still refuses on its own.
 * An entry with `children` is one sidebar item. Its pages show as a tab strip (`NavTabs`) at the top of the page, and their URLs stay the same. The sidebar badge is the total of its tabs.
 * `WorkspaceLayout` takes the filtered groups. It provides:
@@ -158,14 +249,14 @@ Each area has **one navigation list**. The sidebar, phone bottom bar, Account-pa
   * Never add another `useBlocker`: React Router supports only one.
   * If the form moves on after saving, call the returned `release()` first.
   * Pass `{ query: true }` when picking another item changes only the `?query` (curriculum lessons, the marking queue).
-  * Forms in side sheets don't need it.
+  * Forms in modals don't need it.
   * Leave the app with `leavePage(url)` (same file), never `window.location.assign`: Stripe checkout, billing portals, downloads and sign-out must not trigger the browser's "Leave site?".
 * **"Needs attention":** `waitingFor(visibleNav(list, who), counts)` (`lib/nav.ts`) lists the work behind an area's badge counts, with a link to each page this person can open. The console and company dashboards show the keys listed in their `WAITING` map: when you add a count, add its wording there.
 
 ## Learning area (M2)
 
 * `/learn/:slug/lecture/:key` is the full-screen player (`pages/learn/`): curriculum
-  sidebar (drawer on phones), one stage per lecture kind, tabs for overview, notes,
+  sidebar (a "Course content" modal on phones), one stage per lecture kind, tabs for overview, notes,
   Q&A, announcements and review. `/learn/:slug` resumes; `/learn/:slug/qa/:id` and
   `/learn/:slug/announcements/:id` are the notification links.
 * Video: Bunny iframe + player.js (loaded on the first video only). Real playing time is

@@ -15,7 +15,8 @@ type Load = () => Promise<unknown>
 const loaders = new WeakMap<object, Load>()
 
 /** A page (or layout) in its own chunk. Same as React.lazy, but it can be loaded early. */
-export function named<K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) {
+// P: the component's props (staff area shells take their area, M28)
+export function named<K extends string, P extends object = object>(load: () => Promise<Record<NoInfer<K>, ComponentType<P>>>, name: K) {
   const Page = lazy(() => load().then((m) => ({ default: m[name] })))
   loaders.set(Page, load)
   return Page

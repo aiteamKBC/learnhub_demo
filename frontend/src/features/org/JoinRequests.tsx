@@ -13,12 +13,13 @@ import { useMe } from '@/features/identity/auth'
 import { relativeDate } from '@/lib/format'
 
 import { useAskToJoin, useDecideJoin, useJoinOptions, useJoinRequests } from './api'
+import { usePlatformName } from '@/features/platform/api'
 
 export function JoinRequests() {
   const q = useJoinRequests()
   const decide = useDecideJoin()
   if (q.error) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
-  if (q.isLoading) return <Skeleton className="h-28 rounded-xl" />
+  if (q.isLoading) return <Skeleton className="h-28 rounded-lg" />
   if (!q.data?.length) return null // nothing waiting: the card stays out of the way
   const act = (id: string, approve: boolean, name: string) =>
     decide.mutate(
@@ -57,6 +58,7 @@ export function JoinRequests() {
 
 /** My learning: companies the person may ask to join (their verified work email's domain). */
 export function JoinCompanyBanner() {
+  const platform = usePlatformName()
   const { data: me } = useMe()
   const q = useJoinOptions(!!me)
   const ask = useAskToJoin()
@@ -64,12 +66,12 @@ export function JoinCompanyBanner() {
   return (
     <div className="stagger mb-6 grid gap-2">
       {q.data.map((o) => (
-        <div key={o.org_id} className="flex flex-wrap items-center gap-3 rounded-xl border border-primary/30 bg-primary-soft/60 p-4 animate-reveal">
+        <div key={o.org_id} className="flex flex-wrap items-center gap-3 rounded-lg border border-primary/30 bg-primary-soft/60 p-4 animate-reveal">
           <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface text-primary">
             <Building2 className="size-5" aria-hidden />
           </span>
           <span className="min-w-0 flex-1 text-sm">
-            <span className="block font-medium">{o.name} uses LearnHub</span>
+            <span className="block font-medium">{o.name} uses {platform}</span>
             <span className="block text-muted">{o.requested ? 'You asked to join. An admin will approve it soon.' : 'Your email address is on their domain. Ask to join to get your company training.'}</span>
           </span>
           {o.requested ? (

@@ -43,7 +43,7 @@ export function SignupPage() {
   if (sent) {
     return (
       <AuthShell title="Check your inbox">
-        <div className="rounded-lg border border-border bg-surface p-6 text-center">
+        <div className="rounded-lg border border-border bg-surface p-6 text-center shadow-sm">
           <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-primary-soft text-primary-soft-text">
             <MailCheck className="size-6" />
           </span>

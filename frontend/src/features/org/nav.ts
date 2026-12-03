@@ -61,7 +61,7 @@ export const businessNav: NavGroup[] = [
         Icon: Armchair,
         children: [
           { to: '/business/seats', label: 'Course seats' },
-          { to: '/business/program-seats', label: 'Program seats', count: 'swaps_waiting', keywords: 'apprenticeship buy seats swap' },
+          { to: '/business/program-seats', label: 'Programme seats', count: 'swaps_waiting', keywords: 'apprenticeship buy seats swap' },
           { to: '/business/team', label: 'My team', keywords: 'line manager learners' },
         ],
       },

@@ -123,7 +123,7 @@ function MaintenancePage({ message, signedIn }: { message: string; signedIn: boo
   return (
     <main className="relative grid min-h-dvh place-items-center overflow-hidden bg-bg px-4">
       <Backdrop variant="circuit" />
-      <div className="relative w-full max-w-md animate-reveal rounded-2xl border border-border bg-surface p-6 text-center shadow-lg sm:p-8">
+      <div className="relative w-full max-w-md animate-reveal rounded-xl border border-border bg-surface p-6 text-center shadow-lg sm:p-8">
         <Logo className="justify-center" />
         <span className="mx-auto mt-6 grid size-14 place-items-center rounded-full bg-warning-soft text-warning">
           <Wrench className="size-6" aria-hidden />
@@ -137,7 +137,7 @@ function MaintenancePage({ message, signedIn }: { message: string; signedIn: boo
             </Button>
           ) : (
             <Button asChild variant="secondary">
-              <Link to="/login">Staff sign in</Link>
+              <Link to="/login">Staff log in</Link>
             </Button>
           )}
         </div>
@@ -172,7 +172,7 @@ function SiteBanner() {
         <button
           type="button"
           aria-label="Hide announcement"
-          className="rounded p-1 opacity-80 transition-opacity hover:opacity-100 focus-visible:outline-2 focus-visible:outline-white"
+          className="-my-1 rounded p-2 opacity-80 transition-opacity duration-150 hover:opacity-100 focus-visible:outline-2 focus-visible:outline-white"
           onClick={() => {
             setHidden(data.id)
             try {

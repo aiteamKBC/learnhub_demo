@@ -41,9 +41,10 @@ from .common import (
     router,
     staff,
 )
-from .sales import ConsoleInvoicePageOut, invoice_rows
 
 LIVE = ("trialing", "active", "past_due")
+# the event kinds that store a plan code in from_value / to_value
+PLAN_CODED = ("created", "upgraded", "downgraded", "cancelled")
 
 
 # ---------------------------------------------------------------- overview
@@ -431,24 +432,6 @@ def cancel_subscriber(request, subscription_id: UUID, body: ConsoleReasonIn):
 
 
 # ---------------------------------------------------------------- payments & plan changes
-@router.get("/subscription-payments", response=ConsoleInvoicePageOut)
-def subscription_payments(request, q: str | None = None, cursor: str | None = None, limit: int = 25):
-    staff(request, "finance")
-    limit = clamp(limit, 100)
-    qs = Invoice.objects.filter(subscription__isnull=False).select_related("user", "currency")
-    if q:
-        qs = qs.filter(user__email__icontains=q.strip()[:100])
-    after = keyset.decode(cursor, 1)
-    if after:
-        qs = qs.filter(id__lt=after[0])
-    rows = list(qs.order_by("-id")[: limit + 1])
-    page = rows[:limit]
-    return {
-        "items": invoice_rows(page),
-        "next_cursor": keyset.encode(page[-1].id) if len(rows) > limit else None,
-    }
-
-
 class ConsoleSubEventOut(Schema):
     id: UUID
     subscription_id: UUID
@@ -470,11 +453,19 @@ class ConsoleSubEventPageOut(Schema):
 
 @router.get("/subscription-events", response=ConsoleSubEventPageOut)
 def subscription_events(
-    request, kind: str | None = None, days: int | None = None, cursor: str | None = None, limit: int = 25
-):
+    request, kind: str | None = None, days: int | None = None, plan: UUID | None = None,
+    cursor: str | None = None, limit: int = 25,
+):  # fmt: skip
+    """`plan`: the events about that plan. Starts, cancellations, upgrades and downgrades store
+    the plan code at the time (so a move from one plan to another shows under both); seat
+    changes, renewals and failed payments store none, so they follow the subscription's plan."""
     staff(request, "finance")
     limit = clamp(limit, 100)
     qs = SubscriptionEvent.objects.select_related("subscription__plan", "user", "subscription")
+    if plan:
+        code = get_object_or_404(Plan, pk=plan).code
+        coded = Q(kind__in=PLAN_CODED) & (Q(from_value=code) | Q(to_value=code))
+        qs = qs.filter(coded | (~Q(kind__in=PLAN_CODED) & Q(subscription__plan_id=plan)))
     if kind:
         qs = qs.filter(kind=kind)
     if days:

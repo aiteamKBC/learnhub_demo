@@ -12,7 +12,7 @@ export function Progress({ value, tone = 'primary', className, label }: { value:
   const shown = useFill(v, seen)
   return (
     <P.Root ref={ref} value={v} aria-label={label} className={cn('relative h-1.5 w-full overflow-hidden rounded-full bg-surface-2', className)}>
-      <P.Indicator className={cn('h-full rounded-full transition-[width] duration-700 ease-out', tones[tone])} style={{ width: `${shown}%` }} />
+      <P.Indicator className={cn('h-full rounded-full transition-[width] duration-300 ease-out motion-reduce:transition-none', tones[tone])} style={{ width: `${shown}%` }} />
     </P.Root>
   )
 }

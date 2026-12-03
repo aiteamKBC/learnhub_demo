@@ -55,13 +55,13 @@ function OfferDialog({ programId, data, offer, open, onOpenChange }: { programId
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title={offer ? 'Edit offer' : 'New offer'} description="How people can buy this program or one of its modules. Prices use the same tiers as courses.">
+      <DialogContent title={offer ? 'Edit offer' : 'New offer'} description="How people can buy this programme or one of its modules. Prices use the same tiers as courses.">
         <form className="grid gap-4" onSubmit={submit}>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <Field label="What">
               {(p) => (
                 <NativeSelect {...p} value={what} onChange={(e) => setWhat(e.target.value)} disabled={!!offer}>
-                  <option value={WHOLE}>Whole program</option>
+                  <option value={WHOLE}>Whole programme</option>
                   {data.modules.map((m) => (
                     <option key={m.module_key} value={m.module_key}>
                       {m.title}
@@ -91,7 +91,7 @@ function OfferDialog({ programId, data, offer, open, onOpenChange }: { programId
               </NativeSelect>
             )}
           </Field>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             {tokensAllowed ? (
               <Field label="Token price (optional)">{(p) => <Input {...p} type="number" min={1} max={100000} inputMode="numeric" value={tokens} onChange={(e) => setTokens(e.target.value)} />}</Field>
             ) : null}
@@ -101,16 +101,16 @@ function OfferDialog({ programId, data, offer, open, onOpenChange }: { programId
               </Field>
             ) : null}
           </div>
-          <div className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2.5">
+          <div className="flex min-h-10 items-center justify-between gap-3 rounded-md border border-border px-3 py-2">
             <Label htmlFor="offer-active">On sale</Label>
             <Switch id="offer-active" checked={active} onCheckedChange={setActive} />
           </div>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
             <Button type="submit" loading={save.isPending}>
-              {offer ? 'Save' : 'Add offer'}
+              {offer ? 'Save offer' : 'Add offer'}
             </Button>
           </div>
         </form>
@@ -124,29 +124,34 @@ export function ProgramOffers({ programId }: { programId: string }) {
   const q = useProgramOffers(programId)
   const [editing, setEditing] = useState<Offer | 'new' | null>(null)
   if (q.error) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
-  if (!q.data) return <Skeleton className="h-48" />
+  if (!q.data) return <Skeleton className="h-48 rounded-lg" />
   const d = q.data
-  const title = (o: Offer) => (o.module_key ? (o.module_title ?? 'A module') : 'Whole program')
+  const title = (o: Offer) => (o.module_key ? (o.module_title ?? 'A module') : 'Whole programme')
   const add = d.can_edit && d.published ? (
     <Button onClick={() => setEditing('new')}>
       <Plus /> New offer
     </Button>
   ) : undefined
   return (
-    <div className="grid gap-3 animate-reveal">
+    <div className="grid gap-4 animate-reveal">
       {!d.items.length ? (
-        <EmptyState icon={<Tags />} title="Not for sale yet" body={d.published ? 'Add an offer to list this program in the catalogue: the whole program or a module, live or recorded.' : 'Publish the program in the studio first.'} action={add} />
+        <EmptyState icon={<Tags />} title="Not for sale yet" body={d.published ? 'Add an offer to list this programme in the catalogue: the whole programme or a module, live or recorded.' : 'Publish the programme in the builder first.'} action={add} />
       ) : (
         <>
-          {add ? <div className="flex justify-end">{add}</div> : null}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-muted">
+              {d.items.filter((o) => o.is_active).length} of {d.items.length} {d.items.length === 1 ? 'offer' : 'offers'} on sale. Buyers see prices in their own currency.
+            </p>
+            {add}
+          </div>
           <Card className="overflow-hidden">
             <Table>
               <thead>
                 <tr>
                   <Th>What</Th>
                   <Th className="hidden sm:table-cell">Taught</Th>
-                  <Th>Price</Th>
-                  <Th className="hidden md:table-cell">Monthly</Th>
+                  <Th className="text-right">Price</Th>
+                  <Th className="hidden md:table-cell">Payments</Th>
                   <Th className="hidden sm:table-cell">Status</Th>
                   {d.can_edit ? <Th className="w-12"><span className="sr-only">Edit</span></Th> : null}
                 </tr>
@@ -159,12 +164,12 @@ export function ProgramOffers({ programId }: { programId: string }) {
                       <span className="block text-xs text-muted sm:hidden">{MODE[o.mode]}</span>
                     </Td>
                     <Td className="hidden sm:table-cell">{MODE[o.mode]}</Td>
-                    <Td className="tabular">
+                    <Td className="text-right tabular">
                       {o.gbp_minor != null ? money(o.gbp_minor, 'GBP') : null}
                       {o.token_price ? <span className="block text-xs text-muted">{o.token_price} tokens</span> : null}
                     </Td>
-                    <Td className="hidden md:table-cell tabular">{o.instalments_max > 1 ? `Up to ${o.instalments_max}` : 'No'}</Td>
-                    <Td className="hidden sm:table-cell">{o.is_active ? <Badge tone="success">On sale</Badge> : <Badge>Off</Badge>}</Td>
+                    <Td className="hidden md:table-cell tabular">{o.instalments_max > 1 ? `Up to ${o.instalments_max} monthly` : 'In full'}</Td>
+                    <Td className="hidden sm:table-cell">{o.is_active ? <Badge tone="success">On sale</Badge> : <Badge>Not on sale</Badge>}</Td>
                     {d.can_edit ? (
                       <Td>
                         <Button size="icon" variant="ghost" aria-label={`Edit ${title(o)}, ${MODE[o.mode]}`} onClick={() => setEditing(o)}>
@@ -179,7 +184,6 @@ export function ProgramOffers({ programId }: { programId: string }) {
           </Card>
         </>
       )}
-      <p className="text-xs text-muted">Prices are shown in pounds. Buyers see them in their own currency, from the same price tiers as courses.</p>
       {editing ? <OfferDialog key={editing === 'new' ? 'new' : editing.id} programId={programId} data={d} offer={editing === 'new' ? null : editing} open onOpenChange={(o) => !o && setEditing(null)} /> : null}
     </div>
   )

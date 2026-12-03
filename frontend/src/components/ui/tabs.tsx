@@ -26,7 +26,7 @@ export function TabsList({ className, children, ...props }: ComponentProps<typeo
   return (
     <T.List ref={ref} className={cn('relative flex gap-1 overflow-x-auto border-b border-border scrollbar-none', className)} {...props}>
       {children}
-      {bar ? <span aria-hidden className="absolute bottom-0 h-0.5 rounded-full bg-primary transition-[left,width] duration-250 ease-out" style={{ left: bar.left, width: bar.width }} /> : null}
+      {bar ? <span aria-hidden className="absolute bottom-0 h-0.5 rounded-full bg-primary transition-[left,width] duration-250 ease-out motion-reduce:transition-none" style={{ left: bar.left, width: bar.width }} /> : null}
     </T.List>
   )
 }

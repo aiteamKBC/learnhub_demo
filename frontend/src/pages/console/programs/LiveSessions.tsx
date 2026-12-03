@@ -73,7 +73,7 @@ export function useRecordingUpload(kind: LiveKind) {
       const ticket = await startRecordingUpload(kind, id, file)
       await tusUpload(ticket.upload, file, setProgress)
       toast.success('Recording uploaded. It plays once the video service has processed it.')
-      await qc.invalidateQueries({ queryKey: ['console', 'programs'] })
+      await Promise.all([qc.invalidateQueries({ queryKey: ['console', 'programs'] }), qc.invalidateQueries({ queryKey: ['console', 'teaching'] })])
     } catch (e) {
       err(e)
     } finally {
@@ -135,10 +135,10 @@ function AttendanceForm({
   return (
     <form className="grid gap-4" onSubmit={submit}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted">
+        <p className="min-w-0 text-sm text-muted">
           Minutes each person attended, up to {duration}. {presentMin} or more counts as present and adds off-the-job hours.
         </p>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button type="button" variant="ghost" size="sm" onClick={() => setDraft(Object.fromEntries(rows.map((r) => [r.enrollment_id, PRESENT])))}>
             Everyone present
           </Button>
@@ -171,7 +171,7 @@ function AttendanceForm({
                   <p className="truncate text-sm font-medium">{label}</p>
                   <p className="truncate text-xs text-muted">
                     {r.email}
-                    {r.source === 'graph' ? ' · from Teams' : r.source === 'manual' ? ' · marked by staff' : ''}
+                    {r.source === 'graph' ? ', from Teams' : r.source === 'manual' ? ', marked by staff' : ''}
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5" role="group" aria-label={`Attendance for ${label}`}>
@@ -188,7 +188,7 @@ function AttendanceForm({
           })}
         </ul>
       </Card>
-      <div className="flex justify-end">
+      <div className="flex flex-wrap justify-end gap-2">
         <Button type="submit" loading={mark.isPending}>
           Save attendance
         </Button>
@@ -202,7 +202,7 @@ export function AttendanceDialog({ kind, target, onOpenChange }: { kind: LiveKin
   const d = q.data
   return (
     <Dialog open={!!target} onOpenChange={onOpenChange}>
-      <DialogContent title="Attendance" description={target?.title} className="max-w-2xl">
+      <DialogContent title="Mark attendance" description={target?.title} size="md">
         {q.error ? (
           <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
         ) : !d || !target ? (
@@ -211,7 +211,7 @@ export function AttendanceDialog({ kind, target, onOpenChange }: { kind: LiveKin
             <Skeleton className="h-12" />
           </div>
         ) : !d.started ? (
-          <EmptyState icon={<CalendarClock />} title="Not started yet" body="Attendance can be marked once it has started." />
+          <EmptyState icon={<CalendarClock />} title="Not started yet" body="You can mark attendance once it has started." />
         ) : (
           <div className="animate-reveal">
             <AttendanceForm
@@ -255,25 +255,25 @@ function SessionDialog({ groupId, session, canPlan, onOpenChange }: { groupId: s
   }
   return (
     <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent title="Edit session" description={session.title}>
+      <DialogContent size="sm" title="Edit session" description={session.title}>
         <form className="grid gap-4" onSubmit={submit}>
           <Field label="Meeting link" hint="Learners see it from shortly before the start until the end.">
             {(p) => <Input {...p} type="url" inputMode="url" placeholder="https://" value={link} onChange={(e) => setLink(e.target.value)} />}
           </Field>
           {canPlan ? (
-            <div className="grid gap-3 sm:grid-cols-[1fr_8rem]">
+            <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
               <Field label="Starts" hint="In your time zone.">
                 {(p) => <Input {...p} type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} required />}
               </Field>
               <Field label="Minutes">{(p) => <Input {...p} type="number" min={5} max={720} value={length} onChange={(e) => setLength(e.target.value)} required />}</Field>
             </div>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
             <Button type="submit" loading={update.isPending}>
-              Save
+              Save session
             </Button>
           </div>
         </form>
@@ -306,7 +306,7 @@ function SessionItem({
   return (
     <li className="flex flex-wrap items-start gap-3 px-4 py-3">
       <div className={`min-w-0 flex-1 ${cancelled ? 'opacity-60' : ''}`}>
-        <p className="text-sm font-medium">{s.title}</p>
+        <p className="text-sm font-medium break-words">{s.title}</p>
         <p className="text-xs text-muted tabular">{sessionWhen(s.starts_at, s.ends_at)}</p>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {cancelled ? <Badge tone="danger">Cancelled</Badge> : null}
@@ -347,7 +347,7 @@ function SessionItem({
             </MenuItem>
           ) : null}
           <MenuItem onSelect={onAttendance} disabled={!started || cancelled}>
-            <Users /> Attendance
+            <Users /> Mark attendance
           </MenuItem>
           <MenuItem onSelect={onUpload} disabled={!started || cancelled}>
             <Upload /> Upload recording
@@ -416,15 +416,15 @@ export function GroupSessions({ groupId }: { groupId: string }) {
   return (
     <section aria-labelledby={`sessions-${groupId}`} className="grid gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h3 id={`sessions-${groupId}`} className="text-sm font-semibold">
+        <div className="min-w-0">
+          <h3 id={`sessions-${groupId}`} className="text-base font-semibold">
             Live sessions
           </h3>
           {d ? <p className="text-xs text-muted">{d.teams_connected ? 'Teams meetings are created for you.' : 'Teams is not connected: add a meeting link to each session.'}</p> : null}
         </div>
         {d?.can_plan ? (
           <Button size="sm" variant="secondary" loading={plan.isPending} onClick={runPlan}>
-            <CalendarClock /> {d.items.length ? 'Re-plan from timetable' : 'Plan sessions'}
+            <CalendarClock /> {d.items.length ? 'Update from timetable' : 'Plan sessions'}
           </Button>
         ) : null}
       </div>

@@ -97,7 +97,7 @@ function History() {
           {(rows) => (
             <ul className="stagger divide-y divide-border">
               {rows.map((c) => (
-                <li key={c.id} className="grid gap-1 px-5 py-3.5">
+                <li key={c.id} className="grid gap-1 px-5 py-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-medium">{CANCEL_TYPE[c.type] ?? c.type}</span>
                     <StatusBadge map={CANCEL_STATUS} status={c.status} />

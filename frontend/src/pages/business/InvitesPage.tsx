@@ -89,7 +89,7 @@ function InviteForm() {
             <Field label="Unit (optional)">
               {(p) => (
                 <NativeSelect {...p} value={unitId} onChange={(e) => setUnitId(e.target.value)}>
-                  <option value="">No unit</option>
+                  <option value="">None for now</option>
                   {units?.map((u) => (
                     <option key={u.id} value={u.id}>
                       {unitLabel(u, units)}
@@ -152,7 +152,7 @@ function RevokeButton({ invite }: { invite: Invite }) {
       <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
         Revoke
       </Button>
-      <DialogContent title="Revoke this invitation?" description={`The link sent to ${invite.email} will stop working. You can invite them again later.`}>
+      <DialogContent size="sm" title="Revoke this invitation?" description={`The link sent to ${invite.email} will stop working. You can invite them again later.`}>
         <div className="flex flex-wrap justify-end gap-2">
           <DialogClose asChild>
             <Button variant="secondary">Cancel</Button>
@@ -206,7 +206,7 @@ function Pending() {
                   return (
                     <Tr key={i.id}>
                       <Td>
-                        <div className="flex min-w-0 items-center gap-2.5">
+                        <div className="flex min-w-0 items-center gap-3">
                           <Avatar name={i.email} size="sm" className="hidden sm:inline-flex" />
                           <span className="max-w-[12rem] truncate font-medium sm:max-w-[18rem]">{i.email}</span>
                         </div>

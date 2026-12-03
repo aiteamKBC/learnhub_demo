@@ -1,4 +1,4 @@
-import { Award, BarChart3, Check, ChevronDown, Clock, Coins, Crown, FileText, Globe, Heart, HelpCircle, Infinity as InfinityIcon, ListChecks, PlayCircle, Radio, RefreshCw, ShoppingCart, Smartphone, Users, type LucideIcon } from 'lucide-react'
+import { Award, BarChart3, Building2, Check, ChevronDown, Clock, Coins, Crown, FileText, Globe, Heart, HelpCircle, Infinity as InfinityIcon, ListChecks, PlayCircle, Radio, RefreshCw, ShieldCheck, ShoppingCart, Signal, Smartphone, Users, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -17,7 +17,6 @@ import { useCategories, useCourse, usePreview, useReviews } from '@/features/cat
 import { useAddToCart, useCheckout, usePlanEnroll, useToggleWishlist } from '@/features/commerce/api'
 import { useAccess, useEnrolWithAccess } from '@/features/b2c/api'
 import { UnlockButton } from '@/features/b2c/UnlockButton'
-import { CompanyShopNotice } from '@/features/identity/LearnForYourself'
 import { useVisibility } from '@/features/identity/visibility'
 import { Price } from '@/features/catalog/CourseCard'
 import { ProgramBuy, ProgramIntakes } from '@/features/catalog/ProgramBuy'
@@ -47,6 +46,8 @@ const FULL_ACCESS_SOURCES = ['full_course_token_unlock', 'cash_package', 'admin_
 
 type Detail = NonNullable<ReturnType<typeof useCourse>['data']>
 
+const LEVEL_LABEL: Record<string, string> = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced', all: 'All levels' }
+
 /** Short courses list sections and lectures; programs (M18) show modules, their weeks and
  * components. Weeks arrive in one global order, module by module. */
 function Curriculum({ courseId, viewer, sections, modules, onPreview }: { courseId: string; viewer: Detail['viewer']; sections: Detail['sections']; modules?: Detail['modules']; onPreview: (l: { key: string; title: string }) => void }) {
@@ -66,7 +67,7 @@ function Curriculum({ courseId, viewer, sections, modules, onPreview }: { course
     <section aria-labelledby="curriculum">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h2 id="curriculum" className="text-xl font-semibold tracking-tight">{program ? 'Program content' : 'Course content'}</h2>
+          <h2 id="curriculum" className="scroll-mt-24 text-xl font-semibold tracking-tight">{program ? 'Programme content' : 'Course content'}</h2>
           <p className="mt-1 text-sm text-muted">
             {program ? `${modules!.length} modules · ${sections.length} weeks · ${lectures} components` : `${sections.length} sections · ${lectures} lectures`}
             {total ? ` · ${duration(total)} total` : ''}
@@ -85,7 +86,7 @@ function Curriculum({ courseId, viewer, sections, modules, onPreview }: { course
             <div key={s.id} className={cn(i > 0 && 'border-t border-border')}>
               {mod ? (
                 <h3 className="border-b border-border px-4 pt-4 pb-2 text-sm font-semibold">
-                  <span className="mr-1.5 text-[11px] tracking-wide text-primary uppercase">Module {mod.n}</span>
+                  <span className="mr-1.5 text-xs font-medium text-primary">Module {mod.n}</span>
                   {mod.title}
                 </h3>
               ) : null}
@@ -98,10 +99,10 @@ function Curriculum({ courseId, viewer, sections, modules, onPreview }: { course
                   else next.add(s.id)
                   return next
                 })}
-                className="flex w-full items-center gap-3 bg-surface-2/50 px-4 py-3.5 text-left transition-colors hover:bg-surface-2"
+                className="flex w-full items-center gap-3 bg-surface-2/50 px-4 py-3 text-left transition-colors duration-150 hover:bg-surface-2"
               >
-                <ChevronDown className={cn('size-4 shrink-0 text-muted transition-transform', isOpen && 'rotate-180')} />
-                <span className="flex-1 text-[15px] font-medium">{program ? `Week ${i + 1}: ${s.title}` : s.title}</span>
+                <ChevronDown className={cn('size-4 shrink-0 text-muted transition-transform duration-200 motion-reduce:transition-none', isOpen && 'rotate-180')} />
+                <span className="min-w-0 flex-1 text-[15px] font-medium">{program ? `Week ${i + 1}: ${s.title}` : `${i + 1}. ${s.title}`}</span>
                 <span className="text-xs whitespace-nowrap text-muted">
                   {s.lectures.length} {program ? (s.lectures.length === 1 ? 'component' : 'components') : s.lectures.length === 1 ? 'lecture' : 'lectures'}
                   {secs ? ` · ${duration(secs)}` : ''}
@@ -115,7 +116,7 @@ function Curriculum({ courseId, viewer, sections, modules, onPreview }: { course
                       <li key={l.key} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 pl-11 text-sm">
                         <Icon className="size-4 shrink-0 text-subtle" />
                         {l.is_preview && l.kind === 'video' ? (
-                          <button type="button" onClick={() => onPreview({ key: l.key, title: l.title })} className="flex-1 text-left font-medium text-primary hover:underline">
+                          <button type="button" onClick={() => onPreview({ key: l.key, title: l.title })} className="min-w-0 flex-1 text-left font-medium text-primary hover:underline">
                             {l.title}
                           </button>
                         ) : (
@@ -158,7 +159,7 @@ function ReviewList({ courseId }: { courseId: string }) {
             <div className="flex items-center gap-3">
               <Avatar name={r.author.name || 'Learner'} size="sm" />
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium">{r.author.name || 'LearnHub learner'}</p>
+                <p className="truncate text-sm font-medium">{r.author.name || 'A learner'}</p>
                 <p className="text-xs text-muted">{relativeDate(r.created_at)}</p>
               </div>
               <span className="ml-auto">
@@ -191,9 +192,9 @@ function Reviews({ course }: { course: Detail }) {
   const total = Object.values(course.rating_breakdown).reduce((a, b) => a + b, 0)
   return (
     <section aria-labelledby="reviews">
-      <h2 id="reviews" className="text-xl font-semibold tracking-tight">Learner feedback</h2>
+      <h2 id="reviews" className="scroll-mt-24 text-xl font-semibold tracking-tight">Reviews from learners</h2>
       {!course.rating_count ? (
-        <p className="mt-3 rounded-lg border border-dashed border-border bg-surface p-5 text-sm text-muted">No ratings yet. Learners can rate the course once they have started it.</p>
+        <p className="mt-3 rounded-lg border border-dashed border-border bg-surface p-5 text-sm text-muted">No reviews yet. Learners can rate the course once they have started it.</p>
       ) : (
         <>
           <div className="mt-4 flex flex-wrap items-center gap-8 rounded-lg border border-border bg-surface p-5">
@@ -230,7 +231,7 @@ function PreviewDialog({ slug, lecture, onClose }: { slug: string; lecture: { ke
   const { data, isLoading, error } = usePreview(slug, lecture?.key ?? null)
   return (
     <Dialog open={!!lecture} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent title={lecture ? `Preview: ${lecture.title}` : 'Preview'} className="max-w-[860px]">
+      <DialogContent size="lg" title={lecture ? `Preview: ${lecture.title}` : 'Preview'}>
         <div className="relative aspect-video overflow-hidden rounded-lg bg-nav">
           {isLoading ? (
             <Skeleton className="size-full rounded-none" />
@@ -274,9 +275,10 @@ function BuyBox({ course, onPreview }: { course: Detail; onPreview?: () => void 
   // full access without an enrolment yet (bought before enrolment was automatic): enrol first, then play
   const enrolWithAccess = useEnrolWithAccess()
   const needsEnrol = alreadyHasAccess && FULL_ACCESS_SOURCES.includes(access.data!.source)
-  // M25: a company account learns what its company gives it, but buys nothing for itself here
-  const { shop } = useVisibility()
-  const companyOnly = !shop && !v.enrollment_id && !v.is_instructor && !v.plan_access && !alreadyHasAccess && !course.program_access
+  // company owners and admins can also buy seats for their team (user decision 2026-12-02)
+  const { manages } = useVisibility()
+  const buysForTeam = manages.some((m) => m.role === 'owner' || m.role === 'admin')
+  const teamHref = course.kind === 'program' ? '/business/marketplace' : `/business/marketplace?tab=courses&q=${encodeURIComponent(course.title)}`
 
   const fail = (e: unknown) => toast.error((e as Error).message)
   const add = () => addToCart.mutate(course.id, { onSuccess: () => toast.success('Added to your cart', { action: { label: 'View cart', onClick: () => navigate('/cart') } }), onError: fail })
@@ -297,12 +299,12 @@ function BuyBox({ course, onPreview }: { course: Detail; onPreview?: () => void 
     )
 
   return (
-    <Card className="overflow-hidden shadow-lg">
+    <Card className="overflow-hidden">
       <div className="relative" style={{ viewTransitionName: 'course-cover' }}>
         <CourseThumb src={course.thumbnail_url} title={course.title} category={course.category} className="rounded-none" />
         {onPreview ? (
-          <button type="button" onClick={onPreview} className="group absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/10 text-white transition-colors hover:bg-black/25">
-            <span className="flex size-14 items-center justify-center rounded-full bg-white text-primary shadow-lg transition-transform group-hover:scale-110">
+          <button type="button" onClick={onPreview} className="group absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/10 text-white transition-colors duration-150 hover:bg-black/25 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none focus-visible:ring-inset">
+            <span className="flex size-14 items-center justify-center rounded-full bg-white text-primary shadow-lg transition-transform duration-150 group-hover:scale-110 motion-reduce:transition-none">
               <PlayCircle className="size-7" />
             </span>
             <span className="text-sm font-semibold drop-shadow">Preview this course</span>
@@ -310,9 +312,7 @@ function BuyBox({ course, onPreview }: { course: Detail; onPreview?: () => void 
         ) : null}
       </div>
       <div className="p-5">
-        {companyOnly ? (
-          <CompanyShopNotice what={course.kind === 'program' ? 'this programme' : 'this course'} />
-        ) : course.kind === 'program' && (course.program_access || !v.enrollment_id) ? (
+        {course.kind === 'program' && (course.program_access || !v.enrollment_id) ? (
           // programs (M21): offers, intakes and monthly payments; a company place shows "enrolled" below
           <ProgramBuy course={course} progress={v.progress_pct ?? null} />
         ) : v.enrollment_id ? (
@@ -373,7 +373,7 @@ function BuyBox({ course, onPreview }: { course: Detail; onPreview?: () => void 
             <Button size="lg" variant="soft" className="mt-2 w-full" loading={checkout.isPending} onClick={() => (me ? buyNow() : needLogin())}>
               Buy now
             </Button>
-            <p className="mt-3 text-center text-xs text-muted">{refundDays}-day refund policy · secure checkout by Stripe</p>
+            <p className="mt-3 text-center text-xs text-muted">Secure checkout by Stripe</p>
             {tokenCoursePrice ? (
               <div className="mt-4 border-t border-border pt-4">
                 <p className="mb-2 text-xs font-medium text-muted">Or unlock the whole course with tokens</p>
@@ -398,9 +398,17 @@ function BuyBox({ course, onPreview }: { course: Detail; onPreview?: () => void 
             </div>
           </>
         ) : (
-          <p className="text-sm text-muted">This course is not sold on its own.</p>
+          <p className="text-sm text-muted">This course isn't sold on its own. It comes as part of a plan or bundle.</p>
         )}
-        <ul className="mt-5 grid gap-2.5 border-t border-border pt-5 text-sm">
+        {buysForTeam && !v.is_instructor ? (
+          <Button size="lg" variant="secondary" className="mt-2 w-full" asChild>
+            <Link to={teamHref}>
+              <Building2 /> Buy seats for your team
+            </Link>
+          </Button>
+        ) : null}
+        <h2 className="mt-5 border-t border-border pt-5 text-sm font-semibold">{course.kind === 'program' ? 'This program includes' : 'This course includes'}</h2>
+        <ul className="mt-3 grid gap-2 text-sm">
           {[
             [PlayCircle, `${duration(course.total_duration_sec)} of content`],
             [BarChart3, `${course.lecture_count} ${course.kind === 'program' ? 'components' : 'lectures'}`],
@@ -410,12 +418,21 @@ function BuyBox({ course, onPreview }: { course: Detail; onPreview?: () => void 
           ].map(([Icon, text]) => {
             const I = Icon as LucideIcon
             return (
-              <li key={text as string} className="flex items-center gap-2.5 text-muted">
-                <I className="size-4 text-text" /> {text as string}
+              <li key={text as string} className="flex items-center gap-2 text-muted">
+                <I className="size-4 shrink-0 text-text" /> {text as string}
               </li>
             )
           })}
         </ul>
+        {course.price && !free && !v.enrollment_id && !v.is_instructor && refundDays ? (
+          <div className="mt-5 flex items-start gap-3 rounded-lg bg-primary-soft/60 p-3">
+            <ShieldCheck className="mt-0.5 size-5 shrink-0 text-primary" />
+            <div className="min-w-0">
+              <p className="text-sm font-semibold">Learn with confidence</p>
+              <p className="text-xs text-muted">{refundDays}-day money-back guarantee.</p>
+            </div>
+          </div>
+        ) : null}
       </div>
     </Card>
   )
@@ -458,10 +475,15 @@ export function CoursePage() {
             <p className="mt-3 max-w-2xl text-lg text-muted">{c.subtitle}</p>
             <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
               {c.student_count > 50 ? <Badge tone="warning">Bestseller</Badge> : null}
-              <Rating value={c.rating_avg} count={c.rating_count} size="md" />
+              {c.rating_count ? <Rating value={c.rating_avg} count={c.rating_count} size="md" /> : <span className="text-muted">No reviews yet</span>}
               <span className="inline-flex items-center gap-1.5 text-muted">
                 <Users className="size-4" /> {count(c.student_count)} learners
               </span>
+              {LEVEL_LABEL[c.level] ? (
+                <span className="inline-flex items-center gap-1.5 text-muted">
+                  <Signal className="size-4" /> {LEVEL_LABEL[c.level]}
+                </span>
+              ) : null}
               <span className="inline-flex items-center gap-1.5 text-muted">
                 <Clock className="size-4" /> {duration(c.total_duration_sec)}
               </span>
@@ -491,34 +513,47 @@ export function CoursePage() {
 
       <div className="grid page-width animate-reveal gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1fr_360px]">
         <div className="order-2 grid min-w-0 gap-10 lg:order-1">
+          {/* jump to a section: the page is long, and the mockup's tab row does the same job */}
+          <nav aria-label="On this page" className="-mb-4 flex gap-1 overflow-x-auto border-b border-border">
+            {[
+              ['about', 'Overview'],
+              ['curriculum', c.kind === 'program' ? 'Content' : 'Curriculum'],
+              ['instructors', c.instructor_profiles.length > 1 ? 'Instructors' : 'Instructor'],
+              ['reviews', c.rating_count ? `Reviews (${count(c.rating_count)})` : 'Reviews'],
+            ].map(([id, label]) => (
+              <a key={id} href={`#${id}`} className="-mb-px shrink-0 border-b-2 border-transparent px-3 py-2.5 text-sm font-medium whitespace-nowrap text-muted transition-colors duration-150 hover:border-border-strong hover:text-text">
+                {label}
+              </a>
+            ))}
+          </nav>
           {c.topics.length ? (
-            <section className="rounded-lg border border-border bg-surface p-6">
-              <h2 className="text-lg font-semibold tracking-tight">Topics covered</h2>
-              <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
+            <section className="rounded-lg border border-border bg-surface p-5 shadow-sm sm:p-6">
+              <h2 className="text-lg font-semibold tracking-tight">What you'll learn</h2>
+              <ul className="mt-4 grid gap-x-4 gap-y-2 sm:grid-cols-2">
                 {c.topics.map((t) => (
-                  <li key={t} className="flex items-start gap-2.5 text-sm">
+                  <li key={t} className="flex items-start gap-2 text-sm">
                     <Check className="mt-0.5 size-4 shrink-0 text-success" /> {t}
                   </li>
                 ))}
               </ul>
             </section>
           ) : null}
+          <section aria-labelledby="about">
+            <h2 id="about" className="scroll-mt-24 text-xl font-semibold tracking-tight">{c.kind === 'program' ? 'About this program' : 'About this course'}</h2>
+            {/* description is sanitised on the server (nh3) before it is stored */}
+            <div className="mt-3 max-w-3xl text-[15px] leading-relaxed text-muted [&_a]:text-primary [&_li]:ml-5 [&_li]:list-disc [&_p]:mb-3" dangerouslySetInnerHTML={{ __html: c.description }} />
+          </section>
           <Curriculum courseId={c.id} viewer={c.viewer} sections={c.sections} modules={c.kind === 'program' ? c.modules : undefined} onPreview={setPreview} />
           {c.kind === 'program' && c.offers.some((o) => o.mode === 'live') ? <ProgramIntakes intakes={c.intakes} /> : null}
-          <section aria-labelledby="about">
-            <h2 id="about" className="text-xl font-semibold tracking-tight">About this course</h2>
-            {/* description is sanitised on the server (nh3) before it is stored */}
-            <div className="mt-3 max-w-none text-[15px] leading-relaxed text-muted [&_a]:text-primary [&_li]:ml-5 [&_li]:list-disc [&_p]:mb-3" dangerouslySetInnerHTML={{ __html: c.description }} />
-          </section>
           <section aria-labelledby="instructors">
-            <h2 id="instructors" className="text-xl font-semibold tracking-tight">Instructor{c.instructor_profiles.length > 1 ? 's' : ''}</h2>
+            <h2 id="instructors" className="scroll-mt-24 text-xl font-semibold tracking-tight">Instructor{c.instructor_profiles.length > 1 ? 's' : ''}</h2>
             <div className="mt-4 grid gap-4">
               {c.instructor_profiles.map((i) => (
                 <div key={i.id} className="flex items-center gap-4">
                   <Avatar name={i.name} src={i.avatar_url} size="lg" />
-                  <div>
+                  <div className="min-w-0">
                     <p className="font-semibold text-primary">{i.name}</p>
-                    <p className="text-sm text-muted">{i.headline || 'LearnHub instructor'}</p>
+                    <p className="text-sm text-muted">{i.headline || 'Instructor'}</p>
                   </div>
                 </div>
               ))}

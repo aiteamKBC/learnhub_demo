@@ -65,16 +65,16 @@ export function ClosureDialog({ open, onOpenChange, cohortId }: { open: boolean;
   }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title={cohortId ? 'Close this cohort for a while' : 'Close for every cohort'} description="A week with no teaching day left is skipped, and later weeks move on.">
+      <DialogContent size="sm" title={cohortId ? 'Add a closure for this cohort' : 'Add a closure for every cohort'} description="A week with no teaching day left is skipped, and later weeks move on.">
         <form className="grid gap-4" onSubmit={submit}>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <Field label="From">{(p) => <Input {...p} type="date" value={from} onChange={(e) => setFrom(e.target.value)} required />}</Field>
             <Field label="To">{(p) => <Input {...p} type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} required />}</Field>
           </div>
           <Field label="Reason" hint="Learners see this on their timetable.">
             {(p) => <Input {...p} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Christmas closure" minLength={2} maxLength={200} required />}
           </Field>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>

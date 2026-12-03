@@ -21,14 +21,14 @@ function CertificateCard({ c }: { c: Certificate }) {
     }
   }
   return (
-    <article className="group relative overflow-hidden rounded-xl border border-border bg-surface shadow-sm transition-all hover:-translate-y-0.5 hover:shadow">
+    <article className="group relative overflow-hidden rounded-lg border border-border bg-surface shadow-sm">
       {/* a little certificate: double frame, seal, ribbon */}
       <div className="relative m-2.5 rounded-lg border-2 border-double border-chart-3/50 bg-gradient-to-br from-warning-soft/60 via-surface to-primary-soft/40 px-5 pt-5 pb-4">
         <span aria-hidden className="absolute -top-px right-5 h-10 w-6 bg-primary [clip-path:polygon(0_0,100%_0,100%_100%,50%_75%,0_100%)]" />
-        <span className="flex size-11 items-center justify-center rounded-full bg-chart-3/20 text-warning ring-4 ring-chart-3/10 transition-transform duration-300 group-hover:rotate-12">
+        <span className="flex size-11 items-center justify-center rounded-full bg-chart-3/20 text-warning ring-4 ring-chart-3/10 transition-transform duration-300 group-hover:rotate-12 motion-reduce:transition-none">
           <Award className="size-6" />
         </span>
-        <p className="mt-3 text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">Certificate of completion</p>
+        <p className="mt-3 text-xs font-semibold text-muted">Certificate of completion</p>
         <h2 className="mt-1 line-clamp-2 min-h-12 text-[17px] leading-snug font-semibold">{c.course_title}</h2>
         <p className="mt-2 text-sm text-muted">
           Awarded to <span className="font-medium text-text">{c.recipient_name}</span>
@@ -52,8 +52,8 @@ function CertificateCard({ c }: { c: Certificate }) {
       </div>
       <div className="flex flex-wrap items-center gap-2 px-3 pb-3">
         <Button size="sm" asChild>
-          <a href={certificatePdfUrl(c.id)} download>
-            <Download /> PDF
+          <a href={certificatePdfUrl(c.id)} download aria-label={`Download the certificate for ${c.course_title}`}>
+            <Download /> Download
           </a>
         </Button>
         <Button size="sm" variant="secondary" onClick={() => void copy()}>
@@ -73,13 +73,13 @@ export function CertificatesPage() {
   const q = useMyCertificates()
   return (
     <>
-      <PageHeader title="Certificates" description="Earned by finishing courses. Anyone can check one is genuine with its verification link." />
+      <PageHeader title="Certificates" description="You earn one for each course you finish. Share its link so anyone can check it's genuine." />
       {q.error ? (
         <ErrorState message={q.error.message} onRetry={() => void q.refetch()} />
       ) : q.isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-72 rounded-xl" />
+            <Skeleton key={i} className="h-72 rounded-lg" />
           ))}
         </div>
       ) : !q.data?.length ? (
@@ -93,8 +93,8 @@ export function CertificatesPage() {
               <CertificateCard key={c.id} c={c} />
             ))}
           </div>
-          <p className="mt-6 inline-flex items-center gap-2 text-xs text-muted">
-            <ShieldCheck className="size-4 text-success" /> Each PDF carries a QR code that opens its public verification page.
+          <p className="mt-6 flex items-start gap-2 text-xs text-muted">
+            <ShieldCheck className="size-4 shrink-0 text-success" /> Each PDF carries a QR code that opens its public verification page.
           </p>
         </>
       )}
