@@ -1,4 +1,4 @@
-import { Clock, PlayCircle } from 'lucide-react'
+import { Clock, PlayCircle, Radio } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
 import { CourseThumb } from '@/components/ui/course-thumb'
@@ -6,6 +6,7 @@ import { Rating } from '@/components/ui/misc'
 import { cn } from '@/lib/cn'
 import { Skeleton } from '@/components/ui/skeleton'
 import { duration, money } from '@/lib/format'
+import { dayShort } from '@/lib/schedule'
 
 import type { CourseCardData } from './api'
 import { Link } from '@/lib/router'
@@ -20,6 +21,20 @@ export function Price({ price, from, className }: { price: CourseCardData['price
       {from ? <span className="mr-1 text-[13px] text-muted">From</span> : null}
       <span className="font-semibold text-text tabular">{money(now, price.currency, price.exponent)}</span>
       {price.sale_minor != null ? <span className="ml-1.5 text-[13px] text-subtle line-through tabular">{money(list, price.currency, price.exponent)}</span> : null}
+    </span>
+  )
+}
+
+/** M37 (live intakes plan L11): cards show the recorded offer only. A programme sold live only
+ * shows "Live intake" and its next start date (or "Dates coming soon") instead of a price. */
+export function CardPrice({ course, className }: { course: CourseCardData; className?: string }) {
+  if (!course.live_only) return <Price price={course.price} from={course.price_from} className={className} />
+  return (
+    <span className={cn('grid gap-0.5', className)}>
+      <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-primary">
+        <Radio className="size-3.5 shrink-0" aria-hidden /> Live intake
+      </span>
+      <span className="text-xs text-muted">{course.next_intake_on ? `Starts ${dayShort(course.next_intake_on)}` : 'Dates coming soon'}</span>
     </span>
   )
 }
@@ -57,7 +72,7 @@ export function CourseCard({ course }: { course: CourseCardData }) {
           </span>
         </p>
         <div className="mt-auto flex items-end justify-between pt-3">
-          <Price price={course.price} from={course.price_from} />
+          <CardPrice course={course} />
           {course.level && course.level !== 'all' ? <Badge tone="outline" className="capitalize">{course.level}</Badge> : null}
         </div>
       </div>

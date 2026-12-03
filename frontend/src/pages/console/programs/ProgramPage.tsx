@@ -3,6 +3,7 @@ import { type FormEvent, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
@@ -13,9 +14,11 @@ import { Table, Td, Th, Tr } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { StatusPill, useTabParam } from '@/features/console/ui'
 import { CALENDARS, COHORT_STATUS, type ProgramDetail, useCreateCohort, useProgram } from '@/features/programs/api'
+import { IntakeFields } from '@/features/programs/ui'
 import { usePageName } from '@/lib/page-name'
 import { Link, useNavigate } from '@/lib/router'
 
+import { InterestList } from './InterestList'
 import { ProgramKsbs, ProgramSettingsTab } from './ProgramKsbs'
 import { ProgramOffers } from './ProgramOffers'
 import { dayRange } from '@/lib/schedule'
@@ -29,10 +32,21 @@ function NewCohort({ programId, open, onOpenChange }: { programId: string; open:
   const [start, setStart] = useState('')
   const [calendar, setCalendar] = useState('') // '' = the provider's default (console settings)
   const [capacity, setCapacity] = useState('')
+  const [opens, setOpens] = useState('')
+  const [closes, setCloses] = useState('')
+  const [minimum, setMinimum] = useState('')
   const submit = (e: FormEvent) => {
     e.preventDefault()
     create.mutate(
-      { name: name.trim(), start_date: start, calendar: calendar || null, capacity: capacity ? Number(capacity) : null },
+      {
+        name: name.trim(),
+        start_date: start,
+        calendar: calendar || null,
+        capacity: capacity ? Number(capacity) : null,
+        booking_opens_on: opens || null,
+        booking_closes_on: closes || null,
+        min_learners: minimum ? Number(minimum) : null,
+      },
       {
         onSuccess: (r) => {
           toast.success('Cohort created. Its weeks are dated.')
@@ -45,7 +59,7 @@ function NewCohort({ programId, open, onOpenChange }: { programId: string; open:
   }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title="New cohort" description="Week 1 starts on the start date. Weekends, bank holidays and closures are skipped.">
+      <DialogContent size="md" title="New cohort" description="Week 1 starts on the start date. Weekends, bank holidays and closures are skipped. Nobody sees it until you announce it.">
         <form className="grid gap-4" onSubmit={submit}>
           <Field label="Name" hint="For example the intake, like “January 2027”.">
             {(p) => <Input {...p} value={name} onChange={(e) => setName(e.target.value)} maxLength={120} required autoFocus />}
@@ -54,6 +68,7 @@ function NewCohort({ programId, open, onOpenChange }: { programId: string; open:
             <Field label="Start date">{(p) => <Input {...p} type="date" value={start} onChange={(e) => setStart(e.target.value)} required />}</Field>
             <Field label="Places (optional)">{(p) => <Input {...p} type="number" min={1} inputMode="numeric" value={capacity} onChange={(e) => setCapacity(e.target.value)} />}</Field>
           </div>
+          <IntakeFields start={start} opens={opens} closes={closes} minimum={minimum} onOpens={setOpens} onCloses={setCloses} onMinimum={setMinimum} />
           <Field label="Bank holidays">
             {(p) => (
               <NativeSelect {...p} value={calendar} onChange={(e) => setCalendar(e.target.value)}>
@@ -115,6 +130,11 @@ function Cohorts({ program, onNew }: { program: ProgramDetail; onNew: () => void
                 <Link to={`/curriculum/cohorts/${c.id}`} className="font-medium after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary">
                   {c.name}
                 </Link>
+                {c.announced_at ? (
+                  <Badge tone="success" className="ml-2">
+                    Announced
+                  </Badge>
+                ) : null}
                 <span className="block text-xs text-muted md:hidden">{dayRange(c.start_date, c.end_date)}</span>
               </Td>
               <Td className="hidden md:table-cell tabular">{dayRange(c.start_date, c.end_date)}</Td>
@@ -218,7 +238,10 @@ export function ConsoleProgramPage() {
           <TabsTrigger value="settings">Settings</TabsTrigger>
         </TabsList>
         <TabsContent value="cohorts">
-          <Cohorts program={p} onNew={() => setCreating(true)} />
+          <div className="grid gap-6">
+            <Cohorts program={p} onNew={() => setCreating(true)} />
+            {p.can_manage ? <InterestList programId={p.id} slug={p.slug} /> : null}
+          </div>
         </TabsContent>
         <TabsContent value="structure">
           <Structure program={p} />

@@ -879,3 +879,8 @@ def delete_attachment(request, attachment_id: str):
 from .program_seats_api import router as _program_seats  # noqa: E402
 
 router.add_router("/program-seats", _program_seats)
+
+# M38: a personal learner's live intake and weekly slot
+from .intakes_api import router as _intakes  # noqa: E402
+
+router.add_router("/intakes", _intakes)

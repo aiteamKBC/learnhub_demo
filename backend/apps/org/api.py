@@ -50,6 +50,7 @@ from .schemas import (
     MemberPatch,
     OrgNavCountsOut,
     OrgOut,
+    OrgUpcomingIntakesOut,
     PersonPage,
     UnitIn,
     UnitOut,
@@ -328,6 +329,17 @@ def nav_counts(request):
             ).count(),
         }
     return out
+
+
+# ---------------------------------------------------------------- live intakes (M37)
+@router.get("/upcoming-intakes", response=OrgUpcomingIntakesOut)
+def upcoming_intakes(request):
+    """The business dashboard notice: announced public intakes of the programmes this company
+    has paid seats on, soonest first. Same role as the dashboard (managers and up)."""
+    from apps.corporate.program_seats import upcoming_intakes as upcoming
+
+    scope = org_scope(request, OrgRole.MANAGER)
+    return {**upcoming(scope.org_id), "can_book": scope.is_admin}
 
 
 # ---------------------------------------------------------------- invites

@@ -29,7 +29,13 @@ def anonymize(*, user: User) -> None:
     from allauth.account.models import EmailAddress
     from allauth.mfa.models import Authenticator
     from allauth.socialaccount.models import SocialAccount
+    from django.db.models import Q
 
+    from apps.delivery.models import IntakeInterest  # M37: the interest list holds an email too
+    from core.tenancy import tenant_context
+
+    with tenant_context(staff=True):
+        IntakeInterest.objects.filter(Q(user=user) | Q(email=(user.email or "").lower())).delete()
     EmailAddress.objects.filter(user=user).delete()
     SocialAccount.objects.filter(user=user).delete()
     Authenticator.objects.filter(user=user).delete()

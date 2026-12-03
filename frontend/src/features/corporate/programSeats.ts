@@ -18,6 +18,7 @@ export type SeatSwap = S['SeatSwapOut']
 export type SeatTeamRow = S['SeatTeamRowOut']
 export type DraftLine = S['SeatDraftLineIn']
 export type ConsoleSeatSwap = S['ConsoleSeatSwapOut']
+export type SeatSlotRow = S['SeatSlotRowOut']
 
 const key = (...parts: unknown[]) => ['program-seats', currentOrgId(), ...parts]
 
@@ -84,7 +85,21 @@ export function useSeatTeam(cursor?: string) {
 
 /** A seat changed hands: the line's holders, the seat counts, the swaps and the team. */
 function seatsChanged(qc: ReturnType<typeof useQueryClient>) {
-  return Promise.all(['holders', 'orders', 'swaps', 'team'].map((k) => qc.invalidateQueries({ queryKey: key(k) })))
+  return Promise.all(['holders', 'orders', 'swaps', 'team', 'slots'].map((k) => qc.invalidateQueries({ queryKey: key(k) })))
+}
+
+/** M38 (Q-L4): the company's people on live intakes that haven't started, and their weekly slot. */
+export function useSeatSlots() {
+  return useQuery({ queryKey: key('slots'), queryFn: () => unwrap(api.GET('/api/v1/corporate/program-seats/slots')) })
+}
+
+/** The admin picks a slot for one person: the answer is the refreshed list. */
+export function useChooseSeatSlot() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: S['SeatSlotIn']) => unwrap(api.POST('/api/v1/corporate/program-seats/slots', { body })),
+    onSuccess: (data) => qc.setQueryData(key('slots'), data),
+  })
 }
 
 export function useGiveSeat() {
@@ -189,4 +204,60 @@ export function useTopUp() {
 
 export function useSetupChecklist(enabled = true) {
   return useQuery({ queryKey: key('checklist'), queryFn: () => unwrap(api.GET('/api/v1/corporate/program-seats/checklist')), enabled })
+}
+
+// ---------------------------------------------------------------- private intakes (M40)
+export type SeatIntakeRequests = S['SeatIntakeRequestsOut']
+export type SeatIntakeRequest = S['SeatIntakeRequestOut']
+
+const INTAKES = '/api/v1/corporate/program-seats/intake-requests' as const
+
+/** The company's own-intake requests and the live programmes it can ask for. While a card
+ * payment is on its way back from Stripe (`poll`), it asks again every few seconds, for a
+ * minute at most (a payment that failed its checks never lands). */
+export function useIntakeRequests(poll = false) {
+  return useQuery({
+    queryKey: key('intake-requests'),
+    queryFn: () => unwrap(api.GET(INTAKES)),
+    refetchInterval: (q) => (poll && q.state.dataUpdateCount < 20 && q.state.data?.items.some((r) => r.status === 'accepted' && r.pay_by === 'card') ? 3000 : false),
+  })
+}
+
+/** Every change returns the whole list, so it replaces the cache; a paid one also changes the orders. */
+function useIntakeMutation<V>(fn: (v: V) => Promise<SeatIntakeRequests>) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: (data) => {
+      qc.setQueryData(key('intake-requests'), data)
+      void qc.invalidateQueries({ queryKey: key('orders') })
+    },
+  })
+}
+
+export function useRequestIntake() {
+  return useIntakeMutation((body: S['SeatIntakeRequestIn']) => unwrap(api.POST(INTAKES, { body })))
+}
+
+export function useWithdrawIntake() {
+  return useIntakeMutation((id: string) => unwrap(api.POST(`${INTAKES}/{request_id}/withdraw`, { params: { path: { request_id: id } } })))
+}
+
+export function useDeclineIntakeQuote() {
+  return useIntakeMutation((id: string) => unwrap(api.POST(`${INTAKES}/{request_id}/decline`, { params: { path: { request_id: id } } })))
+}
+
+/** `quoted_at` is the quote on screen: a newer one from staff is refused, never accepted unseen. */
+export function useAcceptIntakeQuote() {
+  return useIntakeMutation(({ id, ...body }: { id: string } & S['SeatIntakeAcceptIn']) =>
+    unwrap(api.POST(`${INTAKES}/{request_id}/accept`, { params: { path: { request_id: id } }, body })),
+  )
+}
+
+export function useSendIntakeInvoice() {
+  return useIntakeMutation((id: string) => unwrap(api.POST(`${INTAKES}/{request_id}/send-invoice`, { params: { path: { request_id: id } } })))
+}
+
+export function usePayIntakeQuote() {
+  return useMutation({ mutationFn: (id: string) => unwrap(api.POST(`${INTAKES}/{request_id}/pay`, { params: { path: { request_id: id } } })) })
 }

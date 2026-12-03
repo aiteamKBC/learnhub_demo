@@ -2,6 +2,473 @@
 
 Maintained by Claude Code (`/status`) and read by the planner session. Newest milestone first.
 
+## M40 Private intakes for businesses (2026-12-03; tests written, not run)
+
+Brief `docs/milestones/M40-private-intakes.md`, plan `docs/features/live-intakes-v1/plan.md` (L5, L9).
+Defaults built and listed for the client: questions 63 to 65 in `docs/client-questions.md`.
+
+**Built**
+- **Data (three migrations, add only; not yet run on dev).**
+  - `corporate 0024`: `IntakeRequest`, and the order status `quote` (a choices change, no SQL).
+  - `corporate 0025`: company-only RLS, and a composite key to the seat order.
+  - `engagement 0021` (insert only): `intake_requested`, `intake_quote_answered`, `intake_quoted`,
+    `intake_request_refused`.
+- **Company (Business > Seats > Your own intakes, owners and admins).**
+  - Ask for a live programme or module, with seats, the earliest start, and the days and times that suit.
+  - See the quote. Accept it and pay by card (Stripe Checkout) or by Stripe invoice. Decline (with a confirm
+    step), or withdraw a request before it is quoted.
+  - The dashboard's "Request your own intake" button now opens this page.
+- **Staff (Curriculum > Private intakes, `companies.manage`, with a nav count).**
+  - Build the private intake: a cohort with `private_org`, capacity = seats, never announced. Building also
+    needs `cohorts.manage`.
+  - Quote a total or a per-seat price, valid until a date before the start. Re-quoting is allowed until
+    the company answers.
+  - "Not possible", with a reason the company sees.
+- **Payment.**
+  - Card: the existing `program_seats` webhook.
+  - Invoice: `invoice.paid` with kind `private_intake`.
+  - Both end in the new `program_seats.settle`, which also marks the request paid.
+  - Once paid, the seats work like any others: allocate, weekly slots, swaps, M38 refunds.
+
+**Reviewer findings (all fixed)**
+- *High:* the company could book its own private intake at list price through the normal seat order,
+  skipping the quote. Private intakes are now left out of the seat catalogue, and the draft refuses them
+  (`private_intake`).
+- *High:* a paid invoice that matched no order was only logged.
+  - It now raises, so the webhook stores it for staff.
+  - The invoice is sent after the acceptance commits. Every Stripe step is keyed on the request and order,
+    so a retry never makes a second invoice or line.
+  - If Stripe fails, the company page offers "Send the invoice".
+- *Medium:* accepting a quote that staff had changed meanwhile. Accept now carries `quoted_at` and refuses a
+  newer quote (`quote_changed`).
+- *Medium:* an M38 cancel or move of a private intake left its unpaid quote payable. Quote orders' checkouts
+  are now closed and the request ends (invoice voided).
+- *Medium:* decline and withdraw left the empty private intake open. Every ending before payment now cancels it
+  when nobody is on it and no paid seats point at it.
+- *Medium:* an invoice id could be stored as the payment reference. Now empty, so a refund goes to staff
+  by hand.
+- *Low (fixed):*
+  - a card payment for a closed (expired) quote order raises;
+  - each row uses its own currency exponent;
+  - the "Confirming your payment" polling stops after a minute;
+  - the console tabs no longer flash the other tab's list.
+- *Low (kept):* the `?open=` in the staff notification link isn't read yet. The page still opens.
+- *Tests:* two tests that would have failed as written are fixed (an `assertRaises`, and unique intake names).
+
+**Verified**
+- ruff, `ruff format --check`, `makemigrations --check` and `manage.py check` clean.
+- `gen:api`, `tsc -b`, oxlint and `vite build` pass. Main chunk 225.5 kB (+0.7 kB: the new menu entries).
+- Tests written, not run: `apps/corporate/tests/test_private_intakes.py`, 13 tests.
+- Not checked: no screenshots, no E2E.
+
+**For the user:** run `corporate 0024`, `corporate 0025` and `engagement 0021` on dev. Until then the new pages
+fail on dev (the table doesn't exist yet).
+
+**Labels for the E2E rewrite:**
+- "Your own intakes", "Request your own intake", "Send request", "Accept quote", "Accept and pay",
+  "Accept and send invoice", "Decline quote", "Send the invoice";
+- "Private intakes", "Build intake", "Send quote", "New quote", "Not possible".
+
+
+## M39 Add a live seat (upgrade) (2026-12-03; tests written, not run)
+
+Brief `docs/milestones/M39-add-live-seat.md`, plan `docs/features/live-intakes-v1/plan.md` (L3, L8, Q-L5).
+Defaults built and listed for the client: questions 58 to 62 in `docs/client-questions.md`.
+
+**Built**
+- **Data (two migrations, add only; not yet run on dev).**
+  - `commerce 0014`: `ProgramOffer.upgrade_tier` (live offers only) and `OrderItem.is_upgrade`.
+  - `engagement 0020` (insert only): the `upgrade_paid_without_access` staff message.
+- **Selling.**
+  - `programs.upgradable()`: the learner's own access covers the offer's scope and they aren't in an intake.
+  - Checkout charges the upgrade price, in full only, and marks the line.
+  - Payment places the learner on their existing enrolment, so progress, source and owned modules stay.
+  - The intake's booking window and weekly slot rules still apply (Q-L5).
+  - The course page API gives each live offer an `upgrade_price` for viewers who qualify.
+- **Refunds.**
+  - A learner refund or an M38 intake cancel of an upgrade returns the upgrade price.
+  - It ends only the live place, and that intake's future workshop places go back.
+  - Recorded access stays.
+- **Screens.**
+  - Console › programme › Offers: "Upgrade price for recorded learners" on live offers, also shown in the table.
+  - Course page buy box: "Add a live seat", the upgrade price with the full price struck through, "Your progress
+    so far is kept", and the "Add my live seat" button.
+
+**Reviewer findings**
+- *Fixed (high):* the tests could not run. The buying tests' set-up moved into a `BuyingSetup` mixin, so nothing
+  runs twice.
+- *Fixed (high, money):* an upgrade paid after the recorded access ended bought the whole scope at the upgrade
+  price.
+  - It now gives nothing, and finance staff are told to refund it.
+  - A recorded line can't be refunded while an upgrade payment for the same programme is open.
+- *Fixed (medium-high):* refunding an upgrade could end a live place another paid line still pays for. It now goes
+  to staff in that case.
+  - A second live checkout closes the first one, so two live places can't both be paid.
+  - If the first was paid a moment ago, the second checkout is refused.
+- *Fixed (medium):* an upgrade refund now frees that intake's future workshop places. Programme-wide workshops stay
+  booked (`live.cancel_cohort_bookings`).
+- *For the client (medium):* a whole-programme owner can upgrade through a module's live offer, which makes the
+  whole programme live (client question 62).
+- *Fixed (low-medium):* an upgrade tier switched off later no longer blocks editing the offer.
+- *Fixed (low):*
+  - the upgrade price must be lower than the live price;
+  - the "Add a live seat" heading follows the chosen offer;
+  - refunds also refresh the player and live lists.
+- *Kept (low):* a learner still paying monthly sees the "paying monthly" note, not the upgrade.
+
+**Verified**
+- ruff and `ruff format --check` clean; `makemigrations --check` and `manage.py check` clean.
+- `gen:api`, `tsc -b`, oxlint and `vite build` pass (main chunk 224.8 kB, unchanged).
+- Tests written, not run: `apps/commerce/tests/test_program_upgrade.py`, 11 tests.
+
+**The user's answers (2026-12-03)** to client questions 58 to 62: the defaults for 58 to 61 stand. For 62, a
+whole-programme owner can make one module live.
+- `learning 0017` adds `Enrollment.live_modules`: NULL means everything they have is live; a list means those
+  modules only.
+- A live module line sets or extends the list; a whole-programme live line clears it.
+- Live sessions (`_owned_session_keys`), the tutor's register (`session_members`) and the player's join link follow
+  the list.
+- Refunding a module upgrade takes that module out, and ends the place when it was the last one.
+- The course page shows "Module A live in a cohort, the rest recorded" and still offers the other modules, or the
+  whole programme, live.
+- Test: `test_a_whole_programme_owner_makes_one_module_live`.
+
+**Migrations:** `commerce 0014` and `engagement 0020` were run on dev on 2026-12-03 with the user's agreement.
+`learning 0017` (one nullable column) was run on dev on 2026-12-03 with the user's agreement.
+
+**Labels changed for the E2E rewrite:** "Add a live seat", "Add my live seat", "Upgrade price for recorded learners",
+"No upgrade price".
+
+## M38 Weekly slots, moving intake and the minimum (2026-12-03; tests written, not run, per the user)
+
+Brief `docs/milestones/M38-slots-move-minimum.md`, plan `docs/features/live-intakes-v1/plan.md` (L1, L2, L6, L7;
+Q-L1 and Q-L4 answered on 2026-12-03).
+
+**Built**
+- **Data (WP1, add only; four migrations, not yet run on dev).**
+  - `delivery 0011`: `Cohort.slots_asked_at`, `minimum_decision`, `minimum_decided_at`, `minimum_decided_by`, `moved_to`,
+    `refund_issues` (the bookings still to refund after a cancel, with the reason).
+  - `commerce 0013`: `OrderItem.group` (the slot chosen at checkout).
+  - `corporate 0023`: `ProgramSeatLine.refunded_at`, `refund_ref`.
+  - `engagement 0019` (insert only): `intake_choose_slot`, `intake_choose_slot_company`, `intake_slot_given`,
+    `intake_moved`, `intake_cancelled`, `intake_below_minimum`, `intake_paid_after_cancel`.
+- **Choosing the slot (WP2).** `apps/corporate/live_intakes.py` (new) does the work; corporate sits above both kinds of
+  booking.
+  - Checkout needs a slot once the intake's groups are set (`choose_slot`, `slot_full`, `bad_slot`). An intake with no
+    groups yet books without one (`no_slots_yet` if one is sent). Payment places the learner in the chosen group, or the
+    one with most room if it filled meanwhile.
+  - Learner: `GET/POST /api/v1/corporate/intakes/programs/{id}` (`/slot`, `/move`). Change the slot until the intake
+    starts.
+  - Company (Q-L4): `GET/POST /api/v1/corporate/program-seats/slots`. The admin picks for each named person; managers
+    see their own people, read only.
+  - Staff: `GET /console/program-cohorts/{id}/live` and `POST .../ask-slots`. Asking again the same day tells nobody
+    twice; the next day it reminds them. The counts are of messages actually sent.
+  - Daily `corporate.place_due_slots` (06:11): after the slot deadline, up to and including the start day, anyone
+    without a slot gets the group with most room and is told. Every group full: cohort managers are told, with a link to
+    the intake (`/curriculum/cohorts/{id}`; the old link pointed to a page that doesn't exist).
+- **Moving intake (WP3).** A personal learner moves to a later announced intake with room, free, until their own
+  intake's booking closes. The order line follows them.
+- **The minimum (WP4).**
+  - Daily `corporate.intake_minimum_due` (07:13) tells staff holding `cohorts.manage` once per intake.
+  - `POST .../minimum-decision`:
+    - **run**;
+    - **move everyone** (seat lines and order lines follow; placed at once if the target's slot deadline has passed,
+      else they wait to choose; company learners are told their company chooses, and their admins are asked);
+    - **cancel and refund** (needs `finance.manage` as well).
+  - Cancelling records the decision, closes open Stripe checkout pages for the intake, then a task
+    (`corporate.refund_cancelled_intake`) refunds one booking at a time, each in its own transaction:
+    - one-off payments refund the line;
+    - monthly plans refund every payment (an invoice reference is resolved to its payment intent) and the plan is
+      cancelled;
+    - company lines refund the line, release the seats, free seats held for invites and cancel open swaps.
+    - A place that shares its access with other purchases, or has no Stripe payment, goes to the to-do list with the
+      reason. So does a Stripe failure.
+  - `POST .../refunded-by-hand` (`finance.manage`): records a refund made outside the app and ends the place.
+  - A payment that lands after a move follows the learners to the new intake. One that lands after a cancel is kept,
+    listed to refund, and staff are told (personal checkout and company seat orders).
+- **Screens (WP5).**
+  - Course page buy box: a weekly class time picker (`SlotPicker`), or "We'll ask you to choose".
+  - Course page, enrolled: "Your live place" (`MyLivePlace`), with "Choose a time" / "Change time" and "Move intake"
+    in centred dialogs.
+  - `/business/program-seats`: a "Weekly class times" card. Refunded seat lines leave the seat list, and the order
+    history shows "Refunded" or "Partly refunded".
+  - `/curriculum/cohorts/:id`:
+    - "Waiting for a weekly slot (n)" with "Ask them to choose" / "Remind them";
+    - the below-minimum card and the decision dialog (the cancel option shows only with refund rights);
+    - after a cancel, "Making the refunds" (refreshes every 3 seconds until each booking is done or has a reason), then
+      "Refunds still to do" with "Try again" and "Refunded by hand";
+    - a line recording the decision.
+  - Loading, error and empty states on all four; arrow keys in the slot and decision radio groups (`lib/radio.ts` now
+    skips disabled options).
+
+**Reviewer findings, all fixed**
+- *High.* Refunds ran inside the request's single transaction, so a retry after a later failure could refund twice.
+  Now each booking commits on its own after the decision, and `gateway.refund_once` tags each Stripe refund with a key
+  and returns the existing one instead of making another. A charge already fully refunded counts as done.
+- *High.* A refunded seat line could still be used. `_paid_line`, `_give`, the catalogue, the setup wizard and
+  `upcoming_intakes` now skip refunded lines; `refunded_at` is in the API.
+- *High.* Cancelling (moving money) needed only `cohorts.manage`. It now also needs `finance.manage`.
+- *Medium:*
+  - no way to record a manual refund: added "Refunded by hand";
+  - monthly payments stored by invoice id couldn't be refunded: they are resolved;
+  - places combined with other purchases were refunded wholesale: now by hand;
+  - the deadline job skipped the start day: fixed;
+  - bookings without a group skipped the cohort lock: `placement.book_cohort` takes it and checks capacity;
+  - late payments after a cancel or move: handled;
+  - missing error and loading states: added.
+- *Low:*
+  - "Ask again" repeated messages: daily dedupe;
+  - moved company learners got the learner wording and their admins weren't told: fixed;
+  - off-by-one in `minimum_due` when no closing date is set: fixed;
+  - the Order wasn't locked while refunding: fixed;
+  - only the first refund reference was kept: all are kept;
+  - no arrow keys in the radio groups: added.
+
+**Verified**
+- `ruff check` and `ruff format --check` clean; `makemigrations --check` clean; `manage.py check` clean.
+- `npm run gen:api`, `npx tsc -b`, `npm run lint` (oxlint) and `npx vite build` pass (main chunk 224.8 kB, unchanged).
+- **Tests run on 2026-12-03 at the user's request: all 35 M37 and M38 tests pass** (`apps/delivery/tests/test_live_intakes.py`,
+  `apps/corporate/tests/test_live_intakes_m38.py`). The first run found 11 test-code mistakes and one real bug: a
+  learner moving intake locked the intake row with FOR UPDATE, which RLS hides from learners, so every move failed
+  with "Not found". `move_self` now takes the advisory cohort lock, like placement. Covered
+  (`apps/corporate/tests/test_live_intakes_m38.py`: checkout slots, choosing and the deadline,
+  moving, company slots, minimum run/move/cancel, retry, finance rights, refunded by hand, late payment, `refund_once`).
+  The commerce `buy()` helper now sends a slot.
+- Not yet checked in the browser: needs the four migrations on dev.
+
+**For the user**
+- Migrations run on dev on 2026-12-03 with the user's agreement (delivery 0011, commerce 0013,
+  corporate 0023, engagement 0019; all add only). Read paths checked against dev data.
+- Celery beat gains `place-due-slots` and `intake-minimum-due`. The refund task runs on the worker, or inline without
+  Redis.
+
+**Labels changed for the E2E rewrite:** "Ask them to choose" / "Remind them", "Decide", "Making the refunds",
+"Refunds still to do", "Try again", "Refunded by hand", "Mark as refunded".
+
+## M37 Announce live intakes (2026-12-03; tests written, not run, per the user)
+
+Brief `docs/milestones/M37-announce-intakes.md`, plan `docs/features/live-intakes-v1/plan.md` (L1–L12, Q-L1–Q-L5).
+M38–M40 (slot choice, upgrade, private intakes) are not built, but nothing here blocks them.
+
+**Built**
+- **Data (WP1, add only).**
+  - `delivery.Cohort` gains `booking_opens_on`, `booking_closes_on`, `min_learners`, `announced_at`, `announced_by`,
+    `slot_deadline` (M38) and `private_org` (M40). Check constraints: booking closes on or after it opens, and on or
+    before the start date; the minimum is at least 1.
+  - New `delivery.IntakeInterest` (`delivery.intake_interests`): programme, lower-case email (checked), user, consent
+    date, unique random unsubscribe token, last told date, and `last_told_cohort` (an extra nullable column, so an
+    email-only row is told once per intake). One row per programme and email.
+  - RLS: `rls.staff_only` (like the raw webhook tables). The public sign-up, unsubscribe and token lookup run their one
+    statement under `tenant_context(staff=True)` in `apps/delivery/services.py` / `selectors.py`.
+  - Wording (insert only): `intake_announced` and `intake_dates_changed`, both with an email copy. Also added to
+    `apps/engagement/wording.py`, so staff can edit them in Communications.
+- **Staff: intake settings and Announce (WP2).** `backend/apps/platform/console/programs.py`, rules in
+  `apps/delivery/services.py`.
+  - The cohort create and PATCH endpoints take the four intake fields (null clears). The rules give readable errors:
+    `bad_booking_window`, `bad_minimum` (also more than the places), `bad_slot_deadline` (after the start date).
+  - The cohort detail returns them, plus `booking_open`, `announced_at`, `announced_by_name` and `private_org_name`.
+    The programme's cohort rows return `announced_at`.
+  - `POST /console/program-cohorts/{id}/announce` (`cohorts.manage`):
+    - once only (`already_announced`);
+    - never a private intake (`private_intake`);
+    - planned or open only (`cohort_not_open`);
+    - not when the start date has passed (`no_start_date`).
+    It sets `announced_at`/`by`, writes `cohort.announce` to the audit log and queues `delivery.announce_intake` after
+    commit.
+  - `GET /console/program-cohorts/{id}/announce-audience`: the counts for the confirm dialog (interest list, recorded
+    learners, company admins).
+  - Moving the start date or booking window of an announced intake tells everyone booked on it
+    (`intake_dates_changed`, link `/learn/<slug>`, deduplicated per intake and day).
+  - Screens:
+    - the new-cohort dialog (programme page) and "Edit details" on the cohort page have a "Booking" block (opens,
+      closes, minimum learners); "Slot deadline" shows only once the cohort has groups;
+    - the cohort page has a "Public intake" card (booking window and an open/closed badge, minimum, slot deadline,
+      "Announced on … by …") with an **Announce** button;
+    - the confirm dialog loads the three counts;
+    - the programme's cohort table shows an "Announced" badge.
+- **Public (WP3).**
+  - `commerce.programs.intakes(public=True)`: announced, non-private intakes that are still to start (or still
+    booking), **with or without groups**. Each one carries `booking_opens_on`, `booking_closes_on`, `booking_open`
+    (inside the window and the status takes learners), `places_left`, `has_groups`, and groups with weekday, times,
+    `tutor_name` (only when a tutor is set, Q-L2) and `full`.
+  - Without `public`, checkout and company seat orders work as before: intakes with groups, announced or not.
+    Another company's private intake is never included (`org_id` lets M40 in). Both checkouts now refuse a set
+    window that isn't open (`booking_closed`). An empty window changes nothing.
+  - Catalogue cards (L11): "from £X" counts recorded offers only. A programme with no recorded offer gets
+    `live_only` and `next_intake_on`; its card shows "Live intake" plus "Starts 12 Jan" or "Dates coming soon", and
+    never the course's own price.
+  - `POST /catalog/programs/{id}/interest` (public, `SIGNUP_THROTTLES` = 5 a minute per address, the
+    `LOGIN_THROTTLES` pattern in `core/throttles.py`):
+    - signed in, it uses the account's email;
+    - otherwise it needs an email and `consent` (`consent_required`, `bad_email`);
+    - it always answers `{"ok": true}` and never adds a second row;
+    - a later signed-in sign-up takes over an earlier email-only row.
+  - `GET /catalog/interest/unsubscribe?token=` only looks (mail scanners open links). `POST` with the same query
+    removes the row. Both answer `{found, program_title}`.
+  - Programme page (`pages/CoursePage.tsx`, new `features/catalog/LiveIntakes.tsx`):
+    - a live intake banner in the header ("Next live intake starts 12 January. Booking closes 15 December. 8 places
+      left." / "Booking opens 1 November." / "Live intake: dates coming soon.");
+    - the "Live intakes" section lists each intake with a status badge, dates, booking line and weekly group slots
+      (day, time, tutor);
+    - with no intake open for booking it shows "Dates coming soon" (if none is announced) and the "Tell me about the
+      next intake" form: one button when logged in; an email and a consent tick (linking `/privacy`) otherwise.
+  - Buy box (`ProgramBuy.tsx`): only intakes that are open, have groups and have room can be picked (the others are
+    shown disabled with the reason). A live offer with no such intake shows **no buy button** (L12), just "No intake
+    is open for booking yet" or "Live dates coming soon" with a link to the section.
+  - New public page `/interest/unsubscribe` (`pages/InterestUnsubscribePage.tsx`, art `signal`, drawn by the page
+    because the public layout has none). It shows a confirm step, then "You're unsubscribed"; plus incomplete,
+    already-used, loading and error states.
+- **Telling people (WP4).** `services.tell_intake_announced`, run by the Celery task `delivery.announce_intake` (3
+  retries). Everyone hears once per intake (`notify` dedupe `intake:<id>`; interest rows remember the intake):
+  1. **The interest list**, in batches of 500 (`select_for_update(skip_locked)`).
+     - Rows with an account (or whose email matches an active account) get `notify` with an email copy.
+     - Email-only rows get the same editable wording through Django's mail backend (the Microsoft Graph backend,
+       `core.mail`), with the programme link and their own unsubscribe link.
+     - Nothing is emailed when "Send email copies" is off or the wording is switched off; those rows stay untold.
+  2. **Learners with an active personal recorded enrolment** (any module, not placed in an intake): `notify`, link
+     `/courses/<slug>`.
+  3. **Owners and admins of companies with paid programme seat lines** on the programme: `notify`, link `/business`.
+
+  Only counts are logged.
+- **Business notice (WP5).**
+  - `GET /org/upcoming-intakes` (same role as the dashboard: managers and up; `can_book` is true for admins): the
+    announced public intakes of programmes the company has paid seats on, soonest first, with booking window, places
+    left, `has_groups` and the programme slug.
+  - Dashboard card "Upcoming live intakes" (`features/org/UpcomingIntakes.tsx`, in the right column of
+    `/business`):
+    - **Book seats** links to `/business/program-seats/buy` (admins, open intakes with groups and room);
+    - **Request your own intake** is disabled with the hint "Coming soon" (M40);
+    - loading, empty and error states.
+- **Staff see and export the interest list (plan M37, added on request).**
+  - `GET /console/programs/{id}/interest?cursor=&limit=` (keyset by id, newest first): email, name when it is an
+    account, signed-up date, last told date, and `total`.
+  - `GET /console/programs/{id}/interest/export.csv` (the `csv_response` pattern, left out of the schema like the
+    other console exports). Every download writes `intake_interest.export` to the audit log with the row count.
+  - Both need `cohorts.manage` (the narrower permission: programme reads also allow `programs.build`).
+  - Screen: the programme page's Cohorts tab has an "Interest list (N)" card under the cohorts table (cohort
+    managers only), with "Load more", "Download CSV", the empty state "Nobody has asked yet", and loading and error
+    states (`pages/console/programs/InterestList.tsx`).
+- **Retention (WP6, Q-L3).** The daily beat `prune-intake-interest` (04:23 UTC) runs `delivery.prune_intake_interest`.
+  It removes rows 730 days after `last_told_at`, or after `created_at` if never told, and logs a count only.
+- **Seed:** `seed_programs` marks the coming (not running) intake as announced, without telling anyone, so the demo
+  programme page has a live intake.
+
+**Migrations for the user to run (add only)**
+- On dev first, then production: `python manage.py migrate --database owner`.
+  - `delivery 0009_live_intakes`: 7 nullable columns on `cohorts`, 3 check constraints (existing rows pass, all
+    null), the new `intake_interests` table and its index.
+  - `delivery 0010_intake_interest_security`: FORCE RLS, staff only.
+  - `engagement 0018_intake_templates`: inserts 2 wording rows (`get_or_create`).
+- **Dev: done on 2026-12-03 (user OK).** All three migrations were applied. The catalogue and programme pages answer
+  200 again.
+- **Production: still to run, with the user's OK.** Until `0009` is run, every page that reads cohorts answers 500
+  (programme pages, cohort pages, checkout, the player for programmes), because Django now selects the new columns.
+  Run it in the same deploy as the code.
+- **Existing intakes (user decision 2026-12-03: "mark them announced, tell nobody").**
+  - On dev, a one-off update marked the 4 public intakes that are planned or open with a future start as announced,
+    with no messages.
+  - Do the same on production after its migration. The condition is `announced_at` empty, `private_org` empty, status
+    planned or open, and a start date of today or later; it sets `announced_at` to now.
+  - Note: an announced intake only shows publicly on a programme with a **live** offer. None of the dev programmes
+    has one yet, so staff add a live offer on the programme's Offers tab first.
+
+**Tests written (not run yet)**
+- `apps/delivery/tests/test_live_intakes.py`:
+  - the date rules, on create and patch, with null clearing;
+  - staff permissions: tutor and plain staff get 403 on create, patch, announce and audience;
+  - Announce once only, never private, never cancelled or running, and audit logged;
+  - the announcement reaches the interest list (account and email-only), recorded learners and a company owner
+    exactly once each, with the right links, and a retried job tells nobody again;
+  - changed dates tell booked learners once a day, and only after announcing;
+  - private and unannounced intakes are never public; intakes without groups are listed; tutor names; checkout is
+    refused outside the window;
+  - cards show the recorded offer only, and "Live intake" with the next date;
+  - the interest sign-up: same answer for a known email, no duplicates, consent, the list is invisible to a learner's
+    request, and an unknown programme gives 404;
+  - unsubscribe: looking changes nothing, removing works, a second use returns `found: false`;
+  - the retention job;
+  - the business endpoint shows only the company's programmes, other companies see nothing, learners get 403, and
+    managers can't book;
+  - the console interest list: cohort managers only, keyset pages with the total, and the CSV export (header, rows,
+    audit entry).
+- `apps/commerce/tests/test_program_buying.py`: its intake is announced in `setUp` through the console endpoint.
+
+**Review fixes (2026-12-03, tests written, not run)**
+- Decision: **announced means bookable.** Personal checkout, the company seat catalogue and company seat orders
+  (`_price`, so draft and checkout) accept only announced public intakes, plus the company's own private intake.
+  - Still allowed: a learner already in that intake (another live module, no window check either), and a company
+    whose open (draft or pending) order already names the intake (the window is still checked).
+  - Staff placement in the console is unchanged.
+  - So on production, run the "mark existing intakes announced" update with the migration, or live places can't be
+    bought there.
+- High:
+  - The sign-up throttle has its own scope (`signup`, by IP). Page loads no longer use up the 5 a minute.
+  - A retried announcement never emails anyone twice: each batch claims its rows and commits, then sends; only the
+    failed messages are given back, and the job raises so Celery retries just those.
+  - A learner already in an intake can buy another live module for it after booking closes.
+- Medium:
+  - Erasing an account (`identity.services.anonymize`) deletes its interest rows, by account or by email.
+  - Signed-in people on the list see "You're on the list" with **Stop telling me** on the programme page
+    (`GET /catalog/programs/{id}/interest/me`, `DELETE /catalog/programs/{id}/interest`). It also shows when an
+    intake is open, so people can still leave.
+  - Their announcement notification adds "To stop these messages, choose Stop telling me on that page." This goes in
+    through `{action}`, so no wording migration was needed. Email-only rows already get an unsubscribe link.
+  - Client question 57 (double opt-in) added. Default: single opt-in with the consent tick.
+  - A card is "live only" when the programme has an active live offer and no active recorded offer.
+  - An intake without groups never says "Booking open": the programme page says "Groups are being set. Booking opens
+    soon." with an "Opens soon" badge, and the business card says "Opens soon".
+- Low:
+  - The console mail log shows a count and masked addresses (`j***@example.com`).
+  - Weekday-proof test dates: the booking-window fixture opens "tomorrow", not "the day before the start".
+  - The past-start error is now `intake_started` ("This intake has already started…"); `no_start_date` is only for a
+    missing date. The frontend had no mapping to change.
+  - The cohort page "Announced" date and the interest list dates use `shortDate` (local time, preference aware).
+  - `upcoming_intakes` runs a fixed 5 queries, whatever the number of programmes (`intakes()` takes
+    `program_ids=`).
+  - The business card is hidden when the company has no paid programme seats (`has_programmes` on the endpoint).
+- Tests added:
+  - `test_program_buying.py`: setUp announces through the console endpoint; an unannounced intake is refused and
+    works once announced; the learner already in the intake adds a live module after booking closes.
+  - `test_program_seats.py`: `SeatBase` announces its intake (`announce_spring`; the M37 tests turn it off).
+  - `test_live_intakes.py` `ReviewFixesTest`: page loads then sign-ups (429 only on the 6th); a partial mail failure
+    then a retry with no re-send; erasure; Stop telling me; the company catalogue hides unannounced and other
+    companies' private intakes; company `booking_closed` on draft and checkout, and a draft line keeps its intake;
+    changed dates reach company-seat learners; the upcoming-intakes query count stays fixed.
+- Migrations: **none new.**
+- Changed labels for the E2E rewrite: "Stop telling me", "You're on the list.", "Opens soon", "Groups are being set.
+  Booking opens soon."
+
+**Checks run**
+- ruff check and format: clean.
+- `makemigrations --check`: clean.
+- `npm run gen:api` (against the running server), `tsc -b` and `vite build`: pass.
+- oxlint: no new warnings.
+- The main entry is 224.0 kB after the review fixes (+1.3 kB in all: the new public route).
+- Not run (user rule): backend tests, E2E, the phone check and screenshots.
+
+**E2E rewrite list (M37)**
+- Programme page:
+  - live intakes are listed only once announced; the "Intakes" section is now "Live intakes";
+  - "No intakes are open right now. Check back soon." is replaced by "No intake is open for booking yet" / "Live
+    dates coming soon", and the buy button is hidden;
+  - intake options say "booking opens …", "booking closed", "groups not set yet" or "full".
+- Catalogue: a live-only programme card shows "Live intake" instead of a price.
+- Cohort page:
+  - a new "Public intake" card and an "Announce" button (confirm "Announce intake");
+  - "Cohort details" is a wider dialog with a "Booking" block, and its button "Save" is now **"Save cohort"**.
+- New cohort dialog: a "Booking" block.
+- Business dashboard: a new "Upcoming live intakes" card.
+- Programme page (console), Cohorts tab: a new "Interest list" card under the cohorts table.
+- Any script that books a live place or company live seats must announce the intake first, or leave the window
+  empty.
+
+**Not built, or open**
+- `private_org` can't be set through the API yet (M40); tests set it directly.
+- Booking before the groups exist, and choosing the slot (M38). The page says "Booking starts once they are."
+- "Recorded learners" means personal enrolments only. Company learners are reached through their admins.
+- The privacy link is `/privacy`: the brief named `/legal/privacy`, which doesn't exist; `/privacy` is the
+  privacy policy route.
+
 ## M36 Clean-up and polish (2026-12-02, in progress; tests and E2E to run later, per the user)
 
 **Done**

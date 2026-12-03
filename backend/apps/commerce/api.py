@@ -218,7 +218,8 @@ def _order_out(order: Order, titles: dict | None = None) -> dict:
 def program_checkout(request, body: ProgramCheckoutIn):
     """Buy a program or one module, live (with an intake) or recorded, in full or monthly."""
     result = programs.checkout(user=request.user, offer_id=body.offer_id, currency=body.currency.upper(),
-                               cohort_id=body.cohort_id, instalments=body.instalments)  # fmt: skip
+                               cohort_id=body.cohort_id, group_id=body.group_id,
+                               instalments=body.instalments)  # fmt: skip
     order = result["order"]
     return {"order_id": order.id, "status": order.status, "checkout_url": result["checkout_url"],
             "total_minor": order.total_minor, "currency": order.currency_id}  # fmt: skip

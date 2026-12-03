@@ -18,6 +18,7 @@ import { SetupChecklistCard } from '@/features/corporate/SetupChecklist'
 import { useNavWho } from '@/features/identity/nav-access'
 import { useWorkspace } from '@/features/identity/workspace'
 import { useOrgNavCounts } from '@/features/org/api'
+import { UpcomingIntakesCard } from '@/features/org/UpcomingIntakes'
 import { businessNav } from '@/features/org/nav'
 import { cn } from '@/lib/cn'
 import { relativeDate } from '@/lib/format'
@@ -301,6 +302,7 @@ export function ComplianceDashboard() {
             {d ? <Attention rows={d.attention} /> : <Skeleton className="h-80 rounded-lg" />}
             <div className="grid gap-6">
               <Waiting />
+              <UpcomingIntakesCard />
               <Card>
                 <CardHeader title="Learning activity" description="Across everyone you manage" />
                 <CardBody>

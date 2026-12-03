@@ -19,7 +19,8 @@ import { useAccess, useEnrolWithAccess } from '@/features/b2c/api'
 import { UnlockButton } from '@/features/b2c/UnlockButton'
 import { useVisibility } from '@/features/identity/visibility'
 import { Price } from '@/features/catalog/CourseCard'
-import { ProgramBuy, ProgramIntakes } from '@/features/catalog/ProgramBuy'
+import { LiveIntakeBanner, ProgramIntakes } from '@/features/catalog/LiveIntakes'
+import { ProgramBuy } from '@/features/catalog/ProgramBuy'
 import { TeamBuy } from '@/features/corporate/TeamBuy'
 import { ReportButton } from '@/features/engagement/ReportButton'
 import { useMe } from '@/features/identity/auth'
@@ -507,6 +508,8 @@ export function CoursePage() {
                 <Globe className="size-3.5" /> English
               </span>
             </div>
+            {/* M37: the next live intake (L4), when the programme sells live places */}
+            {c.kind === 'program' && c.offers.some((o) => o.mode === 'live') ? <LiveIntakeBanner intakes={c.intakes} /> : null}
           </div>
         </div>
       </section>
@@ -544,7 +547,7 @@ export function CoursePage() {
             <div className="mt-3 max-w-3xl text-[15px] leading-relaxed text-muted [&_a]:text-primary [&_li]:ml-5 [&_li]:list-disc [&_p]:mb-3" dangerouslySetInnerHTML={{ __html: c.description }} />
           </section>
           <Curriculum courseId={c.id} viewer={c.viewer} sections={c.sections} modules={c.kind === 'program' ? c.modules : undefined} onPreview={setPreview} />
-          {c.kind === 'program' && c.offers.some((o) => o.mode === 'live') ? <ProgramIntakes intakes={c.intakes} /> : null}
+          {c.kind === 'program' && c.offers.some((o) => o.mode === 'live') ? <ProgramIntakes course={c} /> : null}
           <section aria-labelledby="instructors">
             <h2 id="instructors" className="scroll-mt-24 text-xl font-semibold tracking-tight">Instructor{c.instructor_profiles.length > 1 ? 's' : ''}</h2>
             <div className="mt-4 grid gap-4">

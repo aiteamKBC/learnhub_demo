@@ -365,6 +365,8 @@ class Seeder:
             if running:  # they joined when the cohort started
                 Enrollment.objects.filter(pk__in=[e.pk for e in placed]).update(enrolled_at=joined)
             plan_sessions(group=group, by=self.by, sync=False)
+        if not running:  # M37: the coming intake is public, as if staff had announced it (nobody is told)
+            Cohort.objects.filter(pk=cohort.pk).update(announced_at=timezone.now(), announced_by=self.by)
         return cohort
 
     def activity(self, cohort, tutor) -> None:

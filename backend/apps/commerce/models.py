@@ -478,6 +478,14 @@ class OrderItem(MixedTenantModel):
     cohort = models.ForeignKey(
         "delivery.Cohort", on_delete=models.PROTECT, null=True, blank=True, related_name="+", db_index=False
     )
+    # M38 (plan L1): the weekly group slot chosen at checkout; payment places the learner there
+    # (or in the next best group if it filled meanwhile)
+    group = models.ForeignKey(
+        "delivery.Group", on_delete=models.SET_NULL, null=True, blank=True, related_name="+", db_index=False
+    )
+    # M39 (plan L3): a live seat added by a recorded owner at the offer's upgrade price. Refunding
+    # it ends the live place only; the recorded access stays.
+    is_upgrade = models.BooleanField(default=False, db_default=False)
 
     class Meta:
         db_table = table(SCHEMA, "order_items")
@@ -977,6 +985,11 @@ class ProgramOffer(BaseModel):
     token_price = models.PositiveIntegerField(null=True, blank=True)
     instalments_max = models.PositiveSmallIntegerField(default=1)
     is_active = models.BooleanField(default=True)
+    # M39 (plan L3): live offers only. What a learner who already has the same scope recorded pays
+    # to add a live seat (empty: they pay the full live price)
+    upgrade_tier = models.ForeignKey(
+        PriceTier, on_delete=models.PROTECT, null=True, blank=True, related_name="+", db_index=False
+    )
 
     class Meta:
         db_table = table(SCHEMA, "program_offers")

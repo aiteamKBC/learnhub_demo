@@ -12,7 +12,7 @@ from django.utils import timezone
 from apps.catalog.models import Course, Lecture, Module
 from apps.commerce import wallet, webhooks
 from apps.commerce.models import InstalmentPlan, Order, PriceTier, ProgramOffer
-from apps.delivery.models import Group
+from apps.delivery.models import Cohort, Group
 from apps.delivery.tests.test_programs import ProgramBase
 from apps.identity.models import User
 from apps.learning.models import Enrollment
@@ -24,7 +24,10 @@ def fake_session(**kw):
     return {"id": f"cs_test_{kw['metadata']['id']}", "url": "https://checkout.stripe.test/pay"}
 
 
-class ProgramBuyingTest(ProgramBase):
+class BuyingSetup:
+    """The programme, intake, groups and offers of these tests, and their helpers, with no tests of
+    its own: M39's upgrade tests reuse it (mixed in before ProgramBase)."""
+
     def setUp(self):
         super().setUp()
         pid, v, _ = self.build_program((1, 1))
@@ -49,6 +52,9 @@ class ProgramBuyingTest(ProgramBase):
                           {"name": "G1", "weekday": 2, "capacity": 2})["id"]  # fmt: skip
         self.g2 = self.ok("post", f"/console/program-cohorts/{self.cohort}/groups",
                           {"name": "G2", "weekday": 3, "capacity": 5})["id"]  # fmt: skip
+        # M37: announced means bookable. Staff announce through the console, as they would for real
+        self.ok("post", f"/console/program-cohorts/{self.cohort}/announce")
+        self.monday = monday
         self.live = self.ok("post", f"/console/programs/{pid}/offers",
                             {"mode": "live", "tier_id": str(self.tier.id), "instalments_max": 3})["id"]  # fmt: skip
         self.rec_m1 = self.ok("post", f"/console/programs/{pid}/offers",
@@ -68,6 +74,8 @@ class ProgramBuyingTest(ProgramBase):
             "amount_total": o.total_minor, "currency": "gbp", "metadata": {"kind": "order", "id": str(o.id)}}}})  # fmt: skip
 
     def buy(self, offer, **extra):
+        if extra.get("cohort_id") == self.cohort and "group_id" not in extra:
+            extra["group_id"] = self.g2  # M38: a slot is chosen at checkout once the groups are set
         with mock.patch("apps.commerce.gateway.create_checkout_session", side_effect=fake_session):
             return self.call(
                 "post", "/commerce/programs/checkout", {"offer_id": offer, "currency": "GBP", **extra}
@@ -77,7 +85,8 @@ class ProgramBuyingTest(ProgramBase):
         with tenant_context(staff=True):
             return Enrollment.objects.get(user=user, course_id=self.pid)
 
-    # ------------------------------------------------------------ tests
+
+class ProgramBuyingTest(BuyingSetup, ProgramBase):
     def test_offer_rules_and_listing(self):
         bad = [
             {"mode": "live", "tier_id": str(self.tier.id)},  # duplicate of the live offer
@@ -279,3 +288,39 @@ class ProgramBuyingTest(ProgramBase):
                                    {"mode": "live", "module_key": self.m1, "token_price": 5}).status_code, 400)  # fmt: skip
         with tenant_context(staff=True):
             self.assertEqual(ProgramOffer.objects.filter(program_id=self.pid).count(), 2)
+
+    # ------------------------------------------------------------ M37 review: announced means bookable
+    def test_unannounced_intake_is_not_bookable(self):
+        autumn = self.ok("post", f"/console/programs/{self.pid}/cohorts",
+                         {"name": "Autumn", "start_date": (self.monday + timedelta(days=28)).isoformat()})["id"]  # fmt: skip
+        a1 = self.ok(
+            "post", f"/console/program-cohorts/{autumn}/groups", {"name": "A1", "weekday": 2, "capacity": 5}
+        )["id"]
+        self.as_(self.sara)
+        detail = self.ok("get", f"/catalog/courses/{self.slug}?currency=GBP")
+        self.assertNotIn(autumn, [i["id"] for i in detail["intakes"]])
+        self.assertEqual(self.buy(self.live, cohort_id=autumn).json()["error"]["code"], "intake_closed")
+
+        self.as_(self.staff)
+        self.ok("post", f"/console/program-cohorts/{autumn}/announce")
+        self.as_(self.sara)
+        self.assertIsNotNone(self.buy(self.live, cohort_id=autumn, group_id=a1).json()["checkout_url"])
+
+    def test_learner_in_the_intake_adds_a_live_module_after_booking_closes(self):
+        live_m1 = self.ok("post", f"/console/programs/{self.pid}/offers",
+                          {"mode": "live", "module_key": self.m1, "tier_id": str(self.tier.id)})["id"]  # fmt: skip
+        live_m2 = self.ok("post", f"/console/programs/{self.pid}/offers",
+                          {"mode": "live", "module_key": self.m2, "tier_id": str(self.tier.id)})["id"]  # fmt: skip
+        self.as_(self.sara)
+        order = self.buy(live_m1, cohort_id=self.cohort).json()
+        self.assertEqual(self.paid(order["order_id"]), "processed")
+        self.assertEqual(str(self.enrolment(self.sara).cohort_id), self.cohort)
+
+        with tenant_context(staff=True):  # booking now closed: it only opens on the start day
+            Cohort.objects.filter(pk=self.cohort).update(booking_opens_on=self.monday)
+        newcomer = User.objects.create_user("nina@learnhub.example.com", "x")
+        self.as_(newcomer)
+        self.assertEqual(self.buy(live_m1, cohort_id=self.cohort).json()["error"]["code"], "booking_closed")
+        # the learner already studies in this intake, so the window doesn't stop the next module
+        self.as_(self.sara)
+        self.assertIsNotNone(self.buy(live_m2, cohort_id=self.cohort).json()["checkout_url"])

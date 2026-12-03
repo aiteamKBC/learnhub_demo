@@ -70,12 +70,29 @@ def _local_day(obj: MeetingFields):
 
 
 # ---------------------------------------------------------------- group sessions
-def session_members(session: LiveSession) -> list[Enrollment]:
-    return list(
-        Enrollment.objects.filter(holds_place(), group_id=session.group_id)
-        .select_related("user")
-        .order_by("user__full_name", "user__email")
+def session_module(session: LiveSession):
+    """The module key of the live component this session teaches (None if not found)."""
+    from apps.catalog.models import Lecture
+
+    return (
+        Lecture.objects.filter(
+            version__course__cohorts__groups=session.group_id, lecture_key=session.lecture_key
+        )
+        .values_list("section__module__module_key", flat=True)
+        .first()
     )
+
+
+def session_members(session: LiveSession) -> list[Enrollment]:
+    """The group's learners this session is for. M39: someone live for some modules only isn't
+    on the register of the others' sessions."""
+    from django.db.models import Q
+
+    qs = Enrollment.objects.filter(holds_place(), group_id=session.group_id)
+    module = session_module(session)
+    if module is not None:
+        qs = qs.filter(Q(live_modules__isnull=True) | Q(live_modules__contains=[module]))
+    return list(qs.select_related("user").order_by("user__full_name", "user__email"))
 
 
 @transaction.atomic
@@ -173,6 +190,18 @@ def cancel_future_bookings(enrollment_id) -> int:
     return WorkshopBooking.objects.filter(
         enrollment_id=enrollment_id,
         status=WorkshopBooking.Status.BOOKED,
+        workshop__starts_at__gt=timezone.now(),
+    ).update(status=WorkshopBooking.Status.CANCELLED, updated_at=timezone.now())
+
+
+def cancel_cohort_bookings(enrollment_id, cohort_id) -> int:
+    """M39: the learner left one intake but keeps the programme (an upgrade refunded): their
+    places at that intake's workshops that haven't started go back; programme-wide workshops
+    (no cohort) stay booked."""
+    return WorkshopBooking.objects.filter(
+        enrollment_id=enrollment_id,
+        status=WorkshopBooking.Status.BOOKED,
+        workshop__cohort_id=cohort_id,
         workshop__starts_at__gt=timezone.now(),
     ).update(status=WorkshopBooking.Status.CANCELLED, updated_at=timezone.now())
 
@@ -316,15 +345,21 @@ def _owned_session_keys(enrollment: Enrollment) -> set | None:
 
     from .models import EnrollmentModule
 
-    if enrollment.scope == Enrollment.Scope.PROGRAM:
-        return None
-    modules = EnrollmentModule.objects.filter(enrollment=enrollment).values("module_key")
-    return set(
-        Lecture.objects.filter(
-            version__course_id=enrollment.course_id, kind=Lecture.Kind.LIVE_SESSION,
-            section__module__module_key__in=modules,
-        ).values_list("lecture_key", flat=True)
-    )  # fmt: skip
+    def live_keys(modules) -> set:
+        return set(
+            Lecture.objects.filter(
+                version__course_id=enrollment.course_id, kind=Lecture.Kind.LIVE_SESSION,
+                section__module__module_key__in=modules,
+            ).values_list("lecture_key", flat=True)
+        )  # fmt: skip
+
+    keys = None
+    if enrollment.scope != Enrollment.Scope.PROGRAM:
+        keys = live_keys(EnrollmentModule.objects.filter(enrollment=enrollment).values("module_key"))
+    if enrollment.live_modules is not None:  # M39: live for some modules only, the rest recorded
+        live = live_keys(list(enrollment.live_modules))
+        keys = live if keys is None else keys & live
+    return keys
 
 
 def my_sessions(enrollment: Enrollment) -> list[dict]:

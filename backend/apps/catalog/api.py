@@ -1,6 +1,8 @@
 """Public catalog: browse, search and course pages. Works signed out; signed in, the
 course page also says what the viewer has (enrolled, in cart, wishlisted)."""
 
+from uuid import UUID
+
 from django.db.models import BooleanField, Count, F, Prefetch, Q
 from django.db.models.expressions import RawSQL
 from django.shortcuts import get_object_or_404
@@ -8,12 +10,23 @@ from ninja import Field, Query, Router, Schema
 
 from apps.commerce import pricing
 from core import cursor
+from core.auth import session_auth
 from core.errors import ServiceError
 from core.money import request_currency
+from core.throttles import SIGNUP_THROTTLES
 
 from . import media, selectors
 from .models import Category, Course, CourseInstructor, Lecture
-from .schemas import CategoryOut, CourseDetail, CoursePage, PlaybackOut
+from .schemas import (
+    CatalogInterestIn,
+    CatalogInterestMeOut,
+    CatalogInterestOut,
+    CatalogUnsubscribeOut,
+    CategoryOut,
+    CourseDetail,
+    CoursePage,
+    PlaybackOut,
+)
 
 router = Router(tags=["catalog"])
 
@@ -59,11 +72,21 @@ def _cards(courses: list[Course], currency: dict, quotes: dict | None = None) ->
     if quotes is None:
         quotes = pricing.quote([c.id for c in courses], currency["code"]) if courses else {}
     program_ids = [c.id for c in courses if c.kind == Course.Kind.PROGRAM and c.owner_org_id is None]
-    lowest = {}
+    lowest, live_only, next_start = {}, set(), {}
     if program_ids:
-        from apps.commerce.programs import from_prices
+        from apps.commerce.models import ProgramOffer
+        from apps.commerce.programs import from_prices, next_public_starts
 
         lowest = from_prices(program_ids, currency["code"])
+        # L11: live only = an active live offer and no active recorded offer (one query). A programme
+        # with no offer on sale at all keeps its old card.
+        modes: dict = {}
+        for pid, mode in ProgramOffer.objects.filter(program_id__in=program_ids, is_active=True).values_list(
+            "program_id", "mode"
+        ):
+            modes.setdefault(pid, set()).add(mode)
+        live_only = {pid for pid, m in modes.items() if m == {ProgramOffer.Mode.LIVE}}
+        next_start = next_public_starts(live_only) if live_only else {}
     out = []
     for c in courses:
         q = quotes.get(c.id)
@@ -79,6 +102,8 @@ def _cards(courses: list[Course], currency: dict, quotes: dict | None = None) ->
             out[-1]["price"] = {"currency": currency["code"], "exponent": currency["exponent"], "free": False,
                                 "list_minor": lowest[c.id], "sale_minor": None}  # fmt: skip
             out[-1]["price_from"] = True
+        elif c.id in live_only:  # never the course's own price: live places are booked on the page
+            out[-1].update(price=None, live_only=True, next_intake_on=next_start.get(c.id))
     return out
 
 
@@ -224,16 +249,26 @@ def _program_sale(course: Course, cur: dict, user) -> dict:
     amounts = programs.offer_amounts(offers, cur["code"]) if offers else {}
     has_live = any(o.mode == "live" for o in offers)
     e = programs.personal_enrollment(user, course.id) if user.is_authenticated else None
+    upgrades = set()
+    if e is not None and any(o.upgrade_tier_id for o in offers):
+        owned = programs.owned_modules(e)  # once, not per offer
+        upgrades = {o.id for o in offers if programs.upgradable(e, o, owned=owned)}
+    upgrade_amounts = programs.upgrade_amounts([o for o in offers if o.id in upgrades], cur["code"])
+
+    def money(minor):
+        return {"currency": cur["code"], "exponent": cur["exponent"], "free": False, "list_minor": minor,
+                "sale_minor": None}  # fmt: skip
+
     return {
         "offers": [
             {"id": o.id, "module_key": o.module_key, "mode": o.mode, "token_price": o.token_price,
              "instalments_max": o.instalments_max,
-             "price": {"currency": cur["code"], "exponent": cur["exponent"], "free": False,
-                       "list_minor": amounts[o.id], "sale_minor": None} if o.id in amounts else None}
+             "price": money(amounts[o.id]) if o.id in amounts else None,
+             "upgrade_price": money(upgrade_amounts[o.id]) if o.id in upgrade_amounts else None}
             for o in offers
         ],
-        "intakes": [{k: i[k] for k in ("id", "name", "start_date", "end_date", "places_left")}
-                    for i in programs.intakes(course)] if has_live else [],
+        # M37: announced public intakes only, with their booking window and weekly slots
+        "intakes": [programs.public_intake(i) for i in programs.intakes(course, public=True)] if has_live else [],
         "program_access": programs.access_summary(e),
     }  # fmt: skip
 
@@ -247,3 +282,52 @@ def preview(request, slug: str, lecture_key: str):
         is_preview=True, kind="video",
     )  # fmt: skip
     return media.playback(lecture.video)
+
+
+# ---------------------------------------------------------------- live intakes interest list (M37)
+@router.post(
+    "/programs/{program_id}/interest", response=CatalogInterestOut, auth=None, throttle=SIGNUP_THROTTLES
+)
+def join_interest(request, program_id: UUID, body: CatalogInterestIn):
+    """ "Tell me about the next intake". Public and rate-limited. The answer is the same whether
+    or not the email was already listed, so the list can't be used to discover addresses."""
+    from apps.delivery import services as delivery
+
+    delivery.join_interest(
+        program_id=program_id, user=request.user, email=body.email or "", consent=body.consent
+    )
+    return {"ok": True}
+
+
+@router.get("/programs/{program_id}/interest/me", response=CatalogInterestMeOut, auth=session_auth)
+def interest_status(request, program_id: UUID):
+    """Whether the signed-in person is on this programme's interest list (their own row only)."""
+    from apps.delivery.selectors import on_interest_list
+
+    return {"on_list": on_interest_list(program_id, request.user)}
+
+
+@router.delete("/programs/{program_id}/interest", response=CatalogInterestOut, auth=session_auth)
+def leave_interest(request, program_id: UUID):
+    """ "Stop telling me": a signed-in person leaves the list from the programme page."""
+    from apps.delivery import services as delivery
+
+    delivery.leave_interest(program_id=program_id, user=request.user)
+    return {"ok": True}
+
+
+@router.get("/interest/unsubscribe", response=CatalogUnsubscribeOut, auth=None)
+def unsubscribe_check(request, token: str = ""):
+    """What an unsubscribe link points at, without changing anything (mail scanners open links)."""
+    from apps.delivery.selectors import interest_title
+
+    title = interest_title(token)
+    return {"found": title is not None, "program_title": title}
+
+
+@router.post("/interest/unsubscribe", response=CatalogUnsubscribeOut, auth=None, throttle=SIGNUP_THROTTLES)
+def unsubscribe(request, token: str = ""):
+    from apps.delivery import services as delivery
+
+    title = delivery.unsubscribe_interest(token)
+    return {"found": title is not None, "program_title": title}

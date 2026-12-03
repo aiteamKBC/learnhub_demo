@@ -465,7 +465,7 @@ def request_refund(*, item: OrderItem, by, reason: str = "") -> Refund:
     refund.save(update_fields=["provider_ref", "status", "updated_at"])
     now = timezone.now()
     OrderItem.objects.filter(pk=item.pk).update(refunded_at=now, updated_at=now)
-    if item.enrollment_id:
+    if item.enrollment_id and not item.is_upgrade:  # M39: an upgrade ends the live place only
         Enrollment.objects.filter(pk=item.enrollment_id).update(
             status=Enrollment.Status.REVOKED, updated_at=now
         )

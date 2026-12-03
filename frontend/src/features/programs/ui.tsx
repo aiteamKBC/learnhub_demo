@@ -87,3 +87,24 @@ export function ClosureDialog({ open, onOpenChange, cohortId }: { open: boolean;
     </Dialog>
   )
 }
+
+/** M37: an intake's booking window and minimum, in the new-cohort and cohort-details dialogs.
+ * The server checks the rules too (booking closes on or before the start date, after it opens). */
+export function IntakeFields({ start, opens, closes, minimum, onOpens, onCloses, onMinimum }: { start: string; opens: string; closes: string; minimum: string; onOpens: (v: string) => void; onCloses: (v: string) => void; onMinimum: (v: string) => void }) {
+  return (
+    <fieldset className="grid gap-4 rounded-lg border border-border p-4">
+      <legend className="px-1 text-sm font-semibold">Booking</legend>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Booking opens (optional)" hint="Empty: open as soon as it is announced.">
+          {(p) => <Input {...p} type="date" value={opens} max={start || undefined} onChange={(e) => onOpens(e.target.value)} />}
+        </Field>
+        <Field label="Booking closes (optional)" hint="On or before the start date.">
+          {(p) => <Input {...p} type="date" value={closes} min={opens || undefined} max={start || undefined} onChange={(e) => onCloses(e.target.value)} />}
+        </Field>
+      </div>
+      <Field label="Minimum learners (optional)" hint="The fewest learners this intake needs to run.">
+        {(p) => <Input {...p} type="number" min={1} inputMode="numeric" value={minimum} onChange={(e) => onMinimum(e.target.value)} />}
+      </Field>
+    </fieldset>
+  )
+}

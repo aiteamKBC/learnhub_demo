@@ -14,6 +14,7 @@ from django.shortcuts import get_object_or_404
 from ninja import Field, Schema
 
 from apps.catalog.models import Course, Module, Section
+from apps.commerce.programs import booking_open
 from apps.delivery import selectors as delivery
 from apps.delivery import services as delivery_svc
 from apps.delivery.models import Closure, Cohort, Group
@@ -85,6 +86,7 @@ class ConsoleCohortRowOut(Schema):
     capacity: int | None
     group_count: int
     learner_count: int
+    announced_at: datetime | None = None  # M37: public once announced
 
 
 class ConsoleProgramDetailOut(Schema):
@@ -104,6 +106,11 @@ class ConsoleProgramCohortIn(Schema):
     start_date: date
     calendar: str | None = None  # None = the provider's default (setting learning.program_calendar)
     capacity: int | None = Field(None, ge=1, le=100000)
+    # M37 (live intakes plan L6): the booking window and the minimum; the slot deadline is used in M38
+    booking_opens_on: date | None = None
+    booking_closes_on: date | None = None
+    min_learners: int | None = Field(None, ge=1, le=100000)
+    slot_deadline: date | None = None
 
 
 class ConsoleCohortPatchIn(Schema):
@@ -112,6 +119,23 @@ class ConsoleCohortPatchIn(Schema):
     calendar: str | None = None
     capacity: int | None = Field(None, ge=1, le=100000)
     status: str | None = None
+    # M37: sent as null to clear
+    booking_opens_on: date | None = None
+    booking_closes_on: date | None = None
+    min_learners: int | None = Field(None, ge=1, le=100000)
+    slot_deadline: date | None = None
+
+
+class ConsoleCohortAnnounceOut(Schema):
+    announced_at: datetime
+
+
+class ConsoleCohortAudienceOut(Schema):
+    """Who an announcement reaches (each person hears once, so the total may be smaller)."""
+
+    interest: int  # the programme's interest list
+    learners: int  # active personal recorded learners of the programme
+    company_admins: int  # owners and admins of companies with paid seats on the programme
 
 
 class ConsoleCohortDayOffOut(Schema):
@@ -176,6 +200,15 @@ class ConsoleCohortDetailOut(Schema):
     capacity: int | None
     learner_count: int
     can_manage: bool
+    # M37: the intake settings and the announcement
+    booking_opens_on: date | None
+    booking_closes_on: date | None
+    booking_open: bool
+    min_learners: int | None
+    slot_deadline: date | None
+    announced_at: datetime | None
+    announced_by_name: str | None
+    private_org_name: str | None  # M40: a company's own intake (never announced)
     modules: list[ConsoleCohortModuleOut]
     breaks: list[ConsoleCohortBreakOut]
     warnings: list[str]
@@ -237,6 +270,22 @@ class ConsoleHolidaySyncOut(Schema):
     saved: int
 
 
+class ConsoleInterestRowOut(Schema):
+    id: UUID
+    email: str
+    name: str | None  # when the email belongs to an account
+    signed_up_at: datetime
+    last_told_at: datetime | None
+
+
+class ConsoleInterestPageOut(Schema):
+    """A programme's "Tell me about the next intake" list (M37), newest first."""
+
+    items: list[ConsoleInterestRowOut]
+    next_cursor: str | None
+    total: int
+
+
 # ---------------------------------------------------------------- programs
 @router.get("/programs", response=ConsoleProgramListOut)
 def programs(request, q: str = "", cursor: str | None = None, limit: int = 50):
@@ -289,7 +338,7 @@ def _cohort_rows(cohorts: list[Cohort]) -> list[dict]:
     return [
         {"id": c.id, "name": c.name, "status": c.status, "start_date": c.start_date, "end_date": c.end_date,
          "calendar": c.calendar, "capacity": c.capacity, "group_count": c.group_count,
-         "learner_count": counts.get(c.id, 0)}
+         "learner_count": counts.get(c.id, 0), "announced_at": c.announced_at}
         for c in cohorts
     ]  # fmt: skip
 
@@ -309,12 +358,66 @@ def program(request, program_id: UUID):
     }  # fmt: skip
 
 
+# ---------------------------------------------------------------- interest list (M37)
+def _interest_row(r) -> dict:
+    name = (r.user.full_name or None) if r.user_id else None
+    return {
+        "id": r.id,
+        "email": r.email,
+        "name": name,
+        "signed_up_at": r.created_at,
+        "last_told_at": r.last_told_at,
+    }
+
+
+@router.get("/programs/{program_id}/interest", response=ConsoleInterestPageOut)
+def interest(request, program_id: UUID, cursor: str | None = None, limit: int = 50):
+    """Who asked to hear about the programme's next intake. Emails are personal data, so only
+    cohort managers (the people who announce) see them. Keyset by id, newest first."""
+    from core import cursor as keyset
+
+    _manager(request)
+    _program(program_id)
+    limit = clamp(limit, 200)
+    after = keyset.decode(cursor, 1)
+    rows = delivery.interest_list(program_id, before=after[0] if after else None, limit=limit + 1)
+    page = rows[:limit]
+    return {
+        "items": [_interest_row(r) for r in page],
+        "next_cursor": keyset.encode(page[-1].id) if len(rows) > limit else None,
+        "total": delivery.interest_count(program_id),
+    }
+
+
+@router.get("/programs/{program_id}/interest/export.csv", include_in_schema=False)
+def interest_csv(request, program_id: UUID):
+    """The whole list as CSV (the existing console export pattern). Every download is audited."""
+    from .sales import csv_response
+
+    _manager(request)
+    program = _program(program_id)
+    rows = delivery.interest_list(program_id, limit=50000)
+    audit_request(request, "intake_interest.export", "program", program_id, {"rows": len(rows)})
+    header = ["Email", "Name", "Signed up", "Last told"]
+    return csv_response(
+        f"interest-{program.slug}.csv",
+        header,
+        (
+            [r.email, (r.user.full_name if r.user_id else "") or "", f"{r.created_at:%Y-%m-%d}",
+             f"{r.last_told_at:%Y-%m-%d}" if r.last_told_at else ""]
+            for r in rows
+        ),
+    )  # fmt: skip
+
+
 # ---------------------------------------------------------------- cohorts
 @router.post("/programs/{program_id}/cohorts", response=ConsoleIdOut)
 def create_cohort(request, program_id: UUID, body: ConsoleProgramCohortIn):
     _manager(request)
+    intake = body.dict(include=set(delivery_svc.INTAKE_FIELDS))
     cohort = delivery_svc.create_cohort(program_id=program_id, name=body.name, start_date=body.start_date,
-                                        calendar=body.calendar, capacity=body.capacity, by=request.user)  # fmt: skip
+                                        calendar=body.calendar, capacity=body.capacity, by=request.user,
+                                        **intake)  # fmt: skip
     audit_request(
         request, "cohort.create", "cohort", cohort.id, {"program_id": str(program_id), "name": cohort.name}
     )
@@ -322,7 +425,9 @@ def create_cohort(request, program_id: UUID, body: ConsoleProgramCohortIn):
 
 
 def _cohort(cohort_id) -> Cohort:
-    return get_object_or_404(Cohort.objects.select_related("program"), pk=cohort_id)
+    return get_object_or_404(
+        Cohort.objects.select_related("program", "announced_by", "private_org"), pk=cohort_id
+    )
 
 
 @router.get("/program-cohorts/{cohort_id}", response=ConsoleCohortDetailOut)
@@ -338,6 +443,11 @@ def cohort(request, cohort_id: UUID):
         "status": c.status, "start_date": c.start_date, "end_date": c.end_date, "calendar": c.calendar,
         "capacity": c.capacity, "learner_count": delivery.learner_counts(cohort_ids=[c.id]).get(c.id, 0),
         "can_manage": has_perm(request, "cohorts.manage"),
+        "booking_opens_on": c.booking_opens_on, "booking_closes_on": c.booking_closes_on,
+        "booking_open": booking_open(c), "min_learners": c.min_learners, "slot_deadline": c.slot_deadline,
+        "announced_at": c.announced_at,
+        "announced_by_name": (c.announced_by.full_name or c.announced_by.email) if c.announced_by_id else None,
+        "private_org_name": c.private_org.name if c.private_org_id else None,
         "modules": [
             {"module_key": m.module_key, "title": m.title, "starts_on": m.starts_on, "ends_on": m.ends_on,
              "override": m.override,
@@ -369,6 +479,25 @@ def update_cohort(request, cohort_id: UUID, body: ConsoleCohortPatchIn):
     delivery_svc.update_cohort(cohort=_cohort(cohort_id), **changes)
     audit_request(request, "cohort.update", "cohort", cohort_id, {k: str(v) for k, v in changes.items()})
     return {"ok": True}
+
+
+@router.get("/program-cohorts/{cohort_id}/announce-audience", response=ConsoleCohortAudienceOut)
+def announce_audience(request, cohort_id: UUID):
+    """The numbers for the Announce confirm dialog (M37)."""
+    _manager(request)
+    return delivery.announce_audience(_cohort(cohort_id))
+
+
+@router.post("/program-cohorts/{cohort_id}/announce", response=ConsoleCohortAnnounceOut)
+def announce(request, cohort_id: UUID):
+    """M37: make the intake public and tell the interest list, recorded learners and company
+    admins (queued). Once only."""
+    _manager(request)
+    c = delivery_svc.announce_intake(cohort=_cohort(cohort_id), by=request.user)
+    audit_request(
+        request, "cohort.announce", "cohort", cohort_id, {"name": c.name, "program_id": str(c.program_id)}
+    )
+    return {"announced_at": c.announced_at}
 
 
 @router.put("/program-cohorts/{cohort_id}/modules/{module_key}/start", response=ConsoleOkOut)
@@ -513,3 +642,142 @@ def sync_holidays(request):
     saved = delivery_svc.sync_holidays(payload)  # also refreshes the cohorts' end dates
     audit_request(request, "holidays.sync", "holidays", "gov.uk", {"saved": saved})
     return {"saved": saved}
+
+
+# ---------------------------------------------------------------- live intakes, part 2 (M38)
+class ConsoleIntakeWaitingOut(Schema):
+    enrollment_id: UUID
+    name: str
+    email: str
+    company: str | None
+
+
+class ConsoleIntakeTargetOut(Schema):
+    id: UUID
+    name: str
+    start_date: date
+    places_left: int | None
+    fits: bool
+
+
+class ConsoleIntakeRefundRowOut(Schema):
+    kind: str  # personal / company
+    id: UUID
+    who: str
+    amount_minor: int
+    currency: str
+    exponent: int  # minor units of the currency
+    automatic: bool  # False: refund it by hand in Stripe
+    refunded: bool
+    why: str  # after a cancel: why it still needs doing ("" = not tried yet)
+
+
+class ConsoleIntakeLiveOut(Schema):
+    """Slots and the minimum for the intake page. `targets` and `refunds` are filled only while
+    a below-minimum decision is due (or a cancellation still has refunds to retry)."""
+
+    count: int
+    minimum: int | None
+    below: bool
+    booking_closed: bool
+    decision: str  # "", run, moved, cancelled
+    decided_at: datetime | None
+    moved_to_id: UUID | None
+    waiting_for_slot: int
+    slots_asked_at: datetime | None
+    waiting: list[ConsoleIntakeWaitingOut]
+    targets: list[ConsoleIntakeTargetOut]
+    refunds: list[ConsoleIntakeRefundRowOut]
+    can_refund: bool  # holds finance.manage: may cancel and refund, or mark a refund done by hand
+
+
+class ConsoleIntakeAskOut(Schema):
+    learners: int
+    company_admins: int
+    waiting: int
+
+
+class ConsoleIntakeDecisionIn(Schema):
+    decision: str = Field(..., pattern="^(run|move|cancel)$")
+    target_id: UUID | None = None
+    reason: str = Field("", max_length=300)
+
+
+class ConsoleIntakeDecisionOut(Schema):
+    decision: str
+    moved: int
+    refunds_started: bool  # cancel: the refunds run one booking at a time after this returns
+
+
+class ConsoleIntakeByHandIn(Schema):
+    kind: str = Field(..., pattern="^(personal|company)$")
+    booking_id: UUID
+    note: str = Field("", max_length=300)
+
+
+class ConsoleIntakeByHandOut(Schema):
+    kind: str
+    id: str
+    to_do: int
+
+
+@router.get("/program-cohorts/{cohort_id}/live", response=ConsoleIntakeLiveOut)
+def intake_live(request, cohort_id: UUID):
+    """M38: who is waiting for a weekly slot, and where the intake stands against its minimum."""
+    _manager(request)
+    from apps.corporate import live_intakes
+
+    c = _cohort(cohort_id)
+    state = live_intakes.minimum_state(c)
+    rows = list(live_intakes.waiting(c).select_related("user", "org").order_by("created_at")[:200])
+    due = state["below"] and state["booking_closed"] and not state["decision"]
+    retry = state["decision"] == "cancelled"
+    refunds = live_intakes.refund_preview(c) if due or retry else []
+    if retry:
+        refunds = [r for r in refunds if not r["refunded"]]
+    return {
+        **state, "slots_asked_at": c.slots_asked_at,
+        "waiting": [{"enrollment_id": e.id, "name": e.user.full_name or e.user.email, "email": e.user.email,
+                     "company": e.org.name if e.org_id else None} for e in rows],
+        "targets": live_intakes.move_targets(c) if due else [],
+        "refunds": refunds,
+        "can_refund": has_perm(request, "finance.manage"),
+    }  # fmt: skip
+
+
+@router.post("/program-cohorts/{cohort_id}/ask-slots", response=ConsoleIntakeAskOut)
+def intake_ask_slots(request, cohort_id: UUID):
+    """M38: the groups are ready; ask everyone booked without a slot to choose one."""
+    _manager(request)
+    from apps.corporate import live_intakes
+
+    return live_intakes.ask_for_slots(cohort=_cohort(cohort_id), by=request.user)
+
+
+@router.post("/program-cohorts/{cohort_id}/minimum-decision", response=ConsoleIntakeDecisionOut)
+def intake_minimum_decision(request, cohort_id: UUID, body: ConsoleIntakeDecisionIn):
+    """M38 (L6, Q-L1): run anyway, move everyone to a later intake, or cancel and refund in
+    full. Cancelling again retries only the refunds that didn't go through. Cancelling moves
+    money, so it also needs finance.manage."""
+    _manager(request)
+    if body.decision == "cancel":
+        require_perm(request, "finance.manage")
+    from apps.corporate import live_intakes
+
+    return live_intakes.decide_minimum(
+        cohort=_cohort(cohort_id), decision=body.decision, by=request.user, target_id=body.target_id,
+        reason=body.reason,
+    )  # fmt: skip
+
+
+@router.post("/program-cohorts/{cohort_id}/refunded-by-hand", response=ConsoleIntakeByHandOut)
+def intake_refunded_by_hand(request, cohort_id: UUID, body: ConsoleIntakeByHandIn):
+    """M38: a booking of a cancelled intake was refunded outside the app (in Stripe, or by bank
+    transfer): record it and end the place."""
+    _manager(request)
+    require_perm(request, "finance.manage")
+    from apps.corporate import live_intakes
+
+    return live_intakes.mark_refunded_by_hand(
+        cohort=_cohort(cohort_id), kind=body.kind, booking_id=body.booking_id, by=request.user, note=body.note
+    )

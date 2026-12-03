@@ -19,6 +19,7 @@ decides what each person sees), written only by staff (console) and platform job
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
+from django.db.models.functions import Lower
 
 from core.db import table
 from core.models import BaseModel
@@ -94,6 +95,31 @@ class Cohort(BaseModel):
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.PLANNED)
     capacity = models.PositiveIntegerField(null=True, blank=True)  # NULL = no cohort-wide limit
     created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name="+")
+    # M37 (live intakes plan L6): the booking window, the minimum, and the public announcement.
+    # An intake is public only once announced (announced_at set) and when it is not private.
+    booking_opens_on = models.DateField(null=True, blank=True)  # NULL = open now
+    booking_closes_on = models.DateField(null=True, blank=True)  # NULL = until it starts
+    min_learners = models.PositiveIntegerField(null=True, blank=True)
+    announced_at = models.DateTimeField(null=True, blank=True)
+    announced_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    slot_deadline = models.DateField(null=True, blank=True)  # M38: learners pick a group slot by then
+    private_org = models.ForeignKey(  # M40: an intake only this company can see and book
+        "org.Organization", on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    # M38: when booked learners were asked to choose a slot, and the staff decision once booking
+    # closed below the minimum ("" = not decided; run / moved / cancelled)
+    slots_asked_at = models.DateTimeField(null=True, blank=True)
+    minimum_decision = models.CharField(max_length=10, blank=True, default="", db_default="")
+    minimum_decided_at = models.DateTimeField(null=True, blank=True)
+    minimum_decided_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    moved_to = models.ForeignKey(  # where a below-minimum intake's learners went
+        "self", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    # M38: after "cancel and refund", the bookings that still need a refund: {"personal:<id>":
+    # "why"}; cleared per booking once refunded (by Stripe or marked done by hand)
+    refund_issues = models.JSONField(default=dict, blank=True)
 
     class Meta:
         db_table = table(SCHEMA, "cohorts")
@@ -102,6 +128,20 @@ class Cohort(BaseModel):
             models.CheckConstraint(
                 condition=Q(end_date__isnull=True) | Q(end_date__gte=models.F("start_date")),
                 name="ck_cohort_dates",
+            ),
+            models.CheckConstraint(
+                condition=Q(booking_opens_on__isnull=True)
+                | Q(booking_closes_on__isnull=True)
+                | Q(booking_closes_on__gte=models.F("booking_opens_on")),
+                name="ck_cohort_booking_window",
+            ),
+            models.CheckConstraint(
+                condition=Q(booking_closes_on__isnull=True)
+                | Q(booking_closes_on__lte=models.F("start_date")),
+                name="ck_cohort_booking_closes",
+            ),
+            models.CheckConstraint(
+                condition=Q(min_learners__isnull=True) | Q(min_learners__gte=1), name="ck_cohort_min_learners"
             ),
         ]
         indexes = [models.Index(fields=["program", "-start_date"], name="ix_cohorts_program")]
@@ -188,6 +228,32 @@ class Closure(BaseModel):
             models.CheckConstraint(condition=Q(ends_on__gte=models.F("starts_on")), name="ck_closure_dates"),
         ]
         indexes = [models.Index(fields=["cohort", "starts_on"], name="ix_closures_cohort")]
+
+
+class IntakeInterest(BaseModel):
+    """M37 (live intakes plan L10, Q-L3): someone who asked to hear about a programme's next
+    live intake. Personal data: only staff (and platform jobs) read it. The public sign-up and
+    unsubscribe run through apps.delivery.services under the staff key. Kept until they
+    unsubscribe, or 24 months after the last email (a daily job removes the rest)."""
+
+    program = models.ForeignKey("catalog.Course", on_delete=models.CASCADE, related_name="+")
+    email = models.EmailField(max_length=254)  # always lower-case
+    user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    consent_at = models.DateTimeField()
+    unsubscribe_token = models.CharField(max_length=64, unique=True)
+    last_told_at = models.DateTimeField(null=True, blank=True)
+    # the intake they were last told about: an announcement reaches each person once per intake
+    last_told_cohort = models.ForeignKey(
+        Cohort, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+
+    class Meta:
+        db_table = table(SCHEMA, "intake_interests")
+        constraints = [
+            models.UniqueConstraint(fields=["program", "email"], name="uq_interest_program_email"),
+            models.CheckConstraint(condition=Q(email=Lower("email")), name="ck_interest_email_lower"),
+        ]
+        indexes = [models.Index(fields=["last_told_at"], name="ix_interest_last_told")]
 
 
 # ---------------------------------------------------------------- live teaching (M20, plan D17, D18, D24)

@@ -43,6 +43,7 @@ const AccountPage = named(() => import('@/pages/learner/AccountPage'), 'AccountP
 const SupportPage = named(() => import('@/pages/learner/SupportPages'), 'SupportPage')
 const TicketPage = named(() => import('@/pages/learner/SupportPages'), 'TicketPage')
 const VerifyPage = named(() => import('@/pages/VerifyPage'), 'VerifyPage')
+const InterestUnsubscribePage = named(() => import('@/pages/InterestUnsubscribePage'), 'InterestUnsubscribePage')
 const PrivacyPage = named(() => import('@/pages/legal/LegalPages'), 'PrivacyPage')
 const HelpCentrePage = named(() => import('@/pages/help/HelpPages'), 'HelpCentrePage')
 const HelpArticlePage = named(() => import('@/pages/help/HelpPages'), 'HelpArticlePage')
@@ -99,6 +100,8 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
       { path: '/plans', element: page(<PlansPage />), handle: { title: 'Plans' } },
       { path: '/verify', element: page(<VerifyPage />), handle: { title: 'Verify a certificate' } },
       { path: '/verify/:code', element: page(<VerifyPage />), handle: { title: 'Verify a certificate' } },
+      // M37: the link in intake emails (the public layout has no art: the page draws `signal` itself)
+      { path: '/interest/unsubscribe', element: page(<InterestUnsubscribePage />), handle: { title: 'Unsubscribe', art: 'signal' } },
       { path: '/privacy', element: page(<PrivacyPage />), handle: { title: 'Privacy policy' } },
       { path: '/help', element: page(<HelpCentrePage />), handle: { title: 'Help centre' } },
       { path: '/help/:slug', element: page(<HelpArticlePage />), handle: { title: 'Help article' } },

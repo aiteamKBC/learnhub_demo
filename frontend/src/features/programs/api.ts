@@ -79,7 +79,7 @@ export function useCreateProgram() {
 export function useCreateCohort(programId: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (body: { name: string; start_date: string; calendar: string | null; capacity: number | null }) =>
+    mutationFn: (body: components['schemas']['ConsoleProgramCohortIn']) =>
       unwrap(
         api.POST('/api/v1/console/programs/{program_id}/cohorts', {
           params: { path: { program_id: programId } },
@@ -114,13 +114,14 @@ function useCohortDone(cohortId: string) {
       qc.invalidateQueries({ queryKey: [...P, 'detail'] }),
       qc.invalidateQueries({ queryKey: [...P, 'list'] }),
       qc.invalidateQueries({ queryKey: ['console', 'curriculum'] }), // Home: groups without a tutor, cohorts without sessions
+      qc.invalidateQueries({ queryKey: ['course'] }), // M37: an announced intake's dates and slots show on the programme page
     ])
 }
 
 export function useUpdateCohort(cohortId: string) {
   const done = useCohortDone(cohortId)
   return useMutation({
-    mutationFn: (body: { name?: string; start_date?: string; calendar?: string; capacity?: number | null; status?: string }) =>
+    mutationFn: (body: components['schemas']['ConsoleCohortPatchIn']) =>
       unwrap(
         api.PATCH('/api/v1/console/program-cohorts/{cohort_id}', {
           params: { path: { cohort_id: cohortId } },
@@ -128,6 +129,40 @@ export function useUpdateCohort(cohortId: string) {
         }),
       ),
     onSuccess: done,
+  })
+}
+
+// ---------------------------------------------------------------- the interest list (M37)
+/** Who asked to hear about the programme's next intake, newest first (cohort managers only). */
+export function useProgramInterest(programId: string) {
+  return useInfiniteQuery({
+    queryKey: [...P, 'interest', programId],
+    queryFn: ({ pageParam }) => unwrap(api.GET('/api/v1/console/programs/{program_id}/interest', { params: { path: { program_id: programId }, query: { cursor: pageParam || undefined } } })),
+    initialPageParam: '',
+    getNextPageParam: (last) => last.next_cursor ?? undefined,
+  })
+}
+
+export const interestCsvPath = (programId: string) => `/api/v1/console/programs/${programId}/interest/export.csv`
+
+// ---------------------------------------------------------------- announcing an intake (M37)
+/** Who an announcement would reach: loaded when the confirm dialog opens. */
+export function useAnnounceAudience(cohortId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...P, 'cohort', cohortId, 'audience'],
+    queryFn: () => unwrap(api.GET('/api/v1/console/program-cohorts/{cohort_id}/announce-audience', { params: { path: { cohort_id: cohortId } } })),
+    enabled,
+    staleTime: 0,
+  })
+}
+
+/** Makes the intake public (once) and queues the messages. The programme page shows it at once. */
+export function useAnnounceCohort(cohortId: string) {
+  const done = useCohortDone(cohortId)
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => unwrap(api.POST('/api/v1/console/program-cohorts/{cohort_id}/announce', { params: { path: { cohort_id: cohortId } } })),
+    onSuccess: () => Promise.all([done(), qc.invalidateQueries({ queryKey: ['courses'] })]),
   })
 }
 
@@ -804,8 +839,8 @@ export function useSaveProgramOffer(programId: string) {
   return useMutation({
     mutationFn: async (v: { id?: string; body: ProgramOfferBody }) => {
       if (v.id) {
-        const { tier_id, token_price, instalments_max, is_active } = v.body
-        await unwrap(api.PATCH('/api/v1/console/program-offers/{offer_id}', { params: { path: { offer_id: v.id } }, body: { tier_id, token_price, instalments_max, is_active } }))
+        const { tier_id, token_price, instalments_max, is_active, upgrade_tier_id } = v.body
+        await unwrap(api.PATCH('/api/v1/console/program-offers/{offer_id}', { params: { path: { offer_id: v.id } }, body: { tier_id, token_price, instalments_max, is_active, upgrade_tier_id } }))
       } else {
         await unwrap(api.POST('/api/v1/console/programs/{program_id}/offers', { params: { path: { program_id: programId } }, body: v.body }))
       }
@@ -813,4 +848,93 @@ export function useSaveProgramOffer(programId: string) {
     // the course page shows the offers too
     onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: [...P, 'offers', programId] }), qc.invalidateQueries({ queryKey: ['course'] })]),
   })
+}
+
+// ---------------------------------------------------------------- live intakes, part 2 (M38)
+/** Who waits for a weekly slot, and where the intake stands against its minimum (managers only). */
+export function useIntakeLive(cohortId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...P, 'cohort', cohortId, 'live'],
+    queryFn: () => unwrap(api.GET('/api/v1/console/program-cohorts/{cohort_id}/live', { params: { path: { cohort_id: cohortId } } })),
+    enabled,
+    // after "cancel and refund" the refunds run one booking at a time on the server: a booking
+    // not tried yet has no `why`, so the page keeps checking until each is done or has a reason
+    refetchInterval: (q) => (q.state.data?.decision === 'cancelled' && q.state.data.refunds.some((r) => !r.why) ? 3000 : false),
+  })
+}
+export type IntakeLive = NonNullable<ReturnType<typeof useIntakeLive>['data']>
+
+/** Tells everyone booked without a slot to choose one (the waiting list itself doesn't change). */
+export function useAskForSlots(cohortId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => unwrap(api.POST('/api/v1/console/program-cohorts/{cohort_id}/ask-slots', { params: { path: { cohort_id: cohortId } } })),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [...P, 'cohort', cohortId, 'live'] }),
+  })
+}
+
+/** Run, move everyone or cancel and refund: the intake, its status, its learners, the target
+ * intake and the programme page all change. */
+export function useMinimumDecision(cohortId: string) {
+  const done = useCohortDone(cohortId)
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { decision: 'run' | 'move' | 'cancel'; target_id?: string | null; reason: string }) =>
+      unwrap(api.POST('/api/v1/console/program-cohorts/{cohort_id}/minimum-decision', { params: { path: { cohort_id: cohortId } }, body })),
+    onSuccess: (_, v) => Promise.all([done(), v.target_id ? qc.invalidateQueries({ queryKey: [...P, 'cohort', v.target_id] }) : null]),
+  })
+}
+
+/** A booking of a cancelled intake was refunded outside the app: it leaves the to-do list and
+ * the learner's place ends (their course page, their learning). */
+export function useRefundedByHand(cohortId: string) {
+  const done = useCohortDone(cohortId)
+  return useMutation({
+    mutationFn: (body: { kind: 'personal' | 'company'; booking_id: string; note: string }) =>
+      unwrap(api.POST('/api/v1/console/program-cohorts/{cohort_id}/refunded-by-hand', { params: { path: { cohort_id: cohortId } }, body })),
+    onSuccess: () => done(),
+  })
+}
+
+// ---------------------------------------------------------------- private intakes (M40)
+export type ConsoleIntakeRequest = components['schemas']['ConsoleIntakeRequestOut']
+const IR = ['console', 'intake-requests'] as const
+
+export function useStaffIntakeRequests(status: string) {
+  return useQuery({
+    queryKey: [...IR, status],
+    queryFn: () => unwrap(api.GET('/api/v1/console/intake-requests', { params: { query: { status: status || undefined } } })),
+  })
+}
+
+function useIntakeStaffMutation<V, R>(fn: (v: V) => Promise<R>) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: IR }),
+        qc.invalidateQueries({ queryKey: ['console', 'nav-counts'] }),
+        qc.invalidateQueries({ queryKey: [...P, 'detail'] }), // the programme's intakes list
+        qc.invalidateQueries({ queryKey: [...P, 'list'] }),
+      ]),
+  })
+}
+
+export function useBuildPrivateIntake() {
+  return useIntakeStaffMutation(({ id, ...body }: { id: string } & components['schemas']['ConsoleIntakeBuildIn']) =>
+    unwrap(api.POST('/api/v1/console/intake-requests/{request_id}/build', { params: { path: { request_id: id } }, body })),
+  )
+}
+
+export function useQuoteIntake() {
+  return useIntakeStaffMutation(({ id, ...body }: { id: string } & components['schemas']['ConsoleIntakeQuoteIn']) =>
+    unwrap(api.POST('/api/v1/console/intake-requests/{request_id}/quote', { params: { path: { request_id: id } }, body })),
+  )
+}
+
+export function useRefuseIntake() {
+  return useIntakeStaffMutation(({ id, note }: { id: string; note: string }) =>
+    unwrap(api.POST('/api/v1/console/intake-requests/{request_id}/refuse', { params: { path: { request_id: id } }, body: { note } })),
+  )
 }

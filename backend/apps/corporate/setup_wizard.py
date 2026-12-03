@@ -286,7 +286,9 @@ def checklist(org_id) -> dict:
                                     expires_at__gt=timezone.now()).exists()  # fmt: skip
     seats_given = Allocation.objects.filter(org_id=org_id).exists()
     # a company that never bought program or module seats (compliance only, Team plan) has none to give
-    bought = Line.objects.filter(org_id=org_id, order__status=seats.Order.Status.PAID).exists()
+    bought = Line.objects.filter(
+        org_id=org_id, order__status=seats.Order.Status.PAID, refunded_at__isnull=True
+    ).exists()
     # M26: the first order is bought from the Marketplace once the workspace is open
     bought_any = (
         bought or SeatPurchase.objects.filter(org_id=org_id, status=SeatPurchase.Status.PAID).exists()

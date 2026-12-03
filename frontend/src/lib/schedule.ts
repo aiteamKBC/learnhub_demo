@@ -25,7 +25,12 @@ const weekdayFmt = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'UTC',
 })
 
+const longFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+const longYearFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+
 export const day = (iso: string) => dayYearFmt.format(asDay(iso))
+/** "12 January" this year, "12 January 2027" otherwise (live intake banners, M37). */
+export const dayLong = (iso: string) => (iso.slice(0, 4) === String(new Date().getFullYear()) ? longFmt : longYearFmt).format(asDay(iso))
 export const dayShort = (iso: string) => dayFmt.format(asDay(iso))
 export const dayWithWeekday = (iso: string) => weekdayFmt.format(asDay(iso))
 /** "4 – 8 Jan 2027" style range (same year shown once). */

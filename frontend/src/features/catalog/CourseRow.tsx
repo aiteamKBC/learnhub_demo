@@ -8,7 +8,7 @@ import { duration } from '@/lib/format'
 import { Link } from '@/lib/router'
 
 import type { CourseCardData } from './api'
-import { Price } from './CourseCard'
+import { CardPrice } from './CourseCard'
 
 /** A course as a wide row: catalogue list view, cart and wishlist lines. */
 export function CourseRow({ course, aside, actions, showPrice = true }: { course: CourseCardData; aside?: ReactNode; actions?: ReactNode; showPrice?: boolean }) {
@@ -36,7 +36,7 @@ export function CourseRow({ course, aside, actions, showPrice = true }: { course
         {actions ? <div className="mt-auto flex flex-wrap gap-x-4 gap-y-1 pt-2">{actions}</div> : null}
       </div>
       <div className="flex shrink-0 items-start justify-between gap-3 sm:flex-col sm:items-end sm:py-1">
-        {aside ?? (showPrice ? <Price price={course.price} className="text-lg" /> : null)}
+        {aside ?? (showPrice ? <CardPrice course={course} className="text-lg" /> : null)}
       </div>
     </div>
   )

@@ -8,14 +8,17 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader } from '@/components/ui/card'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
-import { Field, Textarea } from '@/components/ui/input'
-import { PageHeader } from '@/components/ui/misc'
+import { Field, NativeSelect, Textarea } from '@/components/ui/input'
+import { ErrorState, PageHeader } from '@/components/ui/misc'
 import { Progress } from '@/components/ui/progress'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Table, Td, Th, Tr } from '@/components/ui/table'
 import {
   type SeatHolder,
   type SeatLine,
+  type SeatSlotRow,
   type SeatSwap,
+  useChooseSeatSlot,
   useCancelSwap,
   useDecideSwap,
   useGiveSeat,
@@ -23,6 +26,7 @@ import {
   useRequestSwap,
   useSeatHolders,
   useSeatOrders,
+  useSeatSlots,
   useSeatSwaps,
 } from '@/features/corporate/programSeats'
 import { InviteTeam, TopUpDialog } from '@/features/corporate/InviteTeam'
@@ -34,6 +38,7 @@ import { Link } from '@/lib/router'
 const ORDER_STATUS = {
   draft: { label: 'Being built', tone: 'neutral' },
   pending: { label: 'Waiting for payment', tone: 'warning' },
+  quote: { label: 'Own intake, waiting for payment', tone: 'warning' },
   paid: { label: 'Paid', tone: 'success' },
   expired: { label: 'Not paid', tone: 'neutral' },
 } as const
@@ -295,11 +300,96 @@ function SwapRow({ s }: { s: SeatSwap }) {
 
 /** /business/program-seats (M22): the company's program seat orders, who holds each seat,
  * seat swaps waiting for someone, and "Buy more seats". */
+/** M38 (Q-L4): the admin picks the weekly class time for each person on a live intake. Anyone
+ * without one by the slot deadline gets the time with the most room. Hidden when nobody holds
+ * a live seat on an intake that hasn't started. */
+function WeeklySlots() {
+  const q = useSeatSlots()
+  const rows = q.data?.items ?? []
+  if (q.isPending) return <Skeleton className="h-24" />
+  if (q.isError)
+    return (
+      <Card>
+        <ErrorState message="The weekly class times didn’t load." onRetry={() => q.refetch()} />
+      </Card>
+    )
+  if (!rows.length) return null
+  const missing = rows.filter((r) => !r.slot && r.slots.length).length
+  return (
+    <Card className="animate-reveal">
+      <CardHeader
+        title="Weekly class times"
+        description={
+          missing
+            ? `${missing} ${missing === 1 ? 'person needs' : 'people need'} a class time. Anyone without one by the deadline gets the time with the most room.`
+            : 'Everyone on a live intake has a weekly class time. You can change it until the intake starts.'
+        }
+      />
+      <Table>
+        <thead>
+          <tr>
+            <Th>Person</Th>
+            <Th className="hidden md:table-cell">Intake</Th>
+            <Th>Class time</Th>
+          </tr>
+        </thead>
+        <tbody className="stagger">
+          {rows.map((r) => (
+            <SlotRow key={r.enrollment_id} r={r} canChoose={!!q.data?.can_choose} />
+          ))}
+        </tbody>
+      </Table>
+    </Card>
+  )
+}
+
+function SlotRow({ r, canChoose }: { r: SeatSlotRow; canChoose: boolean }) {
+  const choose = useChooseSeatSlot()
+  const pick = (groupId: string) =>
+    choose.mutate({ enrollment_id: r.enrollment_id, group_id: groupId }, { onSuccess: () => toast.success(`Class time saved for ${r.name}`), onError: (e) => toast.error((e as Error).message) })
+  return (
+    <Tr>
+      <Td>
+        <p className="font-medium">{r.name}</p>
+        <p className="text-xs text-muted md:hidden">
+          {r.program}, {r.intake}
+        </p>
+      </Td>
+      <Td className="hidden md:table-cell">
+        <p>{r.program}</p>
+        <p className="text-xs text-muted">
+          {r.intake}, starts {shortDate(r.start_date)}
+          {r.slot_deadline && !r.slot ? `. Choose by ${shortDate(r.slot_deadline)}` : ''}
+        </p>
+      </Td>
+      <Td>
+        {!r.slots.length ? (
+          <span className="text-[13px] text-muted">Times not set yet</span>
+        ) : canChoose ? (
+          <NativeSelect aria-label={`Class time for ${r.name}`} value={r.group_id ?? ''} disabled={choose.isPending} onChange={(e) => e.target.value && pick(e.target.value)} className="min-w-44">
+            {!r.group_id ? <option value="">Choose a time</option> : null}
+            {r.slots.map((g) => (
+              <option key={g.id} value={g.id} disabled={g.full && g.id !== r.group_id}>
+                {g.label}
+                {g.tutor_name ? `, with ${g.tutor_name}` : ''}
+                {g.full && g.id !== r.group_id ? ' (full)' : ''}
+              </option>
+            ))}
+          </NativeSelect>
+        ) : (
+          <span className={cn('text-[13px]', !r.slot && 'text-warning')}>{r.slot ?? 'Not chosen yet'}</span>
+        )}
+      </Td>
+    </Tr>
+  )
+}
+
 export function ProgramSeatsPage() {
   const [params] = useSearchParams()
   const orders = useSeatOrders()
   const swaps = useSeatSwaps(true)
-  const lines = (orders.data?.items ?? []).filter((o) => o.status === 'paid').flatMap((o) => o.lines)
+  // a refunded line (its intake was cancelled, M38) has no seats left to give
+  const lines = (orders.data?.items ?? []).filter((o) => o.status === 'paid').flatMap((o) => o.lines.filter((l) => !l.refunded_at))
   const [selected, setSelected] = useState<string | null>(null)
   const line = lines.find((l) => l.id === selected) ?? lines[0]
   const waiting = (orders.data?.items ?? []).some((o) => o.status === 'pending')
@@ -337,6 +427,7 @@ export function ProgramSeatsPage() {
           </ul>
         </Card>
       ) : null}
+      <WeeklySlots />
       <QueryBlock query={{ ...orders, data: orders.data ? lines : undefined }} empty={{ icon: <Armchair />, title: 'No program seats yet', body: 'Buy seats on a program or a module, then give them to your people.', action: buy }}>
         {() => (
           // the seat lines on the left, the chosen line's holders beside them
@@ -380,7 +471,11 @@ export function ProgramSeatsPage() {
                   <Td className="hidden sm:table-cell">{o.lines.reduce((n, l) => n + l.seats, 0)} seats</Td>
                   <Td className="tabular">{money(o.total_minor, o.currency, orders.data?.exponent)}</Td>
                   <Td>
-                    <StatusBadge map={ORDER_STATUS} status={o.status} />
+                    {o.lines.some((l) => l.refunded_at) ? (
+                      <Badge tone="neutral">{o.lines.every((l) => l.refunded_at) ? 'Refunded' : 'Partly refunded'}</Badge>
+                    ) : (
+                      <StatusBadge map={ORDER_STATUS} status={o.status} />
+                    )}
                   </Td>
                 </Tr>
               ))}

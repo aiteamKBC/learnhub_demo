@@ -126,5 +126,26 @@ def place(*, group_id, users: list, org_id=None) -> list[Enrollment]:
 
 
 @transaction.atomic
+def book_cohort(*, enrollment_ids: list, cohort_id) -> None:
+    """Book enrolments on a cohort without a group yet (its groups aren't set, or every group
+    was full). Serialised with placement on the cohort lock, so the cohort's own capacity holds."""
+    ids = [str(i) for i in enrollment_ids]
+    if not ids:
+        return
+    _advisory(f"placement-cohort:{cohort_id}")
+    cohort = Cohort.objects.filter(pk=cohort_id).first()
+    if cohort is None or cohort.status not in PLACEABLE:
+        raise ServiceError("cohort_closed", "This cohort isn't taking learners.")
+    joining = Enrollment.objects.filter(pk__in=ids).exclude(cohort_id=cohort_id).count()
+    if cohort.capacity is not None and joining:
+        placed = sum(_placed(cohort_id).values())
+        if placed + joining > cohort.capacity:
+            raise ServiceError(
+                "cohort_full", f"This cohort has room for {max(cohort.capacity - placed, 0)} more."
+            )
+    Enrollment.objects.filter(pk__in=ids).update(cohort_id=cohort_id, group_id=None)
+
+
+@transaction.atomic
 def remove(*, enrollment: Enrollment) -> None:
     Enrollment.objects.filter(pk=enrollment.pk).update(cohort_id=None, group_id=None)

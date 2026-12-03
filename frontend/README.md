@@ -73,6 +73,7 @@ page and faded out so content stays readable. Purely decorative (`aria-hidden`).
 | Console: a cohort / staff roles (M18) | timetable / orgchart |
 | Staff areas (M28) default: Curriculum / Teaching / People / Finance / Support / Admin console | curriculum / timetable / orgchart / coins / bubbles / circuit |
 | Public help centre and articles (`/help`, M35) | bubbles (drawn by the page: the public layout has no art) |
+| Unsubscribe from intake emails (`/interest/unsubscribe`, M37) | signal (drawn by the page) |
 
 These pages sit inside a layout that already draws the route's artwork, so they never
 render their own `<Backdrop>` (that doubled the shapes on the B2C pages until 2026-11-15).

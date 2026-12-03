@@ -62,6 +62,7 @@ export const businessNav: NavGroup[] = [
         children: [
           { to: '/business/seats', label: 'Course seats' },
           { to: '/business/program-seats', label: 'Programme seats', count: 'swaps_waiting', keywords: 'apprenticeship buy seats swap' },
+          { to: '/business/intake-requests', label: 'Your own intakes', admin: true, keywords: 'private intake quote request live' },
           { to: '/business/team', label: 'My team', keywords: 'line manager learners' },
         ],
       },

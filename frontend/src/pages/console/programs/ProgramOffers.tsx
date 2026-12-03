@@ -26,6 +26,7 @@ function OfferDialog({ programId, data, offer, open, onOpenChange }: { programId
   const [tokens, setTokens] = useState(offer?.token_price ? String(offer.token_price) : '')
   const [months, setMonths] = useState(String(offer?.instalments_max ?? 1))
   const [active, setActive] = useState(offer?.is_active ?? true)
+  const [upgrade, setUpgrade] = useState(offer?.upgrade_tier_id ?? '')
   const tokensAllowed = mode === 'recorded' && what !== WHOLE
   const monthlyAllowed = mode === 'live' && !!tier
 
@@ -41,6 +42,7 @@ function OfferDialog({ programId, data, offer, open, onOpenChange }: { programId
           token_price: tokensAllowed && tokens ? Number(tokens) : null,
           instalments_max: monthlyAllowed ? Number(months) || 1 : 1,
           is_active: active,
+          upgrade_tier_id: mode === 'live' && upgrade ? upgrade : null,
         },
       },
       {
@@ -91,6 +93,25 @@ function OfferDialog({ programId, data, offer, open, onOpenChange }: { programId
               </NativeSelect>
             )}
           </Field>
+          {mode === 'live' ? (
+            <Field label="Upgrade price for recorded learners" hint="What someone who already has this recorded pays to add a live seat. Lower than the full price. Their progress is kept. Leave empty to charge the full price.">
+              {(p) => (
+                <NativeSelect {...p} value={upgrade} onChange={(e) => setUpgrade(e.target.value)}>
+                  <option value="">No upgrade price</option>
+                  {offer?.upgrade_tier_id && !data.tiers.some((t) => t.id === offer.upgrade_tier_id) ? (
+                    <option value={offer.upgrade_tier_id}>
+                      {offer.upgrade_tier_name ?? 'Current tier'} (switched off) · {money(offer.upgrade_gbp_minor ?? 0, 'GBP')}
+                    </option>
+                  ) : null}
+                  {data.tiers.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name} · {money(t.gbp_minor, 'GBP')}
+                    </option>
+                  ))}
+                </NativeSelect>
+              )}
+            </Field>
+          ) : null}
           <div className="grid gap-4 sm:grid-cols-2">
             {tokensAllowed ? (
               <Field label="Token price (optional)">{(p) => <Input {...p} type="number" min={1} max={100000} inputMode="numeric" value={tokens} onChange={(e) => setTokens(e.target.value)} />}</Field>
@@ -167,6 +188,7 @@ export function ProgramOffers({ programId }: { programId: string }) {
                     <Td className="text-right tabular">
                       {o.gbp_minor != null ? money(o.gbp_minor, 'GBP') : null}
                       {o.token_price ? <span className="block text-xs text-muted">{o.token_price} tokens</span> : null}
+                      {o.upgrade_gbp_minor != null ? <span className="block text-xs text-muted">Upgrade {money(o.upgrade_gbp_minor, 'GBP')}</span> : null}
                     </Td>
                     <Td className="hidden md:table-cell tabular">{o.instalments_max > 1 ? `Up to ${o.instalments_max} monthly` : 'In full'}</Td>
                     <Td className="hidden sm:table-cell">{o.is_active ? <Badge tone="success">On sale</Badge> : <Badge>Not on sale</Badge>}</Td>

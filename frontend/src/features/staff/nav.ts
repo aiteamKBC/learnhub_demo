@@ -40,6 +40,7 @@ export const curriculumNav: NavGroup[] = [
       { to: '/curriculum/workshops', label: 'Workshops', Icon: CalendarDays, perm: ['cohorts.manage'], keywords: 'teams meetings' },
       { to: '/curriculum/hours', label: 'Hours to approve', Icon: Timer, perm: ['cohorts.manage'], count: 'otj_pending', keywords: 'off the job otj' },
       { to: '/curriculum/seat-swaps', label: 'Seat swaps', Icon: Repeat, perm: ['seats.approve_swap'], count: 'seat_swaps_open' },
+      { to: '/curriculum/intake-requests', label: 'Private intakes', Icon: Building2, perm: ['companies.manage'], count: 'intake_requests_open', keywords: 'company own intake quote' },
       { to: '/curriculum/live-training', label: 'Short-course live training', Icon: CalendarRange, perm: ['companies.manage'], count: 'company_requests_open', keywords: 'company training requests' },
     ],
   },

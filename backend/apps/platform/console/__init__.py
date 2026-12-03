@@ -24,6 +24,7 @@ from . import (  # noqa: F401 - each module adds its routes to the shared router
     delivery,
     finance,
     inclusion,
+    intake_requests,
     integrations,
     library,
     moderation,

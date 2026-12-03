@@ -93,7 +93,8 @@ export function useRefund() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (v: { itemId: string; reason: string }) => unwrap(api.POST('/api/v1/commerce/orders/items/{item_id}/refund', { params: { path: { item_id: v.itemId } }, body: { reason: v.reason } })),
-    onSuccess: () => qc.invalidateQueries({ predicate: (q) => ['orders', 'my-courses', 'course'].includes(String(q.queryKey[0])) }),
+    // M39: refunding an added live seat ends the live place (the player's sessions and workshops)
+    onSuccess: () => qc.invalidateQueries({ predicate: (q) => ['orders', 'my-courses', 'course', 'live-place', 'player', 'live'].includes(String(q.queryKey[0])) }),
   })
 }
 
@@ -131,8 +132,13 @@ export function usePlanEnroll() {
 export function useProgramCheckout() {
   const refresh = useCommerceRefresh()
   return useMutation({
-    mutationFn: (v: { offerId: string; currency: string; cohortId?: string | null; instalments: number }) =>
-      unwrap(api.POST('/api/v1/commerce/programs/checkout', { body: { offer_id: v.offerId, currency: v.currency, cohort_id: v.cohortId ?? null, instalments: v.instalments }, headers: PERSONAL })),
+    mutationFn: (v: { offerId: string; currency: string; cohortId?: string | null; groupId?: string | null; instalments: number }) =>
+      unwrap(
+        api.POST('/api/v1/commerce/programs/checkout', {
+          body: { offer_id: v.offerId, currency: v.currency, cohort_id: v.cohortId ?? null, group_id: v.groupId ?? null, instalments: v.instalments },
+          headers: PERSONAL,
+        }),
+      ),
     onSuccess: () => refresh(),
   })
 }

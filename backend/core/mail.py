@@ -114,11 +114,21 @@ class GraphEmailBackend(BaseEmailBackend):
         return sent
 
 
+def mask(address: str) -> str:
+    """j***@example.com: enough to tell messages apart in a log, never the full address."""
+    local, _, domain = (address or "").partition("@")
+    return f"{local[:1]}***@{domain}" if domain else "***"
+
+
 class SafeConsoleBackend(BaseEmailBackend):
-    """MAIL_MODE=console: logs subject and recipients only (never message bodies, which
-    can contain sign-in links)."""
+    """MAIL_MODE=console: logs the subject, a recipient count and masked addresses only (never
+    message bodies, which can contain sign-in links, nor full addresses: bulk mail such as an
+    intake announcement would put a whole list in the log)."""
 
     def send_messages(self, email_messages) -> int:
         for m in email_messages:
-            log.info("mail (console): to=%s subject=%r", [a for a in m.recipients() if allowed(a)], m.subject)
+            to = [a for a in m.recipients() if allowed(a)]
+            log.info(
+                "mail (console): %d recipient(s) %s subject=%r", len(to), [mask(a) for a in to[:3]], m.subject
+            )
         return len(email_messages)

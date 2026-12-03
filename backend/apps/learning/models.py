@@ -16,6 +16,7 @@ republishing a course never loses anyone's progress.
 import secrets
 
 from django.conf import settings
+from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.db.models import Q
 
@@ -89,6 +90,9 @@ class Enrollment(MixedTenantModel):
     scope = models.CharField(
         max_length=8, choices=Scope.choices, default=Scope.PROGRAM, db_default=Scope.PROGRAM
     )
+    # M39: the modules taught live to this learner (their other modules stay recorded): someone
+    # who had the programme recorded and added one module live. NULL = every module they have.
+    live_modules = ArrayField(models.UUIDField(), null=True, blank=True)
 
     class Meta:
         db_table = table(SCHEMA, "enrollments")

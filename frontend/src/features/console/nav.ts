@@ -34,6 +34,7 @@ export const consoleCountLabels: NavCounts['labels'] = {
   otj_pending: 'hours waiting for approval',
   seat_swaps_open: 'seat swaps waiting',
   company_requests_open: 'company requests waiting',
+  intake_requests_open: 'intake requests waiting',
   company_cancellations_open: 'refund requests waiting',
   instructor_applications: 'instructor applications waiting',
 }

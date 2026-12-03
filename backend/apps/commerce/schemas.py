@@ -91,6 +91,7 @@ class ProgramCheckoutIn(Schema):
     offer_id: UUID
     currency: str = Field(..., min_length=3, max_length=3)
     cohort_id: UUID | None = None  # the intake, for a live place
+    group_id: UUID | None = None  # M38: the weekly slot, when the intake's groups are set
     instalments: int = Field(1, ge=1, le=24)
 
 

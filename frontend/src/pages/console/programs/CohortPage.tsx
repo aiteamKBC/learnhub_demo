@@ -1,11 +1,11 @@
-import { AlertTriangle, CalendarDays, CalendarOff, ChevronDown, Pencil, Plus, Trash2, UserMinus, UserPlus, Users, UsersRound } from 'lucide-react'
+import { AlertTriangle, CalendarDays, CalendarOff, ChevronDown, Megaphone, Pencil, Plus, Trash2, UserMinus, UserPlus, Users, UsersRound } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardHeader } from '@/components/ui/card'
+import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { CountUp } from '@/components/ui/count-up'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { Field, Input, NativeSelect, Textarea } from '@/components/ui/input'
@@ -24,6 +24,8 @@ import {
   type GroupBody,
   WEEKDAYS,
   useAddMembers,
+  useAnnounceAudience,
+  useAnnounceCohort,
   useCohort,
   useCreateGroup,
   useDeleteGroup,
@@ -34,11 +36,13 @@ import {
   useUpdateCohort,
   useUpdateGroup,
 } from '@/features/programs/api'
-import { ClosureDialog, ClosureRows, useClosureActions } from '@/features/programs/ui'
+import { ClosureDialog, ClosureRows, IntakeFields, useClosureActions } from '@/features/programs/ui'
+import { shortDate } from '@/lib/format'
 import { usePageName } from '@/lib/page-name'
 import { Link } from '@/lib/router'
-import { dayRange, dayWithWeekday, timetable } from '@/lib/schedule'
+import { day, dayRange, dayWithWeekday, timetable } from '@/lib/schedule'
 
+import { IntakeLivePanel } from './IntakeLive'
 import { GroupSessions } from './LiveSessions'
 import { LearnerRecordSheet } from './OtjApprovalsPage'
 
@@ -53,6 +57,10 @@ function EditCohort({ cohort, open, onOpenChange }: { cohort: CohortDetail; open
   const [start, setStart] = useState(cohort.start_date)
   const [calendar, setCalendar] = useState(cohort.calendar)
   const [capacity, setCapacity] = useState(cohort.capacity ? String(cohort.capacity) : '')
+  const [opens, setOpens] = useState(cohort.booking_opens_on ?? '')
+  const [closes, setCloses] = useState(cohort.booking_closes_on ?? '')
+  const [minimum, setMinimum] = useState(cohort.min_learners ? String(cohort.min_learners) : '')
+  const [deadline, setDeadline] = useState(cohort.slot_deadline ?? '')
   const running = cohort.status === 'running'
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -62,6 +70,10 @@ function EditCohort({ cohort, open, onOpenChange }: { cohort: CohortDetail; open
         calendar,
         capacity: capacity ? Number(capacity) : null,
         ...(running ? {} : { start_date: start }),
+        booking_opens_on: opens || null,
+        booking_closes_on: closes || null,
+        min_learners: minimum ? Number(minimum) : null,
+        ...(cohort.groups.length ? { slot_deadline: deadline || null } : {}),
       },
       {
         onSuccess: () => (toast.success('Cohort saved'), onOpenChange(false)),
@@ -71,7 +83,7 @@ function EditCohort({ cohort, open, onOpenChange }: { cohort: CohortDetail; open
   }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title="Cohort details" description="Changing the start date or holidays works out every week's dates again.">
+      <DialogContent size="md" title="Cohort details" description={cohort.announced_at ? 'Changing the start date or booking dates tells everyone already booked.' : "Changing the start date or holidays works out every week's dates again."}>
         <form className="grid gap-4" onSubmit={submit}>
           <Field label="Name">{(p) => <Input {...p} value={name} onChange={(e) => setName(e.target.value)} maxLength={120} required />}</Field>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -80,6 +92,12 @@ function EditCohort({ cohort, open, onOpenChange }: { cohort: CohortDetail; open
             </Field>
             <Field label="Places (optional)">{(p) => <Input {...p} type="number" min={1} inputMode="numeric" value={capacity} onChange={(e) => setCapacity(e.target.value)} />}</Field>
           </div>
+          <IntakeFields start={start} opens={opens} closes={closes} minimum={minimum} onOpens={setOpens} onCloses={setCloses} onMinimum={setMinimum} />
+          {cohort.groups.length ? (
+            <Field label="Slot deadline (optional)" hint="The day booked learners must choose their weekly group by.">
+              {(p) => <Input {...p} type="date" value={deadline} max={start || undefined} onChange={(e) => setDeadline(e.target.value)} />}
+            </Field>
+          ) : null}
           <Field label="Bank holidays">
             {(p) => (
               <NativeSelect {...p} value={calendar} onChange={(e) => setCalendar(e.target.value)}>
@@ -96,12 +114,111 @@ function EditCohort({ cohort, open, onOpenChange }: { cohort: CohortDetail; open
               Cancel
             </Button>
             <Button type="submit" loading={update.isPending}>
-              Save
+              Save cohort
             </Button>
           </div>
         </form>
       </DialogContent>
     </Dialog>
+  )
+}
+
+// ---------------------------------------------------------------- public intake (M37)
+const ANNOUNCEABLE = ['planned', 'open']
+
+function bookingWindow(c: Pick<CohortDetail, 'booking_opens_on' | 'booking_closes_on'>) {
+  const opens = c.booking_opens_on ? `Opens ${day(c.booking_opens_on)}` : 'Open now'
+  const closes = c.booking_closes_on ? `closes ${day(c.booking_closes_on)}` : 'closes when it starts'
+  return `${opens}, ${closes}`
+}
+
+/** Who will hear, loaded when the confirm dialog opens. */
+function Audience({ cohortId }: { cohortId: string }) {
+  const q = useAnnounceAudience(cohortId, true)
+  if (q.error) return <p className="text-sm text-danger">{(q.error as Error).message}</p>
+  const rows: [string, string, number | undefined][] = [
+    ['Interest list', 'People who asked to hear about the next intake', q.data?.interest],
+    ['Recorded learners', 'Learners studying this programme recorded', q.data?.learners],
+    ['Company admins', 'Admins of companies with seats on this programme', q.data?.company_admins],
+  ]
+  return (
+    <div className="grid gap-3">
+      <p className="text-sm text-muted">It goes on the programme page now. These people are told once, by notification and email:</p>
+      <ul className="stagger grid gap-2" aria-busy={q.isLoading}>
+        {rows.map(([label, hint, n]) => (
+          <li key={label} className="flex items-center justify-between gap-3 rounded-lg border border-border px-4 py-3">
+            <span className="min-w-0">
+              <span className="block text-sm font-medium">{label}</span>
+              <span className="block text-xs text-muted">{hint}</span>
+            </span>
+            {n == null ? <Skeleton className="h-6 w-10" /> : <span className="animate-reveal text-lg font-semibold tabular"><CountUp value={n} /></span>}
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs text-muted">Someone in more than one list hears once. Announcing can't be undone.</p>
+    </div>
+  )
+}
+
+function IntakeCard({ cohort }: { cohort: CohortDetail }) {
+  const announce = useAnnounceCohort(cohort.id)
+  const [confirm, setConfirm] = useState(false)
+  const canAnnounce = cohort.can_manage && !cohort.announced_at && !cohort.private_org_name && ANNOUNCEABLE.includes(cohort.status)
+  return (
+    <Card>
+      <CardHeader
+        title="Public intake"
+        description={cohort.private_org_name ? `A private intake for ${cohort.private_org_name}. It never shows to the public.` : 'What visitors see on the programme page once it is announced.'}
+        action={
+          canAnnounce ? (
+            <Button size="sm" onClick={() => setConfirm(true)}>
+              <Megaphone /> Announce
+            </Button>
+          ) : null
+        }
+      />
+      <CardBody className="grid gap-x-8 sm:grid-cols-2">
+        <div>
+          <InfoRow label="Booking">
+            <span className="inline-flex flex-wrap items-center justify-end gap-2">
+              {bookingWindow(cohort)}
+              <Badge tone={cohort.booking_open ? 'success' : 'neutral'}>{cohort.booking_open ? 'Booking open' : 'Booking closed'}</Badge>
+            </span>
+          </InfoRow>
+          <InfoRow label="Minimum learners">{cohort.min_learners ?? 'None set'}</InfoRow>
+        </div>
+        <div>
+          {cohort.groups.length ? <InfoRow label="Slot deadline">{cohort.slot_deadline ? day(cohort.slot_deadline) : 'Not set'}</InfoRow> : null}
+          <InfoRow label="Announced">
+            {cohort.announced_at ? (
+              <span className="inline-flex items-center gap-1.5">
+                <Megaphone className="size-4 shrink-0 text-success" aria-hidden />
+                {`On ${shortDate(cohort.announced_at)}${cohort.announced_by_name ? ` by ${cohort.announced_by_name}` : ''}`}
+              </span>
+            ) : cohort.private_org_name ? (
+              'Never (private)'
+            ) : (
+              'Not yet'
+            )}
+          </InfoRow>
+        </div>
+      </CardBody>
+      <ConfirmDialog
+        open={confirm}
+        onOpenChange={setConfirm}
+        title="Announce this intake?"
+        body={confirm ? <Audience cohortId={cohort.id} /> : null}
+        confirmLabel="Announce intake"
+        tone="primary"
+        loading={announce.isPending}
+        onConfirm={() =>
+          announce.mutate(undefined, {
+            onSuccess: () => (toast.success('Intake announced. People are being told now.'), setConfirm(false)),
+            onError: err,
+          })
+        }
+      />
+    </Card>
   )
 }
 
@@ -670,6 +787,8 @@ export function ConsoleCohortPage() {
         <StatCard label="Teaching weeks" value={<CountUp value={weeks} />} icon={<CalendarDays />} tone="success" />
         <StatCard label="Breaks" value={<CountUp value={c.breaks.length} />} icon={<CalendarOff />} tone="warning" />
       </div>
+      <IntakeLivePanel cohort={c} />
+      <IntakeCard cohort={c} />
       <Tabs value={tab} onValueChange={(v) => setTab(v as (typeof TABS)[number])}>
         <TabsList>
           <TabsTrigger value="schedule">Schedule</TabsTrigger>

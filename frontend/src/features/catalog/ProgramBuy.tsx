@@ -9,6 +9,9 @@ import { Field, NativeSelect } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
 import type { useCourse } from '@/features/catalog/api'
 import { Price } from '@/features/catalog/CourseCard'
+import { bookable, type Intake } from '@/features/catalog/intakes'
+import { MyLivePlace } from '@/features/catalog/LivePlace'
+import { SlotPicker } from '@/features/catalog/SlotPicker'
 import { useProgramCheckout, useUnlockProgramModule } from '@/features/commerce/api'
 import { useMe } from '@/features/identity/auth'
 import { cn } from '@/lib/cn'
@@ -28,13 +31,24 @@ const MODE_LABEL: Record<string, string> = { live: 'Live in a cohort', recorded:
 function covers(access: Detail['program_access'], o: Offer) {
   if (!access) return false
   if (o.mode === 'live' && !access.live) return false
+  // M39: live for some modules only (the rest recorded)
+  if (o.mode === 'live' && access.live_module_keys) return !!o.module_key && access.live_module_keys.includes(o.module_key)
   if (!o.module_key) return access.scope === 'program'
   return access.scope === 'program' || access.module_keys.includes(o.module_key)
 }
 
 function haveLabel(a: Access, modules: Detail['modules']) {
-  const what = a.scope === 'program' ? 'The whole programme' : a.module_keys.map((k) => modules.find((m) => m.module_key === k)?.title ?? 'A module').join(', ')
+  const title = (k: string) => modules.find((m) => m.module_key === k)?.title ?? 'A module'
+  const what = a.scope === 'program' ? 'The whole programme' : a.module_keys.map(title).join(', ')
+  if (a.live && a.live_module_keys) return `${what} · ${a.live_module_keys.map(title).join(', ')} live in a cohort, the rest recorded`
   return `${what} · ${a.live ? 'live in a cohort' : 'recorded'}`
+}
+
+/** Why an intake can't be picked (or how many places are left), after its name in the picker. */
+function intakeNote(i: Intake) {
+  if (!i.booking_open) return i.booking_opens_on && i.booking_opens_on > new Date().toLocaleDateString('en-CA') ? ` · booking opens ${shortDate(i.booking_opens_on)}` : ' · booking closed'
+  if (i.places_left === 0) return ' · full'
+  return i.places_left != null && i.places_left <= 5 ? ` · ${i.places_left} places left` : ''
 }
 
 function Choice({ options, value, onChange, label }: { options: { value: string; label: string; icon?: React.ReactNode }[]; value: string; onChange: (v: string) => void; label: string }) {
@@ -75,9 +89,14 @@ export function ProgramBuy({ course, progress }: { course: Detail; progress: num
   const ofMode = offers.filter((o) => o.mode === mode)
   const [scope, setScope] = useState(WHOLE)
   const offer = ofMode.find((o) => (o.module_key ?? WHOLE) === scope) ?? ofMode[0]
-  const open = course.intakes.filter((i) => i.places_left !== 0)
+  const open = course.intakes.filter(bookable) // M37: booking open, groups set, a place left
   const [picked, setPicked] = useState<string | null>(null)
   const cohortId = access?.cohort_id && offer?.mode === 'live' ? access.cohort_id : (picked ?? open[0]?.id ?? null)
+  const intake = course.intakes.find((i) => i.id === cohortId)
+  // M38 (L1): the weekly group slot, chosen once the intake's groups are set
+  const [slot, setSlot] = useState<string | null>(null)
+  const slots = !access?.cohort_id && intake?.has_groups ? intake.groups : []
+  const slotId = slots.some((g) => g.id === slot && !g.full) ? slot : null
   const [months, setMonths] = useState(1)
   const [confirmTokens, setConfirmTokens] = useState(false)
   const remaining = offers.filter((o) => !covers(access, o))
@@ -86,16 +105,21 @@ export function ProgramBuy({ course, progress }: { course: Detail; progress: num
 
   const moduleTitle = (key: string | null) => (key ? (course.modules.find((m) => m.module_key === key)?.title ?? 'Module') : 'Whole programme')
   const owned = offer ? covers(access, offer) : false
-  const monthly = offer?.price && offer.instalments_max > 1 ? Math.min(Math.max(months, 1), offer.instalments_max) : 1
+  // M39 (plan L3): a recorded owner adds a live seat at the upgrade price, paid in full
+  const upgrade = !owned && offer?.upgrade_price ? offer.upgrade_price : null
+  const shownPrice = upgrade && offer?.price ? { ...offer.price, sale_minor: upgrade.list_minor } : offer?.price
+  const monthly = offer?.price && offer.instalments_max > 1 && !upgrade ? Math.min(Math.max(months, 1), offer.instalments_max) : 1
   const list = offer?.price?.list_minor ?? 0
   const per = monthly > 1 ? Math.ceil(list / monthly) : list
   const needsIntake = offer?.mode === 'live'
-  const canBuy = !!offer?.price && !owned && (!needsIntake || !!cohortId)
+  const canBuy = !!offer?.price && !owned && (!needsIntake || (!!cohortId && (!slots.length || !!slotId)))
+  // L12: a live place with no intake open for booking shows no buy button
+  const noIntake = needsIntake && !owned && !access?.cohort_id && !open.length
 
   const buy = () =>
     offer &&
     checkout.mutate(
-      { offerId: offer.id, currency: offer.price?.currency ?? code ?? 'GBP', cohortId: needsIntake ? cohortId : null, instalments: monthly },
+      { offerId: offer.id, currency: offer.price?.currency ?? code ?? 'GBP', cohortId: needsIntake ? cohortId : null, groupId: needsIntake ? slotId : null, instalments: monthly },
       { onSuccess: (r) => (r.checkout_url ? leavePage(r.checkout_url) : navigate(`/checkout/success?order=${r.order_id}`)), onError: fail },
     )
   const spend = () =>
@@ -116,6 +140,7 @@ export function ProgramBuy({ course, progress }: { course: Detail; progress: num
           <p className="text-sm font-medium">You're enrolled</p>
           <p className="mt-0.5 text-xs text-muted">{haveLabel(access, course.modules)}</p>
           <Progress value={progress ?? 0} className="mt-3" label="Programme progress" />
+          {access.live && access.cohort_id ? <MyLivePlace programId={course.id} /> : null}
           <Button size="lg" className="mt-4 w-full" asChild>
             <Link to={`/learn/${course.slug}`}>
               <PlayCircle /> {(progress ?? 0) > 0 ? 'Continue learning' : 'Start learning'}
@@ -140,7 +165,10 @@ export function ProgramBuy({ course, progress }: { course: Detail; progress: num
         </div>
       ) : access && !remaining.length ? null : (
         <div className={cn('grid gap-4', access && 'border-t border-border pt-4')}>
-          {access ? <p className="text-sm font-semibold">Add to your learning</p> : null}
+          {access ? <p className="text-sm font-semibold">{upgrade ? 'Add a live seat' : 'Add to your learning'}</p> : null}
+          {upgrade ? (
+            <p className="-mt-2 text-[13px] text-muted">Join a live intake for less than the full price. Your progress so far is kept.</p>
+          ) : null}
           {modes.length > 1 ? (
             <Choice
               label="How you learn"
@@ -172,7 +200,7 @@ export function ProgramBuy({ course, progress }: { course: Detail; progress: num
                   {ofMode.map((o) => (
                     <option key={o.id} value={o.module_key ?? WHOLE}>
                       {moduleTitle(o.module_key)}
-                      {covers(access, o) ? ' (you have this)' : ''}
+                      {covers(access, o) ? ' (you have this)' : o.upgrade_price ? ' (upgrade price)' : ''}
                     </option>
                   ))}
                 </NativeSelect>
@@ -184,24 +212,48 @@ export function ProgramBuy({ course, progress }: { course: Detail; progress: num
               <p className="flex items-start gap-1.5 text-sm text-muted">
                 <CalendarDays className="mt-0.5 size-4 shrink-0" /> With your intake: {course.intakes.find((i) => i.id === access.cohort_id)?.name ?? 'your cohort'}
               </p>
-            ) : course.intakes.length ? (
-              <Field label="Intake" hint={open.length ? undefined : 'Every intake is full right now.'}>
+            ) : open.length ? (
+              <Field label="Intake">
                 {(p) => (
-                  <NativeSelect {...p} value={cohortId ?? ''} onChange={(e) => setPicked(e.target.value)}>
+                  <NativeSelect
+                    {...p}
+                    value={cohortId ?? ''}
+                    onChange={(e) => {
+                      setPicked(e.target.value)
+                      setSlot(null)
+                    }}
+                  >
                     {course.intakes.map((i) => (
-                      <option key={i.id} value={i.id} disabled={i.places_left === 0}>
+                      <option key={i.id} value={i.id} disabled={!bookable(i)}>
                         {i.name} · starts {shortDate(i.start_date)}
-                        {i.places_left === 0 ? ' · full' : i.places_left != null && i.places_left <= 5 ? ` · ${i.places_left} places left` : ''}
+                        {intakeNote(i)}
                       </option>
                     ))}
                   </NativeSelect>
                 )}
               </Field>
             ) : (
-              <p className="text-sm text-muted">No intakes are open right now. Check back soon.</p>
+              <div className="grid gap-1 rounded-md bg-surface-2 px-3 py-2.5 text-sm">
+                <p className="font-medium">{course.intakes.length ? 'No intake is open for booking yet' : 'Live dates coming soon'}</p>
+                <p className="text-muted">
+                  <a href="#intakes" className="font-medium text-primary underline-offset-2 hover:underline">
+                    {course.intakes.length ? 'See the dates' : 'Tell me about the next intake'}
+                  </a>
+                </p>
+              </div>
             )
           ) : null}
-          {offer?.price && offer.instalments_max > 1 && !owned ? (
+          {needsIntake && !owned && !access?.cohort_id && intake && bookable(intake) ? (
+            slots.length ? (
+              <SlotPicker slots={slots} value={slotId} onChange={setSlot} />
+            ) : (
+              <p className="flex items-start gap-1.5 text-[13px] text-muted">
+                <CalendarDays className="mt-0.5 size-4 shrink-0" />
+                The weekly class times for this intake aren't set yet. We'll ask you to choose one before it starts.
+              </p>
+            )
+          ) : null}
+          {offer?.price && offer.instalments_max > 1 && !owned && !upgrade ? (
             <>
               <Choice
                 label="How you pay"
@@ -245,14 +297,15 @@ export function ProgramBuy({ course, progress }: { course: Detail; progress: num
                   </p>
                 </>
               ) : (
-                <Price price={offer.price} className="text-3xl [&>span:first-child]:text-3xl [&>span:first-child]:font-bold" />
+                <Price price={shownPrice ?? offer.price} className="text-3xl [&>span:first-child]:text-3xl [&>span:first-child]:font-bold" />
               )}
+              {upgrade ? <p className="mt-0.5 text-xs text-muted">Upgrade price, because you already have this recorded. Paid in full.</p> : null}
             </div>
           ) : null}
 
-          {!owned && offer?.price ? (
+          {!owned && offer?.price && !noIntake ? (
             <Button size="lg" className="w-full" loading={checkout.isPending} disabled={!canBuy} onClick={() => (me ? buy() : needLogin())}>
-              {needsIntake ? 'Book my place' : 'Buy now'}
+              {upgrade ? 'Add my live seat' : needsIntake ? 'Book my place' : 'Buy now'}
             </Button>
           ) : null}
           {!owned && offer?.token_price ? (
@@ -274,7 +327,7 @@ export function ProgramBuy({ course, progress }: { course: Detail; progress: num
               )}
             </div>
           ) : null}
-          {!owned ? (
+          {!owned && !noIntake ? (
             <p className="text-center text-xs text-muted">
               Secure checkout by Stripe{monthly > 1 ? '. If a monthly payment fails, you keep access for a short time while you update your card.' : ''}
             </p>
@@ -282,35 +335,5 @@ export function ProgramBuy({ course, progress }: { course: Detail; progress: num
         </div>
       )}
     </div>
-  )
-}
-
-/** The intakes a live place can join, with dates and places left. */
-export function ProgramIntakes({ intakes }: { intakes: Detail['intakes'] }) {
-  if (!intakes.length) return null
-  return (
-    <section aria-labelledby="intakes">
-      <h2 id="intakes" className="text-xl font-semibold tracking-tight">
-        Intakes
-      </h2>
-      <p className="mt-1 text-sm text-muted">Live places study together in a cohort, in small groups with their own tutor.</p>
-      <ul className="stagger mt-4 grid gap-3 sm:grid-cols-2">
-        {intakes.map((i) => (
-          <li key={i.id} className="flex min-w-0 items-start gap-3 rounded-lg border border-border bg-surface p-4">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary-soft-text">
-              <CalendarDays className="size-5" />
-            </span>
-            <div className="min-w-0">
-              <p className="font-medium break-words">{i.name}</p>
-              <p className="text-sm text-muted">
-                {shortDate(i.start_date)}
-                {i.end_date ? ` to ${shortDate(i.end_date)}` : ''}
-              </p>
-              <p className={cn('mt-1 text-xs font-medium', i.places_left === 0 ? 'text-danger' : 'text-muted')}>{i.places_left === 0 ? 'Full' : i.places_left == null ? 'Places available' : `${i.places_left} places left`}</p>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </section>
   )
 }

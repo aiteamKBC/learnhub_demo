@@ -383,6 +383,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/org/upcoming-intakes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Upcoming Intakes
+         * @description The business dashboard notice: announced public intakes of the programmes this company
+         *     has paid seats on, soonest first. Same role as the dashboard (managers and up).
+         */
+        get: operations["apps_org_api_upcoming_intakes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/org/invites": {
         parameters: {
             query?: never;
@@ -661,6 +682,72 @@ export interface paths {
         get: operations["apps_catalog_api_preview"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/programs/{program_id}/interest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Join Interest
+         * @description "Tell me about the next intake". Public and rate-limited. The answer is the same whether
+         *     or not the email was already listed, so the list can't be used to discover addresses.
+         */
+        post: operations["apps_catalog_api_join_interest"];
+        /**
+         * Leave Interest
+         * @description "Stop telling me": a signed-in person leaves the list from the programme page.
+         */
+        delete: operations["apps_catalog_api_leave_interest"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/programs/{program_id}/interest/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Interest Status
+         * @description Whether the signed-in person is on this programme's interest list (their own row only).
+         */
+        get: operations["apps_catalog_api_interest_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/interest/unsubscribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Unsubscribe Check
+         * @description What an unsubscribe link points at, without changing anything (mail scanners open links).
+         */
+        get: operations["apps_catalog_api_unsubscribe_check"];
+        put?: never;
+        /** Unsubscribe */
+        post: operations["apps_catalog_api_unsubscribe"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3290,6 +3377,184 @@ export interface paths {
         get: operations["apps_corporate_program_seats_api_checklist"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/program-seats/slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Slots
+         * @description The company's people on live intakes that haven't started, with their weekly slot.
+         */
+        get: operations["apps_corporate_program_seats_api_slots"];
+        put?: never;
+        /** Choose Slot */
+        post: operations["apps_corporate_program_seats_api_choose_slot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/program-seats/intake-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Intake Requests */
+        get: operations["apps_corporate_program_seats_api_intake_requests"];
+        put?: never;
+        /** Request Intake */
+        post: operations["apps_corporate_program_seats_api_request_intake"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/program-seats/intake-requests/{request_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw Intake Request */
+        post: operations["apps_corporate_program_seats_api_withdraw_intake_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/program-seats/intake-requests/{request_id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline Intake Quote */
+        post: operations["apps_corporate_program_seats_api_decline_intake_quote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/program-seats/intake-requests/{request_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept Intake Quote */
+        post: operations["apps_corporate_program_seats_api_accept_intake_quote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/program-seats/intake-requests/{request_id}/send-invoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Intake Invoice
+         * @description An accepted invoice quote whose invoice didn't go out (Stripe was down): send it again.
+         */
+        post: operations["apps_corporate_program_seats_api_send_intake_invoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/program-seats/intake-requests/{request_id}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pay Intake Quote */
+        post: operations["apps_corporate_program_seats_api_pay_intake_quote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/intakes/programs/{program_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mine */
+        get: operations["apps_corporate_intakes_api_mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/intakes/programs/{program_id}/slot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Choose */
+        post: operations["apps_corporate_intakes_api_choose"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/intakes/programs/{program_id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move */
+        post: operations["apps_corporate_intakes_api_move"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7382,6 +7647,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/console/intake-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Intake Requests */
+        get: operations["apps_platform_console_intake_requests_intake_requests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/intake-requests/{request_id}/build": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Build Intake */
+        post: operations["apps_platform_console_intake_requests_build_intake"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/intake-requests/{request_id}/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Quote */
+        post: operations["apps_platform_console_intake_requests_quote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/intake-requests/{request_id}/refuse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refuse */
+        post: operations["apps_platform_console_intake_requests_refuse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/console/admin/integrations": {
         parameters: {
             query?: never;
@@ -9314,6 +9647,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/console/programs/{program_id}/interest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Interest
+         * @description Who asked to hear about the programme's next intake. Emails are personal data, so only
+         *     cohort managers (the people who announce) see them. Keyset by id, newest first.
+         */
+        get: operations["apps_platform_console_programs_interest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/console/programs/{program_id}/cohorts": {
         parameters: {
             query?: never;
@@ -9347,6 +9701,47 @@ export interface paths {
         head?: never;
         /** Update Cohort */
         patch: operations["apps_platform_console_programs_update_cohort"];
+        trace?: never;
+    };
+    "/api/v1/console/program-cohorts/{cohort_id}/announce-audience": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Announce Audience
+         * @description The numbers for the Announce confirm dialog (M37).
+         */
+        get: operations["apps_platform_console_programs_announce_audience"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/program-cohorts/{cohort_id}/announce": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Announce
+         * @description M37: make the intake public and tell the interest list, recorded learners and company
+         *     admins (queued). Once only.
+         */
+        post: operations["apps_platform_console_programs_announce"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/console/program-cohorts/{cohort_id}/modules/{module_key}/start": {
@@ -9508,6 +9903,89 @@ export interface paths {
          * @description Fetch GOV.UK bank holidays now (also runs monthly).
          */
         post: operations["apps_platform_console_programs_sync_holidays"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/program-cohorts/{cohort_id}/live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Intake Live
+         * @description M38: who is waiting for a weekly slot, and where the intake stands against its minimum.
+         */
+        get: operations["apps_platform_console_programs_intake_live"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/program-cohorts/{cohort_id}/ask-slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Intake Ask Slots
+         * @description M38: the groups are ready; ask everyone booked without a slot to choose one.
+         */
+        post: operations["apps_platform_console_programs_intake_ask_slots"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/program-cohorts/{cohort_id}/minimum-decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Intake Minimum Decision
+         * @description M38 (L6, Q-L1): run anyway, move everyone to a later intake, or cancel and refund in
+         *     full. Cancelling again retries only the refunds that didn't go through. Cancelling moves
+         *     money, so it also needs finance.manage.
+         */
+        post: operations["apps_platform_console_programs_intake_minimum_decision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/program-cohorts/{cohort_id}/refunded-by-hand": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Intake Refunded By Hand
+         * @description M38: a booking of a cancelled intake was refunded outside the app (in Stripe, or by bank
+         *     transfer): record it and end the place.
+         */
+        post: operations["apps_platform_console_programs_intake_refunded_by_hand"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11664,6 +12142,52 @@ export interface components {
              */
             cancellations_open: number;
         };
+        /**
+         * OrgUpcomingIntakeOut
+         * @description M37: an announced live intake of a programme the company has bought seats on.
+         */
+        OrgUpcomingIntakeOut: {
+            /**
+             * Program Id
+             * Format: uuid
+             */
+            program_id: string;
+            /** Program Title */
+            program_title: string;
+            /** Program Slug */
+            program_slug: string;
+            /**
+             * Cohort Id
+             * Format: uuid
+             */
+            cohort_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** Booking Opens On */
+            booking_opens_on: string | null;
+            /** Booking Closes On */
+            booking_closes_on: string | null;
+            /** Booking Open */
+            booking_open: boolean;
+            /** Places Left */
+            places_left: number | null;
+            /** Has Groups */
+            has_groups: boolean;
+        };
+        /** OrgUpcomingIntakesOut */
+        OrgUpcomingIntakesOut: {
+            /** Items */
+            items: components["schemas"]["OrgUpcomingIntakeOut"][];
+            /** Can Book */
+            can_book: boolean;
+            /** Has Programmes */
+            has_programmes: boolean;
+        };
         /** InviteOut */
         InviteOut: {
             /**
@@ -11981,6 +12505,13 @@ export interface components {
              * @default false
              */
             price_from: boolean;
+            /**
+             * Live Only
+             * @default false
+             */
+            live_only: boolean;
+            /** Next Intake On */
+            next_intake_on?: string | null;
         };
         /** CoursePage */
         CoursePage: {
@@ -12041,6 +12572,13 @@ export interface components {
              * @default false
              */
             price_from: boolean;
+            /**
+             * Live Only
+             * @default false
+             */
+            live_only: boolean;
+            /** Next Intake On */
+            next_intake_on?: string | null;
             /** Description */
             description: string;
             /** Cpd Hours */
@@ -12182,6 +12720,8 @@ export interface components {
             module_keys: string[];
             /** Live */
             live: boolean;
+            /** Live Module Keys */
+            live_module_keys?: string[] | null;
             /** Cohort Id */
             cohort_id: string | null;
             /**
@@ -12194,6 +12734,27 @@ export interface components {
              * @default false
              */
             paying_monthly: boolean;
+        };
+        /**
+         * ProgramIntakeGroupOut
+         * @description A weekly group slot of an intake (M37; the slot is chosen at checkout from M38).
+         */
+        ProgramIntakeGroupOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Weekday */
+            weekday: number | null;
+            /** Starts At */
+            starts_at: string | null;
+            /** Ends At */
+            ends_at: string | null;
+            /** Tutor Name */
+            tutor_name: string | null;
+            /** Full */
+            full: boolean;
         };
         /** ProgramIntakeOut */
         ProgramIntakeOut: {
@@ -12213,6 +12774,25 @@ export interface components {
             end_date: string | null;
             /** Places Left */
             places_left: number | null;
+            /** Booking Opens On */
+            booking_opens_on?: string | null;
+            /** Booking Closes On */
+            booking_closes_on?: string | null;
+            /**
+             * Booking Open
+             * @default true
+             */
+            booking_open: boolean;
+            /**
+             * Has Groups
+             * @default true
+             */
+            has_groups: boolean;
+            /**
+             * Groups
+             * @default []
+             */
+            groups: components["schemas"]["ProgramIntakeGroupOut"][];
         };
         /**
          * ProgramOfferOut
@@ -12233,6 +12813,7 @@ export interface components {
             token_price: number | null;
             /** Instalments Max */
             instalments_max: number;
+            upgrade_price?: components["schemas"]["PriceOut"] | null;
         };
         /** SectionOut */
         SectionOut: {
@@ -12285,6 +12866,36 @@ export interface components {
             expires_at: number | null;
             /** Duration Sec */
             duration_sec: number;
+        };
+        /** CatalogInterestOut */
+        CatalogInterestOut: {
+            /** Ok */
+            ok: boolean;
+        };
+        /**
+         * CatalogInterestIn
+         * @description Tell me about the next intake. Signed in: nothing needed. Otherwise an email and consent.
+         */
+        CatalogInterestIn: {
+            /** Email */
+            email?: string | null;
+            /**
+             * Consent
+             * @default false
+             */
+            consent: boolean;
+        };
+        /** CatalogInterestMeOut */
+        CatalogInterestMeOut: {
+            /** On List */
+            on_list: boolean;
+        };
+        /** CatalogUnsubscribeOut */
+        CatalogUnsubscribeOut: {
+            /** Found */
+            found: boolean;
+            /** Program Title */
+            program_title?: string | null;
         };
         /** MyCourse */
         MyCourse: {
@@ -13937,6 +14548,8 @@ export interface components {
             currency: string;
             /** Cohort Id */
             cohort_id?: string | null;
+            /** Group Id */
+            group_id?: string | null;
             /**
              * Instalments
              * @default 1
@@ -15825,6 +16438,8 @@ export interface components {
             unit_minor: number;
             /** Total Minor */
             total_minor: number;
+            /** Refunded At */
+            refunded_at?: string | null;
         };
         /** SeatOrderOut */
         SeatOrderOut: {
@@ -16266,6 +16881,320 @@ export interface components {
             done: boolean;
             /** Items */
             items: components["schemas"]["SeatChecklistItemOut"][];
+        };
+        /** SeatSlotChoiceOut */
+        SeatSlotChoiceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Tutor Name */
+            tutor_name?: string | null;
+            /** Full */
+            full: boolean;
+        };
+        /** SeatSlotRowOut */
+        SeatSlotRowOut: {
+            /**
+             * Enrollment Id
+             * Format: uuid
+             */
+            enrollment_id: string;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+            /**
+             * Program Id
+             * Format: uuid
+             */
+            program_id: string;
+            /** Program */
+            program: string;
+            /**
+             * Cohort Id
+             * Format: uuid
+             */
+            cohort_id: string;
+            /** Intake */
+            intake: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** Slot Deadline */
+            slot_deadline: string | null;
+            /** Group Id */
+            group_id: string | null;
+            /** Slot */
+            slot: string | null;
+            /** Slots */
+            slots: components["schemas"]["SeatSlotChoiceOut"][];
+        };
+        /** SeatSlotsOut */
+        SeatSlotsOut: {
+            /** Can Choose */
+            can_choose: boolean;
+            /** Items */
+            items: components["schemas"]["SeatSlotRowOut"][];
+        };
+        /** SeatSlotIn */
+        SeatSlotIn: {
+            /**
+             * Enrollment Id
+             * Format: uuid
+             */
+            enrollment_id: string;
+            /**
+             * Group Id
+             * Format: uuid
+             */
+            group_id: string;
+        };
+        /** SeatIntakeOfferOut */
+        SeatIntakeOfferOut: {
+            /**
+             * Offer Id
+             * Format: uuid
+             */
+            offer_id: string;
+            /**
+             * Program Id
+             * Format: uuid
+             */
+            program_id: string;
+            /** Program Title */
+            program_title: string;
+            /** Module Title */
+            module_title: string | null;
+            /** Min Seats */
+            min_seats: number;
+        };
+        /** SeatIntakeRequestOut */
+        SeatIntakeRequestOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Program Title */
+            program_title: string;
+            /** Module Title */
+            module_title: string | null;
+            /** Seats */
+            seats: number;
+            /**
+             * Earliest Start
+             * Format: date
+             */
+            earliest_start: string;
+            /** Times */
+            times: string;
+            /** Notes */
+            notes: string;
+            /** Status */
+            status: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Currency */
+            currency: string;
+            /** Exponent */
+            exponent: number;
+            /** Cohort Name */
+            cohort_name: string | null;
+            /** Cohort Start */
+            cohort_start: string | null;
+            /** Quote Minor */
+            quote_minor: number | null;
+            /** Quote Per Seat */
+            quote_per_seat: boolean;
+            /** Quote Valid Until */
+            quote_valid_until: string | null;
+            /** Quoted At */
+            quoted_at: string | null;
+            /** Quote Expired */
+            quote_expired: boolean;
+            /** Quote Note */
+            quote_note: string;
+            /** Pay By */
+            pay_by: string;
+            /** Invoice Url */
+            invoice_url: string;
+            /** Staff Note */
+            staff_note: string;
+        };
+        /** SeatIntakeRequestsOut */
+        SeatIntakeRequestsOut: {
+            /** Currency */
+            currency: string;
+            /** Exponent */
+            exponent: number;
+            /** Offers */
+            offers: components["schemas"]["SeatIntakeOfferOut"][];
+            /** Items */
+            items: components["schemas"]["SeatIntakeRequestOut"][];
+        };
+        /** SeatIntakeRequestIn */
+        SeatIntakeRequestIn: {
+            /**
+             * Offer Id
+             * Format: uuid
+             */
+            offer_id: string;
+            /** Seats */
+            seats: number;
+            /**
+             * Earliest Start
+             * Format: date
+             */
+            earliest_start: string;
+            /**
+             * Times
+             * @default
+             */
+            times: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+        };
+        /** SeatIntakeAcceptIn */
+        SeatIntakeAcceptIn: {
+            /**
+             * Pay By
+             * @enum {string}
+             */
+            pay_by: "card" | "invoice";
+            /**
+             * Quoted At
+             * Format: date-time
+             */
+            quoted_at: string;
+        };
+        /** LiveIntakeLaterOut */
+        LiveIntakeLaterOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** Places Left */
+            places_left: number | null;
+            /** Has Groups */
+            has_groups: boolean;
+            /** Slots */
+            slots: components["schemas"]["LiveIntakeLaterSlotOut"][];
+        };
+        /** LiveIntakeLaterSlotOut */
+        LiveIntakeLaterSlotOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Full */
+            full: boolean;
+        };
+        /** LiveIntakeMineOut */
+        LiveIntakeMineOut: {
+            place: components["schemas"]["LiveIntakePlaceOut"] | null;
+        };
+        /**
+         * LiveIntakePlaceOut
+         * @description `place` is null when the learner has no live place on the programme.
+         */
+        LiveIntakePlaceOut: {
+            /**
+             * Enrollment Id
+             * Format: uuid
+             */
+            enrollment_id: string;
+            /**
+             * Cohort Id
+             * Format: uuid
+             */
+            cohort_id: string;
+            /** Intake */
+            intake: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** Slot Deadline */
+            slot_deadline: string | null;
+            /** Group Id */
+            group_id: string | null;
+            /** Slot */
+            slot: string | null;
+            /** Can Choose */
+            can_choose: boolean;
+            /** Slots */
+            slots: components["schemas"]["LiveIntakeSlotOut"][];
+            /** Can Move */
+            can_move: boolean;
+            /**
+             * Move Until
+             * Format: date
+             */
+            move_until: string;
+            /** Later Intakes */
+            later_intakes: components["schemas"]["LiveIntakeLaterOut"][];
+        };
+        /** LiveIntakeSlotOut */
+        LiveIntakeSlotOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Weekday */
+            weekday?: number | null;
+            /** Starts At */
+            starts_at?: string | null;
+            /** Ends At */
+            ends_at?: string | null;
+            /** Tutor Name */
+            tutor_name?: string | null;
+            /** Full */
+            full: boolean;
+        };
+        /** LiveIntakeSlotIn */
+        LiveIntakeSlotIn: {
+            /**
+             * Group Id
+             * Format: uuid
+             */
+            group_id: string;
+        };
+        /** LiveIntakeMoveIn */
+        LiveIntakeMoveIn: {
+            /**
+             * Cohort Id
+             * Format: uuid
+             */
+            cohort_id: string;
+            /** Group Id */
+            group_id?: string | null;
         };
         /** HrConnectionOut */
         HrConnectionOut: {
@@ -22594,6 +23523,124 @@ export interface components {
             /** Is Active */
             is_active?: boolean | null;
         };
+        /** ConsoleIntakeRequestOut */
+        ConsoleIntakeRequestOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Org Id
+             * Format: uuid
+             */
+            org_id: string;
+            /** Org Name */
+            org_name: string;
+            /**
+             * Program Id
+             * Format: uuid
+             */
+            program_id: string;
+            /** Program Title */
+            program_title: string;
+            /** Module Title */
+            module_title: string | null;
+            /** Seats */
+            seats: number;
+            /**
+             * Earliest Start
+             * Format: date
+             */
+            earliest_start: string;
+            /** Times */
+            times: string;
+            /** Notes */
+            notes: string;
+            /** Status */
+            status: string;
+            /** Requested By */
+            requested_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Currency */
+            currency: string;
+            /** Exponent */
+            exponent: number;
+            /** Cohort Id */
+            cohort_id: string | null;
+            /** Cohort Name */
+            cohort_name: string | null;
+            /** Cohort Start */
+            cohort_start: string | null;
+            /** Quote Minor */
+            quote_minor: number | null;
+            /** Quote Per Seat */
+            quote_per_seat: boolean;
+            /** Quote Valid Until */
+            quote_valid_until: string | null;
+            /** Quote Note */
+            quote_note: string;
+            /** Pay By */
+            pay_by: string;
+            /** Staff Note */
+            staff_note: string;
+            /** Decided At */
+            decided_at: string | null;
+        };
+        /** ConsoleIntakeRequestsOut */
+        ConsoleIntakeRequestsOut: {
+            /** Can Build */
+            can_build: boolean;
+            /** Items */
+            items: components["schemas"]["ConsoleIntakeRequestOut"][];
+        };
+        /** ConsoleIntakeBuildIn */
+        ConsoleIntakeBuildIn: {
+            /** Name */
+            name: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** Booking Closes On */
+            booking_closes_on?: string | null;
+            /** Slot Deadline */
+            slot_deadline?: string | null;
+        };
+        /** ConsoleIntakeRequestOneOut */
+        ConsoleIntakeRequestOneOut: {
+            item: components["schemas"]["ConsoleIntakeRequestOut"];
+        };
+        /** ConsoleIntakeQuoteIn */
+        ConsoleIntakeQuoteIn: {
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Per Seat
+             * @default false
+             */
+            per_seat: boolean;
+            /**
+             * Valid Until
+             * Format: date
+             */
+            valid_until: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** ConsoleIntakeRefuseIn */
+        ConsoleIntakeRefuseIn: {
+            /** Note */
+            note: string;
+        };
         /** ConsoleHrProblemOut */
         ConsoleHrProblemOut: {
             /**
@@ -25037,6 +26084,8 @@ export interface components {
             group_count: number;
             /** Learner Count */
             learner_count: number;
+            /** Announced At */
+            announced_at?: string | null;
         };
         /** ConsoleProgramDetailOut */
         ConsoleProgramDetailOut: {
@@ -25089,6 +26138,37 @@ export interface components {
             /** Title */
             title: string;
         };
+        /**
+         * ConsoleInterestPageOut
+         * @description A programme's "Tell me about the next intake" list (M37), newest first.
+         */
+        ConsoleInterestPageOut: {
+            /** Items */
+            items: components["schemas"]["ConsoleInterestRowOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
+        };
+        /** ConsoleInterestRowOut */
+        ConsoleInterestRowOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string;
+            /** Name */
+            name: string | null;
+            /**
+             * Signed Up At
+             * Format: date-time
+             */
+            signed_up_at: string;
+            /** Last Told At */
+            last_told_at: string | null;
+        };
         /** ConsoleProgramCohortIn */
         ConsoleProgramCohortIn: {
             /** Name */
@@ -25102,6 +26182,14 @@ export interface components {
             calendar?: string | null;
             /** Capacity */
             capacity?: number | null;
+            /** Booking Opens On */
+            booking_opens_on?: string | null;
+            /** Booking Closes On */
+            booking_closes_on?: string | null;
+            /** Min Learners */
+            min_learners?: number | null;
+            /** Slot Deadline */
+            slot_deadline?: string | null;
         };
         /** ConsoleCohortBreakOut */
         ConsoleCohortBreakOut: {
@@ -25183,6 +26271,22 @@ export interface components {
             learner_count: number;
             /** Can Manage */
             can_manage: boolean;
+            /** Booking Opens On */
+            booking_opens_on: string | null;
+            /** Booking Closes On */
+            booking_closes_on: string | null;
+            /** Booking Open */
+            booking_open: boolean;
+            /** Min Learners */
+            min_learners: number | null;
+            /** Slot Deadline */
+            slot_deadline: string | null;
+            /** Announced At */
+            announced_at: string | null;
+            /** Announced By Name */
+            announced_by_name: string | null;
+            /** Private Org Name */
+            private_org_name: string | null;
             /** Modules */
             modules: components["schemas"]["ConsoleCohortModuleOut"][];
             /** Breaks */
@@ -25274,6 +26378,34 @@ export interface components {
             capacity?: number | null;
             /** Status */
             status?: string | null;
+            /** Booking Opens On */
+            booking_opens_on?: string | null;
+            /** Booking Closes On */
+            booking_closes_on?: string | null;
+            /** Min Learners */
+            min_learners?: number | null;
+            /** Slot Deadline */
+            slot_deadline?: string | null;
+        };
+        /**
+         * ConsoleCohortAudienceOut
+         * @description Who an announcement reaches (each person hears once, so the total may be smaller).
+         */
+        ConsoleCohortAudienceOut: {
+            /** Interest */
+            interest: number;
+            /** Learners */
+            learners: number;
+            /** Company Admins */
+            company_admins: number;
+        };
+        /** ConsoleCohortAnnounceOut */
+        ConsoleCohortAnnounceOut: {
+            /**
+             * Announced At
+             * Format: date-time
+             */
+            announced_at: string;
         };
         /** ConsoleModuleStartIn */
         ConsoleModuleStartIn: {
@@ -25371,6 +26503,150 @@ export interface components {
             /** Saved */
             saved: number;
         };
+        /**
+         * ConsoleIntakeLiveOut
+         * @description Slots and the minimum for the intake page. `targets` and `refunds` are filled only while
+         *     a below-minimum decision is due (or a cancellation still has refunds to retry).
+         */
+        ConsoleIntakeLiveOut: {
+            /** Count */
+            count: number;
+            /** Minimum */
+            minimum: number | null;
+            /** Below */
+            below: boolean;
+            /** Booking Closed */
+            booking_closed: boolean;
+            /** Decision */
+            decision: string;
+            /** Decided At */
+            decided_at: string | null;
+            /** Moved To Id */
+            moved_to_id: string | null;
+            /** Waiting For Slot */
+            waiting_for_slot: number;
+            /** Slots Asked At */
+            slots_asked_at: string | null;
+            /** Waiting */
+            waiting: components["schemas"]["ConsoleIntakeWaitingOut"][];
+            /** Targets */
+            targets: components["schemas"]["ConsoleIntakeTargetOut"][];
+            /** Refunds */
+            refunds: components["schemas"]["ConsoleIntakeRefundRowOut"][];
+            /** Can Refund */
+            can_refund: boolean;
+        };
+        /** ConsoleIntakeRefundRowOut */
+        ConsoleIntakeRefundRowOut: {
+            /** Kind */
+            kind: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Who */
+            who: string;
+            /** Amount Minor */
+            amount_minor: number;
+            /** Currency */
+            currency: string;
+            /** Exponent */
+            exponent: number;
+            /** Automatic */
+            automatic: boolean;
+            /** Refunded */
+            refunded: boolean;
+            /** Why */
+            why: string;
+        };
+        /** ConsoleIntakeTargetOut */
+        ConsoleIntakeTargetOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** Places Left */
+            places_left: number | null;
+            /** Fits */
+            fits: boolean;
+        };
+        /** ConsoleIntakeWaitingOut */
+        ConsoleIntakeWaitingOut: {
+            /**
+             * Enrollment Id
+             * Format: uuid
+             */
+            enrollment_id: string;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+            /** Company */
+            company: string | null;
+        };
+        /** ConsoleIntakeAskOut */
+        ConsoleIntakeAskOut: {
+            /** Learners */
+            learners: number;
+            /** Company Admins */
+            company_admins: number;
+            /** Waiting */
+            waiting: number;
+        };
+        /** ConsoleIntakeDecisionOut */
+        ConsoleIntakeDecisionOut: {
+            /** Decision */
+            decision: string;
+            /** Moved */
+            moved: number;
+            /** Refunds Started */
+            refunds_started: boolean;
+        };
+        /** ConsoleIntakeDecisionIn */
+        ConsoleIntakeDecisionIn: {
+            /** Decision */
+            decision: string;
+            /** Target Id */
+            target_id?: string | null;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
+        /** ConsoleIntakeByHandOut */
+        ConsoleIntakeByHandOut: {
+            /** Kind */
+            kind: string;
+            /** Id */
+            id: string;
+            /** To Do */
+            to_do: number;
+        };
+        /** ConsoleIntakeByHandIn */
+        ConsoleIntakeByHandIn: {
+            /** Kind */
+            kind: string;
+            /**
+             * Booking Id
+             * Format: uuid
+             */
+            booking_id: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
         /** ConsoleProgramOfferModuleOut */
         ConsoleProgramOfferModuleOut: {
             /**
@@ -25406,6 +26682,12 @@ export interface components {
             instalments_max: number;
             /** Is Active */
             is_active: boolean;
+            /** Upgrade Tier Id */
+            upgrade_tier_id: string | null;
+            /** Upgrade Tier Name */
+            upgrade_tier_name: string | null;
+            /** Upgrade Gbp Minor */
+            upgrade_gbp_minor: number | null;
         };
         /** ConsoleProgramOfferTierOut */
         ConsoleProgramOfferTierOut: {
@@ -25452,6 +26734,8 @@ export interface components {
              * @default true
              */
             is_active: boolean;
+            /** Upgrade Tier Id */
+            upgrade_tier_id?: string | null;
         };
         /** ConsoleProgramOfferPatchIn */
         ConsoleProgramOfferPatchIn: {
@@ -25463,6 +26747,8 @@ export interface components {
             instalments_max?: number | null;
             /** Is Active */
             is_active?: boolean | null;
+            /** Upgrade Tier Id */
+            upgrade_tier_id?: string | null;
         };
         /** ConsoleProgramSettingsOut */
         ConsoleProgramSettingsOut: {
@@ -26798,6 +28084,11 @@ export interface components {
              * @default 0
              */
             company_requests_open: number;
+            /**
+             * Intake Requests Open
+             * @default 0
+             */
+            intake_requests_open: number;
             /**
              * Company Cancellations Open
              * @default 0
@@ -28807,6 +30098,26 @@ export interface operations {
             };
         };
     };
+    apps_org_api_upcoming_intakes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgUpcomingIntakesOut"];
+                };
+            };
+        };
+    };
     apps_org_api_invites: {
         parameters: {
             query?: never;
@@ -29193,6 +30504,120 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlaybackOut"];
+                };
+            };
+        };
+    };
+    apps_catalog_api_join_interest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                program_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogInterestIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogInterestOut"];
+                };
+            };
+        };
+    };
+    apps_catalog_api_leave_interest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                program_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogInterestOut"];
+                };
+            };
+        };
+    };
+    apps_catalog_api_interest_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                program_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogInterestMeOut"];
+                };
+            };
+        };
+    };
+    apps_catalog_api_unsubscribe_check: {
+        parameters: {
+            query?: {
+                token?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogUnsubscribeOut"];
+                };
+            };
+        };
+    };
+    apps_catalog_api_unsubscribe: {
+        parameters: {
+            query?: {
+                token?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogUnsubscribeOut"];
                 };
             };
         };
@@ -32952,6 +34377,282 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SeatChecklistOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_program_seats_api_slots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeatSlotsOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_program_seats_api_choose_slot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeatSlotIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeatSlotsOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_program_seats_api_intake_requests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeatIntakeRequestsOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_program_seats_api_request_intake: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeatIntakeRequestIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeatIntakeRequestsOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_program_seats_api_withdraw_intake_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeatIntakeRequestsOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_program_seats_api_decline_intake_quote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeatIntakeRequestsOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_program_seats_api_accept_intake_quote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeatIntakeAcceptIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeatIntakeRequestsOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_program_seats_api_send_intake_invoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeatIntakeRequestsOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_program_seats_api_pay_intake_quote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeatCheckoutOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_intakes_api_mine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                program_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveIntakeMineOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_intakes_api_choose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                program_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LiveIntakeSlotIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveIntakeMineOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_intakes_api_move: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                program_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LiveIntakeMoveIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveIntakeMineOut"];
                 };
             };
         };
@@ -39082,6 +40783,106 @@ export interface operations {
             };
         };
     };
+    apps_platform_console_intake_requests_intake_requests: {
+        parameters: {
+            query?: {
+                status?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleIntakeRequestsOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_intake_requests_build_intake: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleIntakeBuildIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleIdOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_intake_requests_quote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleIntakeQuoteIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleIntakeRequestOneOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_intake_requests_refuse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleIntakeRefuseIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleIntakeRequestOneOut"];
+                };
+            };
+        };
+    };
     apps_platform_console_integrations_integrations: {
         parameters: {
             query?: never;
@@ -41948,6 +43749,31 @@ export interface operations {
             };
         };
     };
+    apps_platform_console_programs_interest: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                program_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleInterestPageOut"];
+                };
+            };
+        };
+    };
     apps_platform_console_programs_create_cohort: {
         parameters: {
             query?: never;
@@ -42018,6 +43844,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleOkOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_programs_announce_audience: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleCohortAudienceOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_programs_announce: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleCohortAnnounceOut"];
                 };
             };
         };
@@ -42301,6 +44171,102 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleHolidaySyncOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_programs_intake_live: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleIntakeLiveOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_programs_intake_ask_slots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleIntakeAskOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_programs_intake_minimum_decision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleIntakeDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleIntakeDecisionOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_programs_intake_refunded_by_hand: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleIntakeByHandIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleIntakeByHandOut"];
                 };
             };
         };

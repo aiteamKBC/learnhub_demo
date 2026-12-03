@@ -23,6 +23,7 @@ const PurchasesPage = named(() => import('@/pages/business/corporate/PurchasesPa
 const SeatsPage = named(() => import('@/pages/business/corporate/SeatsPage'), 'SeatsPage')
 const ProgramSeatsPage = named(() => import('@/pages/business/corporate/ProgramSeatsPage'), 'ProgramSeatsPage')
 const MarketplacePage = named(() => import('@/pages/business/corporate/MarketplacePage'), 'MarketplacePage')
+const IntakeRequestsPage = named(() => import('@/pages/business/corporate/IntakeRequestsPage'), 'IntakeRequestsPage')
 const BuySeatsPage = named(() => import('@/pages/business/corporate/BuySeatsPage'), 'BuySeatsPage')
 const TeamPage = named(() => import('@/pages/business/TeamPage'), 'TeamPage')
 const LiveTrainingPage = named(() => import('@/pages/business/corporate/LiveTrainingPage'), 'LiveTrainingPage')
@@ -39,6 +40,8 @@ export const corporateBusinessRoutes: RouteObject[] = [
   // M22: program seats and the line manager view
   { path: 'program-seats', element: page(<ProgramSeatsPage />), handle: { title: 'Programme seats', art: 'seats' } },
   { path: 'program-seats/buy', element: page(<BuySeatsPage />), handle: { title: 'Buy program seats', art: 'seats' } },
+  // M40: the company's own intakes
+  { path: 'intake-requests', element: page(<IntakeRequestsPage />), handle: { title: 'Your own intakes', art: 'timetable' } },
   { path: 'team', element: page(<TeamPage />), handle: { title: 'My team', art: 'orgchart' } },
   { path: 'live-bookings', element: page(<LiveTrainingPage />), handle: { title: 'Short-course live training', art: 'timetable' } },
   { path: 'cancellations', element: page(<CancellationsPage />), handle: { title: 'Refunds and changes', art: 'ribbons' } },

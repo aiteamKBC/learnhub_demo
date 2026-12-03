@@ -57,6 +57,7 @@ const ApprovalsPage = named(() => import('@/pages/console/ApprovalsPage'), 'Cons
 const WorkshopsPage = named(() => import('@/pages/console/programs/WorkshopsPage'), 'ConsoleWorkshopsPage')
 const OtjApprovalsPage = named(() => import('@/pages/console/programs/OtjApprovalsPage'), 'ConsoleOtjApprovalsPage')
 const SeatSwapsPage = named(() => import('@/pages/console/programs/SeatSwapsPage'), 'ConsoleSeatSwapsPage')
+const IntakeRequestsPage = named(() => import('@/pages/console/programs/IntakeRequestsPage'), 'ConsoleIntakeRequestsPage')
 const CorporateLivePage = named(() => import('@/pages/console/corporate/CorporateLivePage'), 'ConsoleCorporateLivePage')
 // Teaching
 const TeachingPage = named(() => import('@/pages/console/programs/TeachingPage'), 'ConsoleTeachingPage')
@@ -171,6 +172,7 @@ export const staffRoutes: RouteObject[] = [
       { path: 'workshops', element: page(<WorkshopsPage />), handle: t('Workshops · Curriculum', 'timetable') },
       { path: 'hours', element: page(<OtjApprovalsPage />), handle: t('Hours to approve · Curriculum', 'checklist') },
       { path: 'seat-swaps', element: page(<SeatSwapsPage />), handle: t('Seat swaps · Curriculum', 'seats') },
+      { path: 'intake-requests', element: page(<IntakeRequestsPage />), handle: t('Private intakes · Curriculum', 'timetable') },
       { path: 'live-training', element: page(<CorporateLivePage />), handle: t('Short-course live training · Curriculum', 'timetable') },
     ],
     { index: <CurriculumHomePage />, indexTitle: 'Curriculum' },

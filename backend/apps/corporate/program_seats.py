@@ -251,6 +251,44 @@ def _settings(program_ids) -> dict:
     return {pid: found.get(pid) or ProgramSetting(program_id=pid) for pid in program_ids}
 
 
+def upcoming_intakes(org_id, *, limit: int = 20) -> dict:
+    """M37 (plan L4): announced public intakes of the programmes this company has paid seats on,
+    soonest first. Programme names and dates are public; the list itself is the company's
+    (which programmes it buys), so callers check the company role first. A fixed number of
+    queries (five), however many programmes the company buys. has_programmes is False when the
+    company has no paid programme seats (the dashboard then hides the card)."""
+    program_ids = set(
+        Line.objects.filter(
+            org_id=org_id, order__status=Order.Status.PAID, refunded_at__isnull=True
+        ).values_list("offer__program_id", flat=True)
+    )
+    programs = {
+        p.id: p
+        for p in Course.objects.filter(
+            pk__in=program_ids, status="published", deleted_at__isnull=True, owner_org__isnull=True
+        ).only("id", "title", "slug")
+    }
+    if not programs:
+        return {"items": [], "has_programmes": False}
+    rows = []
+    for i in selling.intakes(None, program_ids=list(programs), public=True, limit=limit):
+        program = programs[i["program_id"]]
+        rows.append({
+            "program_id": program.id, "program_title": program.title, "program_slug": program.slug,
+            "cohort_id": i["id"], "name": i["name"], "start_date": i["start_date"],
+            "booking_opens_on": i["booking_opens_on"], "booking_closes_on": i["booking_closes_on"],
+            "booking_open": i["booking_open"], "places_left": i["places_left"], "has_groups": i["has_groups"],
+        })  # fmt: skip
+    rows.sort(key=lambda r: (r["start_date"], r["program_title"], r["name"]))
+    return {"items": rows, "has_programmes": True}
+
+
+def _private_intakes(org_id) -> set:
+    """M40 review: the company's private intakes are sold only through their quote
+    (corporate.private_intakes), never at list price through the normal seat order."""
+    return set(Cohort.objects.filter(private_org_id=org_id).values_list("id", flat=True))
+
+
 def catalogue(org: Organization) -> dict:
     """The programs a company can order, with the price per seat in its currency. Offers for a
     module the live version no longer has are left out. Intakes are read per program that
@@ -263,6 +301,7 @@ def catalogue(org: Organization) -> dict:
     rules = _settings(programs)
     modules = _modules(programs.values())
     cur = Currency.objects.filter(code=org.billing_currency).values("exponent").first() or {"exponent": 2}
+    private = _private_intakes(org.id)
     out = []
     for pid, program in programs.items():
         mine = [o for o in offers if o.program_id == pid]
@@ -281,7 +320,8 @@ def catalogue(org: Organization) -> dict:
             "intakes": [{
                 "id": i["id"], "name": i["name"], "start_date": i["start_date"], "end_date": i["end_date"],
                 "places_left": i["places_left"],
-            } for i in selling.intakes(program)] if live else [],
+            } for i in selling.intakes(program, org_id=org.id, announced=True)
+                if i["booking_open"] and i["id"] not in private] if live else [],
         })  # fmt: skip
     return {"currency": org.billing_currency, "exponent": cur["exponent"], "programs": out}
 
@@ -310,10 +350,17 @@ def _price(org: Organization, lines: list[dict]) -> list[dict]:
     # has paid for that offer, a top-up may be a single seat
     bought = set(
         Line.objects.filter(
-            org_id=org.id, offer_id__in=list(ids), order__status=Order.Status.PAID
+            org_id=org.id, offer_id__in=list(ids), order__status=Order.Status.PAID, refunded_at__isnull=True
         ).values_list("offer_id", flat=True)
     )
-    seen, out, intake_seats = set(), [], {}
+    # M37: announced means bookable; lines already in the company's open order keep their intake
+    kept = {
+        str(c)
+        for c in Line.objects.filter(
+            org_id=org.id, order__status__in=(Order.Status.DRAFT, Order.Status.PENDING), cohort__isnull=False
+        ).values_list("cohort_id", flat=True)
+    }
+    seen, out, intake_seats, private = set(), [], {}, None
     for ln in lines:
         offer = offers[ln["offer_id"]]
         program = offer.program
@@ -334,9 +381,21 @@ def _price(org: Organization, lines: list[dict]) -> list[dict]:
         if offer.mode == ProgramOffer.Mode.LIVE:
             if not ln.get("cohort_id"):
                 raise ServiceError("choose_intake", f"{program.title}: choose an intake for the live seats.")
-            found = selling.intakes(program, cohort_id=ln["cohort_id"])
+            if private is None:
+                private = _private_intakes(org.id)
+            if str(ln["cohort_id"]) in {str(c) for c in private}:
+                raise ServiceError(
+                    "private_intake",
+                    f"{program.title}: your own intake is booked through its quote. Ask us for more seats.",
+                )
+            named = str(ln["cohort_id"]) in kept
+            found = selling.intakes(program, cohort_id=ln["cohort_id"], org_id=org.id, announced=not named)
             if not found:
                 raise ServiceError("intake_closed", f"{program.title}: that intake isn't taking learners.")
+            if not found[0]["booking_open"]:  # M37: outside the intake's booking window
+                raise ServiceError(
+                    "booking_closed", f"{program.title}: booking for {found[0]['name']} isn't open."
+                )
             left = found[0]["places_left"]
             if left is not None and left < intake_seats[ln["cohort_id"]]:
                 raise ServiceError("intake_full", f"{found[0]['name']} has {left} places left.")
@@ -460,6 +519,8 @@ def paid(session: dict, meta: dict) -> None:
         return
     if order.status == Order.Status.PAID:
         return  # a retried webhook
+    if order.status == Order.Status.EXPIRED:  # M40: a quote that ended before this payment
+        raise ServiceError("ended", f"Order {order.id} was closed before it was paid. Refund it in Stripe.")
     # a failed check raises: the webhook stores the error for the console and Stripe retries
     if session.get("id") != order.stripe_session_id:
         raise ServiceError(
@@ -469,10 +530,21 @@ def paid(session: dict, meta: dict) -> None:
     expected = gateway.to_stripe_amount(order.total_minor, cur.code, cur.exponent)
     if session.get("amount_total") != expected or (session.get("currency") or "").upper() != cur.code:
         raise ServiceError("amount_mismatch", f"Order {order.id}: the paid amount doesn't match the order.")
+    settle(order, payment_intent=session.get("payment_intent") or "")
+
+
+def settle(order: Order, *, payment_intent: str) -> None:
+    """The order is paid (by card above, or by a private intake invoice: M40). The caller holds
+    the order's row lock and has checked the amount."""
+    from . import private_intakes
+
     Order.objects.filter(pk=order.pk).update(
-        status=Order.Status.PAID, paid_at=timezone.now(), payment_intent=session.get("payment_intent") or "",
+        status=Order.Status.PAID,
+        paid_at=timezone.now(),
+        payment_intent=payment_intent,
         updated_at=timezone.now(),
-    )  # fmt: skip
+    )
+    private_intakes.order_paid(order)
     Organization.objects.filter(pk=order.org_id).exclude(
         onboarding_state=Organization.Onboarding.ACTIVE
     ).update(
@@ -480,11 +552,30 @@ def paid(session: dict, meta: dict) -> None:
         status=Organization.Status.ACTIVE,
         updated_at=timezone.now(),
     )
+    _follow_moved_intakes(order)
     _event(
         order.org_id, Event.Action.ORDERED, actor=order.buyer, note=f"{order.currency} {order.total_minor}"
     )
     audit("program_seats.paid", "program_seat_order", order.id, org_id=order.org_id,
           data={"total_minor": order.total_minor, "currency": order.currency})  # fmt: skip
+
+
+def _follow_moved_intakes(order: Order) -> None:
+    """M38: seats paid for after staff moved or cancelled their intake (the checkout was open at
+    the time). A moved intake's seats follow its learners; a cancelled one is kept for staff to
+    refund from the intake page."""
+    for line in Line.objects.filter(order=order, cohort__status=Cohort.Status.CANCELLED).select_related(
+        "cohort", "offer__program"
+    ):
+        cohort = line.cohort
+        for _ in range(5):
+            if cohort.status != Cohort.Status.CANCELLED or not cohort.moved_to_id:
+                break
+            cohort = Cohort.objects.get(pk=cohort.moved_to_id)
+        if cohort.status == Cohort.Status.CANCELLED:
+            selling.paid_after_cancel(who=order.org.name, cohort=cohort, program=line.offer.program)
+        if cohort.id != line.cohort_id:
+            Line.objects.filter(pk=line.pk).update(cohort=cohort, updated_at=timezone.now())
 
 
 def expired(meta: dict, session_id: str) -> None:
@@ -585,7 +676,10 @@ def orders(org_id) -> list[dict]:
 
 def _paid_line(org_id, line_id, *, lock: bool) -> Line:
     qs = Line.objects.select_related("offer__program", "cohort").filter(
-        pk=line_id, org_id=org_id, order__status=Order.Status.PAID
+        pk=line_id,
+        org_id=org_id,
+        order__status=Order.Status.PAID,
+        refunded_at__isnull=True,  # M38: refunded = gone
     )
     if lock:  # lock the row alone ("FOR UPDATE OF" can't name our schema-qualified tables)
         _lock_rows(qs.model, pk=line_id)
@@ -641,6 +735,8 @@ def _resync(e: Enrollment) -> None:
 
 def _give(*, line: Line, member: OrgMember, actor, prefer_group_id=None, note: str = "") -> Allocation:
     """The seat goes to `member` (caller checked a seat is free and may give it)."""
+    if line.refunded_at:  # M38: a refunded line (its intake was cancelled) has no seats left
+        raise ServiceError("line_refunded", "These seats were refunded and can't be given.")
     program = line.offer.program
     user = member.user
     if Allocation.objects.filter(line=line, user=user, status=Allocation.Status.ACTIVE).exists():
