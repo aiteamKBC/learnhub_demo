@@ -604,7 +604,7 @@ def scheduled_run(today: date | None = None) -> dict:
         out["payouts"] = len(made)
         if made:
             notify_staff("staff_payout_due", {"count": str(len(made)), "date": today.strftime("%d %b %Y")},
-                         url="/console/payouts?tab=history", dedupe=f"payouts-due:{today}")  # fmt: skip
+                         url="/finance/payouts?tab=history", dedupe=f"payouts-due:{today}", perms=("payouts.manage",))  # fmt: skip
     return out
 
 
@@ -784,7 +784,8 @@ def create_request(*, user, amount_gbp_minor: int, method: str, note: str = "") 
     name = user.full_name or user.email
     transaction.on_commit(lambda: notify_staff(
         "staff_payout_request", {"name": name, "amount": pricing.gbp_money(amount_gbp_minor)},
-        url=f"/console/payouts?tab=requests&request={req.id}", dedupe=f"payout-request:{req.id}"))  # fmt: skip
+        url=f"/finance/payouts?tab=requests&request={req.id}", dedupe=f"payout-request:{req.id}",
+        perms=("payouts.manage",)))  # fmt: skip
     return req
 
 

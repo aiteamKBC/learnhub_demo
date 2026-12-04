@@ -80,7 +80,7 @@ export function ThumbnailPicker({ assetId, details, readOnly }: { assetId: strin
                     tabIndex={radioTabIndex(i, checked)}
                     onClick={() => (setChoice(f.name), setLink(''), setDone(false))}
                     onKeyDown={(e) => radioKeyDown(e, i, frames.length, (j) => (setChoice(frames[j]!.name), setLink('')))}
-                    className={cn('overflow-hidden rounded-md border-2 transition-[border-color,transform] duration-150 active:scale-[0.97]', on ? 'border-primary' : 'border-transparent hover:border-border')}
+                    className={cn('overflow-hidden rounded-md border-2 transition-[border-color,transform] duration-150 motion-reduce:transition-none active:scale-[0.97]', on ? 'border-primary' : 'border-transparent hover:border-border')}
                   >
                     <Thumb src={f.url} alt="" />
                   </button>

@@ -8,14 +8,17 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader } from '@/components/ui/card'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
-import { Field, Textarea } from '@/components/ui/input'
-import { PageHeader } from '@/components/ui/misc'
+import { Field, NativeSelect, Textarea } from '@/components/ui/input'
+import { ErrorState, PageHeader } from '@/components/ui/misc'
 import { Progress } from '@/components/ui/progress'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Table, Td, Th, Tr } from '@/components/ui/table'
 import {
   type SeatHolder,
   type SeatLine,
+  type SeatSlotRow,
   type SeatSwap,
+  useChooseSeatSlot,
   useCancelSwap,
   useDecideSwap,
   useGiveSeat,
@@ -23,6 +26,7 @@ import {
   useRequestSwap,
   useSeatHolders,
   useSeatOrders,
+  useSeatSlots,
   useSeatSwaps,
 } from '@/features/corporate/programSeats'
 import { InviteTeam, TopUpDialog } from '@/features/corporate/InviteTeam'
@@ -34,6 +38,7 @@ import { Link } from '@/lib/router'
 const ORDER_STATUS = {
   draft: { label: 'Being built', tone: 'neutral' },
   pending: { label: 'Waiting for payment', tone: 'warning' },
+  quote: { label: 'Own intake, waiting for payment', tone: 'warning' },
   paid: { label: 'Paid', tone: 'success' },
   expired: { label: 'Not paid', tone: 'neutral' },
 } as const
@@ -60,8 +65,8 @@ function LineCard({ line, selected, onSelect }: { line: SeatLine; selected: bool
       onClick={onSelect}
       aria-pressed={selected}
       className={cn(
-        'grid gap-3 rounded-xl border bg-surface p-4 text-left transition-[border-color,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
-        selected ? 'border-primary shadow-md' : 'border-border hover:shadow-sm',
+        'grid gap-3 rounded-lg border bg-surface p-4 text-left transition-[border-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+        selected ? 'border-primary shadow-sm ring-1 ring-primary' : 'border-border hover:shadow-sm',
       )}
     >
       <span className="line-clamp-2 font-semibold break-words">{lineTitle(line)}</span>
@@ -140,7 +145,7 @@ function SwapDialog({ holder, holders, onClose }: { holder: SeatHolder; holders:
         <div className="grid gap-4">
           {to ? (
             <div className="flex items-center justify-between gap-2 rounded-lg border border-border p-3">
-              <span className="flex min-w-0 items-center gap-2.5">
+              <span className="flex min-w-0 items-center gap-3">
                 <Avatar name={to.name || to.email} size="sm" />
                 <span className="min-w-0 truncate text-sm font-medium">{to.name || to.email}</span>
               </span>
@@ -154,7 +159,7 @@ function SwapDialog({ holder, holders, onClose }: { holder: SeatHolder; holders:
           <Field label={holder.past_cutoff ? 'Why does the seat need to move?' : 'Reason (optional)'} hint={holder.past_cutoff ? 'This seat is past the swap cut-off, so a reason is needed.' : undefined}>
             {(p) => <Textarea {...p} rows={3} maxLength={2000} value={reason} onChange={(e) => setReason(e.target.value)} />}
           </Field>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button variant="secondary" onClick={onClose}>
               Cancel
             </Button>
@@ -285,7 +290,7 @@ function SwapRow({ s }: { s: SeatSwap }) {
         ) : null}
         {s.can_cancel ? (
           <Button size="sm" variant="ghost" onClick={() => cancel.mutate(s.id, done('Swap cancelled'))} loading={cancel.isPending}>
-            Cancel
+            Cancel swap
           </Button>
         ) : null}
       </div>
@@ -295,11 +300,96 @@ function SwapRow({ s }: { s: SeatSwap }) {
 
 /** /business/program-seats (M22): the company's program seat orders, who holds each seat,
  * seat swaps waiting for someone, and "Buy more seats". */
+/** M38 (Q-L4): the admin picks the weekly class time for each person on a live intake. Anyone
+ * without one by the slot deadline gets the time with the most room. Hidden when nobody holds
+ * a live seat on an intake that hasn't started. */
+function WeeklySlots() {
+  const q = useSeatSlots()
+  const rows = q.data?.items ?? []
+  if (q.isPending) return <Skeleton className="h-24" />
+  if (q.isError)
+    return (
+      <Card>
+        <ErrorState message="The weekly class times didn’t load." onRetry={() => q.refetch()} />
+      </Card>
+    )
+  if (!rows.length) return null
+  const missing = rows.filter((r) => !r.slot && r.slots.length).length
+  return (
+    <Card className="animate-reveal">
+      <CardHeader
+        title="Weekly class times"
+        description={
+          missing
+            ? `${missing} ${missing === 1 ? 'person needs' : 'people need'} a class time. Anyone without one by the deadline gets the time with the most room.`
+            : 'Everyone on a live intake has a weekly class time. You can change it until the intake starts.'
+        }
+      />
+      <Table>
+        <thead>
+          <tr>
+            <Th>Person</Th>
+            <Th className="hidden md:table-cell">Intake</Th>
+            <Th>Class time</Th>
+          </tr>
+        </thead>
+        <tbody className="stagger">
+          {rows.map((r) => (
+            <SlotRow key={r.enrollment_id} r={r} canChoose={!!q.data?.can_choose} />
+          ))}
+        </tbody>
+      </Table>
+    </Card>
+  )
+}
+
+function SlotRow({ r, canChoose }: { r: SeatSlotRow; canChoose: boolean }) {
+  const choose = useChooseSeatSlot()
+  const pick = (groupId: string) =>
+    choose.mutate({ enrollment_id: r.enrollment_id, group_id: groupId }, { onSuccess: () => toast.success(`Class time saved for ${r.name}`), onError: (e) => toast.error((e as Error).message) })
+  return (
+    <Tr>
+      <Td>
+        <p className="font-medium">{r.name}</p>
+        <p className="text-xs text-muted md:hidden">
+          {r.program}, {r.intake}
+        </p>
+      </Td>
+      <Td className="hidden md:table-cell">
+        <p>{r.program}</p>
+        <p className="text-xs text-muted">
+          {r.intake}, starts {shortDate(r.start_date)}
+          {r.slot_deadline && !r.slot ? `. Choose by ${shortDate(r.slot_deadline)}` : ''}
+        </p>
+      </Td>
+      <Td>
+        {!r.slots.length ? (
+          <span className="text-[13px] text-muted">Times not set yet</span>
+        ) : canChoose ? (
+          <NativeSelect aria-label={`Class time for ${r.name}`} value={r.group_id ?? ''} disabled={choose.isPending} onChange={(e) => e.target.value && pick(e.target.value)} className="min-w-44">
+            {!r.group_id ? <option value="">Choose a time</option> : null}
+            {r.slots.map((g) => (
+              <option key={g.id} value={g.id} disabled={g.full && g.id !== r.group_id}>
+                {g.label}
+                {g.tutor_name ? `, with ${g.tutor_name}` : ''}
+                {g.full && g.id !== r.group_id ? ' (full)' : ''}
+              </option>
+            ))}
+          </NativeSelect>
+        ) : (
+          <span className={cn('text-[13px]', !r.slot && 'text-warning')}>{r.slot ?? 'Not chosen yet'}</span>
+        )}
+      </Td>
+    </Tr>
+  )
+}
+
 export function ProgramSeatsPage() {
   const [params] = useSearchParams()
   const orders = useSeatOrders()
   const swaps = useSeatSwaps(true)
-  const lines = (orders.data?.items ?? []).filter((o) => o.status === 'paid').flatMap((o) => o.lines)
+  // a refunded line (its intake was cancelled, M38) has no seats left to give
+  const lines = (orders.data?.items ?? []).filter((o) => o.status === 'paid').flatMap((o) => o.lines.filter((l) => !l.refunded_at))
   const [selected, setSelected] = useState<string | null>(null)
   const line = lines.find((l) => l.id === selected) ?? lines[0]
   const waiting = (orders.data?.items ?? []).some((o) => o.status === 'pending')
@@ -320,15 +410,16 @@ export function ProgramSeatsPage() {
 
   return (
     <>
-      <PageHeader title="Program seats" description="Give seats to your people, swap them, and see what you have bought." actions={buy} />
+      <PageHeader title="Programme seats" description="Seats on programmes and modules. Choose one to see who has a seat, give out the rest or swap them." actions={buy} />
+      <div className="grid gap-6">
       {paid && waiting ? (
-        <Card className="mb-4 p-4 text-sm" role="status">
+        <Card className="p-4 text-sm" role="status">
           Confirming your payment. Your new seats appear here in a moment.
         </Card>
       ) : null}
       {swaps.data?.items.length ? (
-        <Card className="mb-5 animate-reveal">
-          <CardHeader title="Seat swaps waiting" description="Swaps need your company's approval, then your training provider's." />
+        <Card className="animate-reveal">
+          <CardHeader title="Seat swaps waiting" description="A swap needs your company's approval first, then your training provider's." />
           <ul className="stagger mt-2">
             {swaps.data.items.map((s) => (
               <SwapRow key={s.id} s={s} />
@@ -336,54 +427,63 @@ export function ProgramSeatsPage() {
           </ul>
         </Card>
       ) : null}
+      <WeeklySlots />
       <QueryBlock query={{ ...orders, data: orders.data ? lines : undefined }} empty={{ icon: <Armchair />, title: 'No program seats yet', body: 'Buy seats on a program or a module, then give them to your people.', action: buy }}>
         {() => (
-          <div className="grid gap-5">
-            <div className="stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          // the seat lines on the left, the chosen line's holders beside them
+          <div className="grid items-start gap-6 xl:grid-cols-[20rem_minmax(0,1fr)]">
+            <section aria-label="What you have bought" className="stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
               {lines.map((l) => (
                 <LineCard key={l.id} line={l} selected={l.id === line?.id} onSelect={() => setSelected(l.id)} />
               ))}
-            </div>
+            </section>
             {line ? <Holders key={line.id} line={line} canBuy={!!orders.data?.can_buy} exponent={orders.data?.exponent ?? 2} /> : null}
-            <Card>
-              <CardHeader title="Orders" />
-              <Table>
-                <thead>
-                  <tr>
-                    <Th>Date</Th>
-                    <Th className="hidden sm:table-cell">Items</Th>
-                    <Th>Total</Th>
-                    <Th>Status</Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(orders.data?.items ?? []).map((o) => (
-                    <Tr key={o.id}>
-                      <Td className="whitespace-nowrap">{shortDate(o.paid_at ?? o.created_at)}</Td>
-                      <Td className="hidden sm:table-cell">{o.lines.reduce((n, l) => n + l.seats, 0)} seats</Td>
-                      <Td className="tabular">{money(o.total_minor, o.currency, orders.data?.exponent)}</Td>
-                      <Td>
-                        <StatusBadge map={ORDER_STATUS} status={o.status} />
-                      </Td>
-                    </Tr>
-                  ))}
-                </tbody>
-              </Table>
-            </Card>
           </div>
         )}
       </QueryBlock>
       {lines.length && orders.data?.can_buy ? (
-        <section className="mt-8 grid gap-3" aria-labelledby="invite-with-seats">
+        <section className="grid gap-3" aria-labelledby="invite-with-seats">
           <div>
-            <h2 id="invite-with-seats" className="text-base font-semibold tracking-tight">
-              Invite people with a seat
+            <h2 id="invite-with-seats" className="text-base font-semibold">
+              Invite new people onto a seat
             </h2>
-            <p className="text-sm text-muted">New people get an email to join, with their seat waiting for them.</p>
+            <p className="text-[13px] text-muted">For people not in your company yet. They get an email to join, with their seat waiting for them.</p>
           </div>
           <InviteTeam />
         </section>
       ) : null}
+      {orders.data?.items.length ? (
+        <Card>
+          <CardHeader title="Order history" description="Every seat order, newest first" />
+          <Table>
+            <thead>
+              <tr>
+                <Th>Date</Th>
+                <Th className="hidden sm:table-cell">Seats</Th>
+                <Th>Total</Th>
+                <Th>Status</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {orders.data.items.map((o) => (
+                <Tr key={o.id}>
+                  <Td className="whitespace-nowrap">{shortDate(o.paid_at ?? o.created_at)}</Td>
+                  <Td className="hidden sm:table-cell">{o.lines.reduce((n, l) => n + l.seats, 0)} seats</Td>
+                  <Td className="tabular">{money(o.total_minor, o.currency, orders.data?.exponent)}</Td>
+                  <Td>
+                    {o.lines.some((l) => l.refunded_at) ? (
+                      <Badge tone="neutral">{o.lines.every((l) => l.refunded_at) ? 'Refunded' : 'Partly refunded'}</Badge>
+                    ) : (
+                      <StatusBadge map={ORDER_STATUS} status={o.status} />
+                    )}
+                  </Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Table>
+        </Card>
+      ) : null}
+      </div>
     </>
   )
 }

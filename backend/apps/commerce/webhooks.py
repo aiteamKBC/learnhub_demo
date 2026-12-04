@@ -329,6 +329,11 @@ def _invoice_paid(inv: dict) -> None:
 
         fulfil_quote(inv)
         return
+    if meta.get("kind") == "private_intake":  # M40
+        from apps.corporate.private_intakes import invoice_paid
+
+        invoice_paid(inv)
+        return
     if meta.get("kind") == "corporate_instalment":
         from apps.corporate.instalments import instalment_paid
 

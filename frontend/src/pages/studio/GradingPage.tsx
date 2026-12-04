@@ -8,26 +8,45 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState, ErrorState, PageHeader } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
+import { FilterChips } from '@/components/ui/filter-chips'
 import { useGradingQueue, type GradingAttempt, type GradingSubmission } from '@/features/studio/api'
 import { cn } from '@/lib/cn'
 import { relativeDate } from '@/lib/format'
+import { useUrlState } from '@/lib/url-state'
 
 import { EssayMarking, SubmissionMarking } from './grading/marking'
 
 // One queue for both kinds of work: assignment hand-ins ("s:<id>") and quizzes with
 // essay answers waiting for a mark ("a:<id>"). The open item lives in the URL (?item=).
+type Kind = 'all' | 'submission' | 'attempt'
+const KINDS: { key: Kind; label: string }[] = [
+  { key: 'all', label: 'All' },
+  { key: 'submission', label: 'Assignments' },
+  { key: 'attempt', label: 'Quiz essays' },
+]
+
 export type QueueItem = { key: string; kind: 'submission'; learner: string; course: string; title: string; submitted_at: string | null | undefined; late: boolean; attempt_no: number; data: GradingSubmission } | { key: string; kind: 'attempt'; learner: string; course: string; title: string; submitted_at: string | null | undefined; late: boolean; attempt_no: number; data: GradingAttempt }
 
 export function GradingPage() {
-  const q = useGradingQueue()
+  return <MarkingQueue q={useGradingQueue()} />
+}
+
+/** The queue and the marking screen. The studio passes its queue; Teaching (M32) passes a tutor's
+ * queue inside a MarkingProvider, so marks are saved through Teaching's endpoints. */
+export function MarkingQueue({ q, description = 'Assignments and essay answers waiting for you, oldest first. Learners are told as soon as you save a mark.' }: { q: Pick<ReturnType<typeof useGradingQueue>, 'data' | 'isLoading' | 'error' | 'refetch'>; description?: string }) {
   const [params, setParams] = useSearchParams()
-  const items = useMemo<QueueItem[]>(() => {
+  const [kind, setKind] = useUrlState<Kind>('kind', 'all', { allowed: KINDS.map((k) => k.key) })
+  const all = useMemo<QueueItem[]>(() => {
     if (!q.data) return []
     const subs: QueueItem[] = q.data.submissions.map((s) => ({ key: `s:${s.id}`, kind: 'submission', learner: s.learner, course: s.course, title: s.lecture, submitted_at: s.submitted_at, late: s.is_late, attempt_no: s.attempt_no, data: s }))
     const atts: QueueItem[] = q.data.attempts.map((a) => ({ key: `a:${a.id}`, kind: 'attempt', learner: a.learner, course: a.course, title: a.quiz, submitted_at: a.submitted_at, late: false, attempt_no: 0, data: a }))
     // oldest first: whoever has waited longest is marked first
     return [...subs, ...atts].sort((x, y) => (x.submitted_at ?? '').localeCompare(y.submitted_at ?? ''))
   }, [q.data])
+  const counts: Record<Kind, number> = { all: all.length, submission: all.filter((i) => i.kind === 'submission').length, attempt: all.filter((i) => i.kind === 'attempt').length }
+  // a filter left over from an old link that now matches nothing shows everything
+  const shown: Kind = counts[kind] ? kind : 'all'
+  const items = shown === 'all' ? all : all.filter((i) => i.kind === shown)
 
   const selectedKey = params.get('item')
   const index = items.findIndex((i) => i.key === selectedKey)
@@ -51,7 +70,7 @@ export function GradingPage() {
 
   return (
     <div className="min-w-0">
-      <PageHeader title="Marking" description="Assignments and essay answers waiting for you, oldest first. Learners are told as soon as you save a mark." />
+      <PageHeader title="Marking" description={description} />
       {q.isLoading ? (
         <div className="grid gap-4 md:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
           <Card className="grid gap-3 p-3">
@@ -65,20 +84,25 @@ export function GradingPage() {
         <Card>
           <ErrorState message={q.error.message} onRetry={() => void q.refetch()} />
         </Card>
-      ) : !items.length ? (
+      ) : !all.length ? (
         <Card className="animate-reveal">
           <EmptyState icon={<ClipboardCheck />} title="Nothing to mark" body="You're all caught up. New assignments and essay answers will appear here as learners hand them in." />
         </Card>
       ) : (
         <div className="grid animate-reveal items-start gap-4 md:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
           <Card className={cn('min-w-0 overflow-hidden', selected && 'hidden md:block')}>
-            <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
-              <p className="text-sm font-semibold">Waiting</p>
-              <Badge tone="primary" className="tabular">
-                {items.length}
-              </Badge>
+            <div className="grid gap-3 border-b border-border px-4 py-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold">To mark, oldest first</h2>
+                <Badge tone="primary" className="tabular">
+                  {all.length}
+                </Badge>
+              </div>
+              {counts.submission && counts.attempt ? (
+                <FilterChips size="sm" label="Show" options={KINDS.map((k) => ({ ...k, count: counts[k.key] }))} value={shown} onChange={setKind} />
+              ) : null}
             </div>
-            <ul className="stagger grid max-h-[70vh] gap-1 overflow-y-auto p-2" aria-label="Work to mark">
+            <ul key={shown} className="stagger grid max-h-[70vh] gap-1 overflow-y-auto p-2" aria-label="Work to mark">
               {items.map((i) => (
                 <li key={i.key}>
                   <button
@@ -121,16 +145,16 @@ export function GradingPage() {
               <div key={selected.key} className="grid animate-reveal gap-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Button variant="ghost" size="sm" onClick={() => open(null)} className="md:hidden">
-                    <ArrowLeft /> All work
+                    <ArrowLeft /> Back to the list
                   </Button>
                   <div className="ml-auto flex items-center gap-1 rounded-md border border-border bg-surface p-0.5 shadow-sm">
-                    <Button variant="ghost" size="icon-sm" aria-label="Previous" disabled={index <= 0} onClick={() => open(items[index - 1]!.key, true)}>
+                    <Button variant="ghost" size="icon-sm" aria-label="Previous piece of work" disabled={index <= 0} onClick={() => open(items[index - 1]!.key, true)}>
                       <ChevronLeft />
                     </Button>
                     <span className="px-1 text-xs font-medium text-muted tabular">
                       {index + 1} of {items.length}
                     </span>
-                    <Button variant="ghost" size="icon-sm" aria-label="Next" disabled={index >= items.length - 1} onClick={() => open(items[index + 1]!.key, true)}>
+                    <Button variant="ghost" size="icon-sm" aria-label="Next piece of work" disabled={index >= items.length - 1} onClick={() => open(items[index + 1]!.key, true)}>
                       <ChevronRight />
                     </Button>
                   </div>
@@ -139,7 +163,7 @@ export function GradingPage() {
               </div>
             ) : (
               <Card>
-                <EmptyState icon={<Inbox />} title="Choose something to mark" body="Pick a hand-in from the list to read it and give a mark." />
+                <EmptyState icon={<Inbox />} title="Choose something to mark" body="Pick a piece of work from the list to read it and give a mark." />
               </Card>
             )}
           </div>

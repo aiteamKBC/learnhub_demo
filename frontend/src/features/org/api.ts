@@ -46,6 +46,16 @@ export function useOrgNavCounts(enabled = true) {
   })
 }
 
+/** M37: announced live intakes of the programmes this company buys seats on (the dashboard card). */
+export function useUpcomingIntakes() {
+  return useQuery({
+    queryKey: ['org', 'upcoming-intakes', currentOrgId()],
+    queryFn: () => unwrap(api.GET('/api/v1/org/upcoming-intakes')),
+    staleTime: 5 * 60_000,
+    retry: false,
+  })
+}
+
 /** Admins (and owners) may change things; managers only read and remind inside their
  * units. The API enforces this; the UI just doesn't offer what would be refused. */
 export function useIsOrgAdmin() {

@@ -66,7 +66,7 @@ export function InclusionResultsView({ scope }: { scope: ResultsScope }) {
         <StatCard label="May need support" value={first ? <CountUp value={first.summary.flagged} /> : '–'} icon={<AlertTriangle />} tone="warning" hint="At least one section at or above its flag" />
       </div>
       <Card className="overflow-hidden">
-        <div className="flex flex-wrap items-center gap-2 border-b border-border p-3 sm:p-4">
+        <div className="flex flex-wrap items-center gap-2 border-b border-border p-4 sm:px-5">
           <div className="min-w-48 flex-1">
             <Input icon={<Search />} value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Search by name or email" aria-label="Search learners" />
           </div>
@@ -87,7 +87,7 @@ export function InclusionResultsView({ scope }: { scope: ResultsScope }) {
         {res.error ? (
           <ErrorState message={(res.error as Error).message} onRetry={() => void res.refetch()} />
         ) : !res.data ? (
-          <div className="grid gap-2 p-4" aria-busy="true">
+          <div className="grid gap-2 p-5" aria-busy="true">
             {Array.from({ length: 5 }, (_, i) => (
               <Skeleton key={i} className="h-14" />
             ))}
@@ -108,12 +108,12 @@ export function InclusionResultsView({ scope }: { scope: ResultsScope }) {
                     <button
                       type="button"
                       onClick={() => setOpenId(r.attempt_id)}
-                      className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-2/60 focus-visible:bg-surface-2 focus-visible:outline-none sm:px-5"
+                      className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-150 hover:bg-surface-2/60 focus-visible:bg-surface-2 focus-visible:outline-none sm:px-5"
                     >
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium">{r.name}</p>
                         <p className="truncate text-xs text-muted">
-                          {r.email} · sent {shortDate(r.submitted_at)}
+                          {r.email}, sent {shortDate(r.submitted_at)}
                         </p>
                         {flags.length ? (
                           <p className="mt-1.5 flex flex-wrap gap-1">
@@ -126,7 +126,7 @@ export function InclusionResultsView({ scope }: { scope: ResultsScope }) {
                         ) : null}
                       </div>
                       {flags.length ? <Badge tone="warning" dot>{flags.length} {flags.length === 1 ? 'flag' : 'flags'}</Badge> : <Badge tone="success">No flags</Badge>}
-                      <ChevronRight className="size-4 shrink-0 text-subtle" />
+                      <ChevronRight className="size-4 shrink-0 text-subtle" aria-hidden />
                     </button>
                   </li>
                 )
@@ -156,9 +156,9 @@ function ResultDetail({ scope, attemptId, onPick }: { scope: ResultsScope; attem
   const d = q.data
   return (
     <div className="grid animate-reveal gap-5">
-      <div>
-        <p className="text-lg font-semibold">{d.name}</p>
-        <p className="text-sm text-muted">{d.email}</p>
+      <div className="min-w-0">
+        <p className="text-base font-semibold break-words">{d.name}</p>
+        <p className="text-sm break-words text-muted">{d.email}</p>
       </div>
       <div>
         <InfoRow label="Sent">{shortDate(d.submitted_at)}{d.is_latest ? ' (latest)' : ''}</InfoRow>
@@ -166,13 +166,13 @@ function ResultDetail({ scope, attemptId, onPick }: { scope: ResultsScope; attem
         <InfoRow label="Sections flagged">{d.flag_count}</InfoRow>
       </div>
       {d.history.length > 1 ? (
-        <div>
-          <p className="mb-2 text-sm font-semibold">Earlier answers</p>
+        <div className="grid gap-2">
+          <p className="text-sm font-semibold">Earlier answers</p>
           <div className="flex flex-wrap gap-2">
             {d.history.map((h) => (
               <Button key={h.attempt_id} size="sm" variant={h.attempt_id === d.attempt_id ? 'primary' : 'secondary'} onClick={() => onPick(h.attempt_id)} aria-current={h.attempt_id === d.attempt_id ? 'true' : undefined}>
                 {shortDate(h.submitted_at)}
-                {h.flag_count ? ` · ${h.flag_count} ${h.flag_count === 1 ? 'flag' : 'flags'}` : ''}
+                {h.flag_count ? `, ${h.flag_count} ${h.flag_count === 1 ? 'flag' : 'flags'}` : ''}
               </Button>
             ))}
           </div>
@@ -199,10 +199,10 @@ function Group({ group: g }: { group: InclusionDetail['groups'][number] }) {
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="grid w-full gap-2 p-4 text-left focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+        className="grid w-full gap-2 p-4 text-left transition-colors duration-150 hover:bg-surface-2/60 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none focus-visible:ring-inset"
       >
         <span className="flex items-start justify-between gap-3">
-          <span className="text-sm font-semibold">{g.title}</span>
+          <span className="min-w-0 text-sm font-semibold break-words">{g.title}</span>
           <span className="flex shrink-0 items-center gap-2">
             {g.flagged ? <Badge tone="warning">May need support</Badge> : null}
             <span className="text-sm font-semibold tabular">
@@ -212,16 +212,16 @@ function Group({ group: g }: { group: InclusionDetail['groups'][number] }) {
           </span>
         </span>
         <span className="relative block h-2 rounded-full bg-surface-2" role="img" aria-label={`Score ${g.score} of ${g.max}${g.threshold != null ? `, flag at ${g.threshold}` : ''}`}>
-          <span className={cn('absolute inset-y-0 left-0 rounded-full transition-[width] duration-300 ease-out', g.flagged ? 'bg-warning' : 'bg-primary')} style={{ width: `${fill}%` }} />
+          <span className={cn('absolute inset-y-0 left-0 rounded-full transition-[width] duration-300 ease-out motion-reduce:transition-none', g.flagged ? 'bg-warning' : 'bg-primary')} style={{ width: `${fill}%` }} />
           {mark != null ? <span className="absolute -top-1 -bottom-1 w-0.5 rounded bg-text/60" style={{ left: `${mark}%` }} /> : null}
         </span>
-        <span className="text-xs text-muted">{g.threshold != null ? `Flags at ${g.threshold} or more` : 'This section doesn’t flag anyone'} · {open ? 'Hide answers' : 'Show answers'}</span>
+        <span className="text-xs text-muted">{g.threshold != null ? `Flags at ${g.threshold} or more.` : 'This section doesn’t flag anyone.'} {open ? 'Hide answers' : 'Show answers'}</span>
       </button>
       {open ? (
         <ol className="animate-reveal divide-y divide-border border-t border-border">
           {g.answers.map((a) => (
-            <li key={a.key} className="flex flex-col gap-1.5 px-4 py-2.5 text-sm sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-              <span className="min-w-0">{a.text}</span>
+            <li key={a.key} className="flex flex-col gap-1.5 px-4 py-3 text-sm sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+              <span className="min-w-0 break-words">{a.text}</span>
               <Badge tone={a.value >= a.max && a.max > 0 ? 'warning' : a.value === 0 ? 'neutral' : 'primary'} className="shrink-0 self-start">
                 {a.label}
               </Badge>

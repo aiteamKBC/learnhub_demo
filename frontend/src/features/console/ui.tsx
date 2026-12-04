@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { Input, Label, NativeSelect, Textarea } from '@/components/ui/input'
 import { StatCard } from '@/components/ui/misc'
+import { cn } from '@/lib/cn'
 import { API_BASE_URL } from '@/lib/env'
 import { money } from '@/lib/format'
 
@@ -45,16 +46,40 @@ export function useRangeParam(): [RangeQuery, (r: RangeQuery) => void] {
   return [value, set]
 }
 
+/** Like useRangeParam, but no `range` in the URL means "all dates" (null): for lists such as
+ * the orders list, which show everything until someone picks a range. */
+export function useOptionalRangeParam(): [RangeQuery | null, (r: RangeQuery | null) => void] {
+  const [params, setParams] = useSearchParams()
+  const range = params.get('range') as RangeKey | null
+  const value: RangeQuery | null = !range || !(range in RANGE_LABEL) ? null : range === 'custom' ? { range, start: params.get('start') ?? undefined, end: params.get('end') ?? undefined } : { range }
+  const set = (r: RangeQuery | null) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        for (const k of ['range', 'start', 'end']) next.delete(k)
+        if (r) next.set('range', r.range)
+        if (r?.range === 'custom' && r.start && r.end) {
+          next.set('start', r.start)
+          next.set('end', r.end)
+        }
+        return next
+      },
+      { replace: true },
+    )
+  return [value, set]
+}
+
 export function rangeLabel(r: RangeQuery) {
   return r.range === 'custom' && r.start && r.end ? `${r.start} to ${r.end}` : RANGE_LABEL[r.range]
 }
 
-/** 7 / 30 / 90 days, 12 months or custom dates (mockups 26, 22, 02). */
-export function DateRangeSelect({ value, onChange }: { value: RangeQuery; onChange: (r: RangeQuery) => void }) {
+/** 7 / 30 / 90 days, 12 months or custom dates (mockups 26, 22, 02). With `allLabel`, the
+ * first option clears the range (value null, `onAll`). */
+export function DateRangeSelect({ value, onChange, allLabel, onAll }: { value: RangeQuery | null; onChange: (r: RangeQuery) => void; allLabel?: string; onAll?: () => void }) {
   const [custom, setCustom] = useState(false)
-  const [start, setStart] = useState(value.start ?? '')
-  const [end, setEnd] = useState(value.end ?? '')
-  const openCustom = () => (setStart(value.start ?? ''), setEnd(value.end ?? ''), setCustom(true))
+  const [start, setStart] = useState(value?.start ?? '')
+  const [end, setEnd] = useState(value?.end ?? '')
+  const openCustom = () => (setStart(value?.start ?? ''), setEnd(value?.end ?? ''), setCustom(true))
   return (
     <>
       <div className="relative w-full sm:w-48">
@@ -62,22 +87,24 @@ export function DateRangeSelect({ value, onChange }: { value: RangeQuery; onChan
         <NativeSelect
           className="pl-9"
           aria-label="Date range"
-          value={value.range}
+          value={value?.range ?? ''}
           onChange={(e) => {
-            const r = e.target.value as RangeKey
-            if (r === 'custom') openCustom()
+            const r = e.target.value as RangeKey | ''
+            if (r === '') onAll?.()
+            else if (r === 'custom') openCustom()
             else onChange({ range: r })
           }}
         >
+          {allLabel ? <option value="">{allLabel}</option> : null}
           {(Object.keys(RANGE_LABEL) as RangeKey[]).map((k) => (
             <option key={k} value={k}>
-              {k === 'custom' && value.range === 'custom' ? rangeLabel(value) : RANGE_LABEL[k]}
+              {k === 'custom' && value?.range === 'custom' ? rangeLabel(value) : RANGE_LABEL[k]}
             </option>
           ))}
         </NativeSelect>
       </div>
       {/* choosing "Custom" again fires no change, so custom dates get their own edit button */}
-      {value.range === 'custom' ? (
+      {value?.range === 'custom' ? (
         <Button variant="secondary" onClick={openCustom}>
           Change dates
         </Button>
@@ -159,13 +186,14 @@ export function StatusPill({ status, label }: { status: string; label?: string }
   )
 }
 
-// ---------------------------------------------------------------- right-hand detail panel
-/** The detail panel of mockups 05, 22, 45: a right sheet on every screen size. */
+// ---------------------------------------------------------------- detail modal
+/** The detail view of mockups 05, 22, 45. Since 2026-12-02 a centred modal, not a side panel
+ * (the name stays so the pages that use it don't change). */
 export function DetailSheet({ open, onOpenChange, title, description, children }: { open: boolean; onOpenChange: (o: boolean) => void; title: string; description?: string; children: ReactNode }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title={title} description={description} side="right" className="w-[min(720px,100vw)]">
-        <div className="p-4 sm:p-5">{children}</div>
+      <DialogContent title={title} description={description} size="lg">
+        {children}
       </DialogContent>
     </Dialog>
   )
@@ -349,8 +377,55 @@ export function LoadMore({ shown, noun, hasMore, loading, onMore }: { shown: num
           Load more
         </Button>
       ) : (
-        <span>That's all</span>
+        <span>End of the list</span>
       )}
+    </div>
+  )
+}
+
+/** A titled group inside a detail modal: a short heading (and an optional line under it), then
+ * its rows or fields. Use it to split a long modal into the few things a person looks for. */
+export function DetailSection({ title, description, action, children, className }: { title: string; description?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <section className={cn('grid gap-3', className)}>
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div className="min-w-0">
+          <h3 className="text-sm font-semibold">{title}</h3>
+          {description ? <p className="text-[13px] text-muted">{description}</p> : null}
+        </div>
+        {action}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+/** The row of actions at the foot of a detail modal: everyday actions on the left, the
+ * risky one (archive, suspend, delete) pushed to the right with `danger`. */
+export function DetailActions({ children, danger }: { children: ReactNode; danger?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
+      {children}
+      {danger ? <div className="ml-auto flex flex-wrap gap-2">{danger}</div> : null}
+    </div>
+  )
+}
+
+/** The bar that appears above a list when rows are ticked: count, the actions, and the
+ * destructive action plus "Clear selection" at the far end. */
+export function BulkBar({ count, noun, children, danger, onClear }: { count: number; noun: [string, string]; children: ReactNode; danger?: ReactNode; onClear: () => void }) {
+  return (
+    <div className="flex animate-reveal flex-wrap items-center gap-2 border-y border-border bg-primary-soft/40 px-5 py-2.5 motion-reduce:animate-none" role="toolbar" aria-label="Actions for the selected rows">
+      <span className="mr-1 text-[13px] font-medium tabular" aria-live="polite">
+        {count} {count === 1 ? noun[0] : noun[1]} selected
+      </span>
+      {children}
+      <div className="ml-auto flex flex-wrap items-center gap-2">
+        {danger}
+        <Button size="sm" variant="ghost" onClick={onClear}>
+          Clear selection
+        </Button>
+      </div>
     </div>
   )
 }
@@ -359,8 +434,8 @@ export function LoadMore({ shown, noun, hasMore, loading, onMore }: { shown: num
 export function InfoRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-4 border-b border-border py-2.5 text-sm last:border-0">
-      <span className="text-muted">{label}</span>
-      <span className="min-w-0 text-right font-medium">{children}</span>
+      <span className="shrink-0 text-muted">{label}</span>
+      <span className="min-w-0 text-right font-medium break-words">{children}</span>
     </div>
   )
 }

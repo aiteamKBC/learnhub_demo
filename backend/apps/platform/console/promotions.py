@@ -401,14 +401,6 @@ def deactivate_promotion(request, promotion_id: UUID, body: ConsoleReasonIn):
     return {"ok": True}
 
 
-@router.delete("/coupons/{coupon_id}", response=ConsoleOkOut)
-def stop_coupon(request, coupon_id: UUID):
-    staff(request, "finance")
-    Coupon.objects.filter(pk=coupon_id).update(is_active=False, updated_at=timezone.now())
-    audit_request(request, "coupon.stop", "coupon", coupon_id)
-    return {"ok": True}
-
-
 # ---------------------------------------------------------------- pickers
 class ConsolePromoOptionOut(Schema):
     id: UUID

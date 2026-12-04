@@ -1,12 +1,12 @@
-import { LayoutGrid, List, SearchX, SlidersHorizontal, Star, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { LayoutGrid, List, Search, SearchX, SlidersHorizontal, Star, X } from 'lucide-react'
+import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 import { Backdrop } from '@/components/art/backdrops'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
-import { NativeSelect } from '@/components/ui/input'
+import { Input, NativeSelect } from '@/components/ui/input'
 import { EmptyState, ErrorState } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
 import { type CourseFilters, useCategories, useCourseFeed } from '@/features/catalog/api'
@@ -48,9 +48,9 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 function Choice({ name, value, current, label, onPick, extra }: { name: string; value: string; current: string; label: React.ReactNode; onPick: Setter; extra?: React.ReactNode }) {
   const checked = current === value
   return (
-    <label className={cn('flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-surface-2', checked && 'font-medium text-primary')}>
-      <input type="radio" name={name} checked={checked} onChange={() => onPick(name, value || undefined)} className="size-4 accent-[var(--primary)]" />
-      <span className="flex-1">{label}</span>
+    <label className={cn('flex min-h-10 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors duration-150 hover:bg-surface-2 lg:min-h-9', checked && 'font-medium text-primary')}>
+      <input type="radio" name={name} checked={checked} onChange={() => onPick(name, value || undefined)} className="size-4 shrink-0 accent-[var(--primary)]" />
+      <span className="min-w-0 flex-1">{label}</span>
       {extra}
     </label>
   )
@@ -127,6 +127,21 @@ export function CoursesPage() {
     filters.price && ['price', filters.price === 'free' ? 'Free' : 'Paid'],
   ].filter(Boolean) as [string, string][]
   const active = chips.filter(([k]) => k !== 'q').length
+  const clearFilters = () => setParams(filters.q ? { q: filters.q } : {}, { replace: true })
+  const clearAll = () => setParams({}, { replace: true })
+  const found = total == null ? null : `${total.toLocaleString('en-GB')} ${total === 1 ? 'course' : 'courses'} found`
+
+  // the page's own search box: it searches on submit, and follows the URL when the header search changes it
+  const [q, setQ] = useState(filters.q ?? '')
+  const [urlQ, setUrlQ] = useState(filters.q ?? '')
+  if ((filters.q ?? '') !== urlQ) {
+    setUrlQ(filters.q ?? '')
+    setQ(filters.q ?? '')
+  }
+  const search = (e: FormEvent) => {
+    e.preventDefault()
+    set('q', q.trim() || undefined)
+  }
 
   // load the next page when the end of the list comes into view
   const sentinel = useRef<HTMLDivElement>(null)
@@ -142,11 +157,17 @@ export function CoursesPage() {
     <div className="relative isolate">
       <Backdrop variant="mosaic" height={380} />
       <div className="relative page-width px-4 py-8 sm:px-6">
-        <div className="animate-reveal">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{filters.q ? `Results for “${filters.q}”` : 'Explore courses'}</h1>
-          <div className="mt-1 text-sm text-muted" aria-live="polite">
-            {total == null ? <Skeleton className="inline-block h-4 w-32 align-middle" /> : `${total.toLocaleString('en-GB')} ${total === 1 ? 'course' : 'courses'}`}
+        <div className="animate-reveal flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-semibold tracking-tight break-words sm:text-3xl">{filters.q ? `Results for “${filters.q}”` : 'Explore courses'}</h1>
+            <p className="mt-1 text-sm text-muted">{filters.q ? 'Courses whose title, topic or instructor matches your search.' : 'Courses from expert instructors, for every level.'}</p>
           </div>
+          <form onSubmit={search} role="search" className="flex w-full gap-2 lg:max-w-md">
+            <Input icon={<Search />} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search for courses, topics or instructors" aria-label="Search courses" />
+            <Button type="submit" variant="secondary">
+              Search
+            </Button>
+          </form>
         </div>
 
         <div className="mt-6 lg:grid lg:grid-cols-[248px_1fr] lg:gap-8">
@@ -155,8 +176,8 @@ export function CoursesPage() {
               <div className="mb-4 flex items-center justify-between">
                 <p className="font-semibold">Filters</p>
                 {active ? (
-                  <Button variant="link" size="sm" onClick={() => setParams(filters.q ? { q: filters.q } : {}, { replace: true })}>
-                    Clear all
+                  <Button variant="link" size="sm" onClick={clearFilters}>
+                    Clear filters
                   </Button>
                 ) : null}
               </div>
@@ -169,13 +190,9 @@ export function CoursesPage() {
               <Button variant="secondary" className="lg:hidden" onClick={() => setDrawer(true)}>
                 <SlidersHorizontal /> Filters {active ? <Badge tone="primary">{active}</Badge> : null}
               </Button>
-              <div className="flex flex-wrap gap-1.5">
-                {chips.map(([k, label]) => (
-                  <button key={k} type="button" onClick={() => set(k)} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-primary/30 bg-primary-soft pr-2 pl-3 text-[13px] font-medium text-primary-soft-text transition-colors hover:bg-primary-soft/70" aria-label={`Remove filter ${label}`}>
-                    {label} <X className="size-3.5" />
-                  </button>
-                ))}
-              </div>
+              <p className="hidden text-sm font-medium sm:block" aria-live="polite">
+                {found ?? <Skeleton className="inline-block h-4 w-32 align-middle" />}
+              </p>
               <div className="ml-auto flex items-center gap-2">
                 <label className="flex items-center gap-2 text-sm text-muted">
                   <span className="hidden sm:inline">Sort by</span>
@@ -202,6 +219,24 @@ export function CoursesPage() {
               </div>
             </div>
 
+            {found ? (
+              <p className="mt-3 text-sm text-muted sm:hidden" aria-hidden>
+                {found}
+              </p>
+            ) : null}
+            {chips.length ? (
+              <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                {chips.map(([k, label]) => (
+                  <button key={k} type="button" onClick={() => set(k)} className="inline-flex h-8 max-w-full items-center gap-1.5 rounded-full border border-primary/30 bg-primary-soft pr-2 pl-3 text-[13px] font-medium text-primary-soft-text transition-colors duration-150 hover:bg-primary-soft/70" aria-label={`Remove filter ${label}`}>
+                    <span className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">{label}</span> <X className="size-3.5 shrink-0" />
+                  </button>
+                ))}
+                <Button variant="link" size="sm" onClick={clearAll}>
+                  Clear all
+                </Button>
+              </div>
+            ) : null}
+
             <div className={cn('mt-5 transition-opacity duration-200', feed.isFetching && !feed.isFetchingNextPage && !feed.isLoading && 'opacity-60')}>
               {feed.error ? (
                 <ErrorState message={(feed.error as Error).message} onRetry={() => void feed.refetch()} />
@@ -210,7 +245,7 @@ export function CoursesPage() {
                   {Array.from({ length: 6 }, (_, i) => (view === 'grid' ? <CourseCardSkeleton key={i} /> : <Skeleton key={i} className="h-36 rounded-lg" />))}
                 </div>
               ) : !items.length ? (
-                <EmptyState icon={<SearchX />} title="No courses match" body="Try fewer filters or a different search." action={<Button variant="secondary" onClick={() => setParams({}, { replace: true })}>Clear search and filters</Button>} />
+                <EmptyState icon={<SearchX />} title="No courses match" body="Try a different word, or remove a filter or two." action={chips.length ? <Button variant="secondary" onClick={clearAll}>Clear search and filters</Button> : undefined} />
               ) : view === 'grid' ? (
                 <div className="stagger grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 xl:grid-cols-3">
                   {items.map((c) => (
@@ -244,16 +279,17 @@ export function CoursesPage() {
       </div>
 
       <Dialog open={drawer} onOpenChange={setDrawer}>
-        <DialogContent title="Filters" side="right">
-          <div className="p-4">
+        <DialogContent size="sm" title="Filters" bodyClassName="p-0">
+          {/* the body scrolls; the buttons stay pinned to its bottom edge */}
+          <div className="px-5 py-5 sm:px-6">
             <Filters params={params} set={set} />
           </div>
-          <div className="sticky bottom-0 flex gap-2 border-t border-border bg-surface p-4">
-            <Button variant="secondary" className="flex-1" onClick={() => setParams(filters.q ? { q: filters.q } : {}, { replace: true })}>
-              Clear
+          <div className="sticky bottom-0 z-10 flex gap-2 border-t border-border bg-surface px-5 py-4 sm:px-6">
+            <Button variant="secondary" className="flex-1" onClick={clearFilters} disabled={!active}>
+              Clear filters
             </Button>
             <Button className="flex-1" onClick={() => setDrawer(false)}>
-              Show {total ?? ''} courses
+              {total == null ? 'Show courses' : `Show ${total.toLocaleString('en-GB')} ${total === 1 ? 'course' : 'courses'}`}
             </Button>
           </div>
         </DialogContent>

@@ -36,7 +36,7 @@ function PurchaseFiles({ id, title, onClose }: { id: string; title: string; onCl
 function PaymentNotice({ pending, failed }: { pending: boolean; failed: boolean }) {
   if (failed)
     return (
-      <Card className="mb-6 p-4 text-sm animate-reveal" role="status" aria-live="polite">
+      <Card className="p-4 text-sm animate-reveal" role="status" aria-live="polite">
         <p className="font-medium">The payment was not finished</p>
         <p className="text-muted">
           No money was taken. <Link to="/business/packages" className="font-medium text-primary hover:underline">Try again from course packages</Link>.
@@ -44,7 +44,7 @@ function PaymentNotice({ pending, failed }: { pending: boolean; failed: boolean 
       </Card>
     )
   return (
-    <Card className="mb-6 flex items-start gap-3 p-4 animate-reveal" role="status" aria-live="polite">
+    <Card className="flex items-start gap-3 p-4 animate-reveal" role="status" aria-live="polite">
       {pending ? <Loader2 className="mt-0.5 size-5 shrink-0 animate-spin text-info motion-reduce:animate-none" /> : <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-success" />}
       <div className="text-sm">
         <p className="font-medium">{pending ? 'Confirming your payment…' : 'Payment confirmed'}</p>

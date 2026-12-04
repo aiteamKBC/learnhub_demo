@@ -3,7 +3,6 @@ import { CalendarClock, Package as PackageIcon, ShieldAlert, Users, Video } from
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { PageHeader } from '@/components/ui/misc'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { type Package, usePackages } from '@/features/corporate/api'
 import { BuySeats, RequestLive } from '@/features/corporate/BuyDialogs'
 import { gbp } from '@/features/corporate/format'
@@ -14,7 +13,7 @@ import { Link } from '@/lib/router'
 function PackageCard({ pkg, admin }: { pkg: Package; admin: boolean }) {
   const live = pkg.delivery_type === 'live'
   return (
-    <Card className="flex flex-col gap-3 p-5 transition-shadow duration-200 hover:shadow-md">
+    <Card className="flex flex-col gap-3 p-5">
       <div className="flex items-start justify-between gap-3">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-soft-text [&_svg]:size-5">{live ? <Video /> : <PackageIcon />}</span>
         <Badge tone={live ? 'info' : 'primary'}>{live ? 'Live training' : 'Recorded course'}</Badge>
@@ -49,11 +48,9 @@ function Grid({ items, admin, kind, search = '' }: { items: Package[]; admin: bo
   const list = items.filter((p) => p.delivery_type === kind)
   if (!list.length)
     return (
-      <Card className="p-2">
-        <p className="p-6 text-center text-sm text-muted">
-          {search.trim() ? `No courses match “${search.trim()}”.` : kind === 'live' ? 'No live training is offered right now.' : 'No recorded courses are offered right now.'}
-        </p>
-      </Card>
+      <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm text-muted">
+        {search.trim() ? `No ${kind === 'live' ? 'live training' : 'recorded courses'} match “${search.trim()}”.` : kind === 'live' ? 'No live training is on offer right now.' : 'No recorded courses are on offer right now.'}
+      </p>
     )
   return (
     <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -67,7 +64,7 @@ function Grid({ items, admin, kind, search = '' }: { items: Package[]; admin: bo
 export function PackagesPage() {
   return (
     <>
-      <PageHeader title="Course packages" description="Buy seats on recorded courses, or ask for live training for your team." />
+      <PageHeader title="Course packages" description="Buy seats on recorded courses, or ask for live training for your group." />
       <PackageCatalogue />
     </>
   )
@@ -83,24 +80,32 @@ export function PackageCatalogue({ search = '' }: { search?: string }) {
   return (
     <>
       {!admin ? (
-        <p className="mb-4 flex items-center gap-2 text-sm text-muted">
-          <ShieldAlert className="size-4" /> Only company admins can buy seats or request training.
+        <p className="mb-4 flex items-center gap-2 rounded-lg bg-surface-2 px-4 py-3 text-sm text-muted">
+          <ShieldAlert className="size-4 shrink-0" /> You can browse, but only company admins can buy seats or ask for live training.
         </p>
       ) : null}
-      <QueryBlock query={q} rows={6} empty={{ icon: <PackageIcon />, title: 'No packages yet', body: 'Course packages for companies will appear here.' }}>
+      <QueryBlock query={q} rows={6} empty={{ icon: <PackageIcon />, title: 'No courses on offer yet', body: 'Courses your company can buy seats on will appear here.' }}>
         {(items) => (
-          <Tabs defaultValue="recorded">
-            <TabsList aria-label="Package type">
-              <TabsTrigger value="recorded">Recorded courses</TabsTrigger>
-              <TabsTrigger value="live">Live training</TabsTrigger>
-            </TabsList>
-            <TabsContent value="recorded" className="mt-5">
-              <Grid search={search} items={match(items)} admin={admin} kind="recorded" />
-            </TabsContent>
-            <TabsContent value="live" className="mt-5">
-              <Grid search={search} items={match(items)} admin={admin} kind="live" />
-            </TabsContent>
-          </Tabs>
+          // one level of choice: both kinds on one page, each under its own heading
+          <div className="grid gap-8">
+            {(
+              [
+                ['recorded', 'Recorded courses', 'People learn online at their own pace. Buy a seat for each person.'],
+                ['live', 'Live training', 'A trainer runs sessions for your group. Ask for dates and you pay once they are confirmed.'],
+              ] as const
+            ).map(([kind, title, about]) => (
+              <section key={kind} aria-labelledby={`pkg-${kind}`} className="grid gap-4">
+                <div>
+                  <h2 id={`pkg-${kind}`} className="flex items-center gap-2 text-base font-semibold">
+                    {title}
+                    <Badge tone="neutral">{match(items).filter((p) => p.delivery_type === kind).length}</Badge>
+                  </h2>
+                  <p className="mt-0.5 text-[13px] text-muted">{about}</p>
+                </div>
+                <Grid search={search} items={match(items)} admin={admin} kind={kind} />
+              </section>
+            ))}
+          </div>
         )}
       </QueryBlock>
     </>

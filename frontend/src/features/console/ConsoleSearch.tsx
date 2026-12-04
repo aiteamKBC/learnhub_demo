@@ -3,18 +3,19 @@ import { useMemo } from 'react'
 
 import { type JumpGroup, type JumpItem, JumpSearch, matchPages, useRecentPages } from '@/components/search/JumpSearch'
 import { useNavWho } from '@/features/identity/nav-access'
+import { ALL_STAFF_NAV } from '@/lib/areas'
 import { navPages, visibleNav } from '@/lib/nav'
 
 import { useConsoleSearch, useNavCounts } from './api'
-import { consoleCountLabels, consoleNav } from './nav'
+import { consoleCountLabels } from './nav'
 
 const ICONS = { students: Users, instructors: GraduationCap, courses: BookOpen, programs: GraduationCap, cohorts: CalendarRange, companies: Building2, orders: Receipt, tickets: LifeBuoy, certificates: ScrollText } as const
 
-/** Console results: matching pages (only those this person can open), records from the
- * console search, work waiting (from the menu counts) and recently opened pages. */
+/** Staff results (every staff area, M28): matching pages in any area this person can open,
+ * records from the console search, work waiting (from the menu counts) and recently opened pages. */
 function useConsoleResults(q: string) {
   const who = useNavWho()
-  const groups = useMemo(() => visibleNav(consoleNav, who), [who])
+  const groups = useMemo(() => visibleNav(ALL_STAFF_NAV, who), [who])
   const { data, isFetching } = useConsoleSearch(q)
   const { data: counts } = useNavCounts()
   const recent = useRecentPages()
@@ -44,5 +45,5 @@ function useConsoleResults(q: string) {
 
 /** The console header search (mockups 15 and 26). */
 export function ConsoleSearch(props: { autoFocus?: boolean; shortcut?: boolean; onHidden?: () => void; onDone?: () => void }) {
-  return <JumpSearch results={useConsoleResults} placeholder="Search people, courses, orders or pages" label="Search the console" {...props} />
+  return <JumpSearch results={useConsoleResults} placeholder="Search people, courses, orders or pages" label="Search the staff areas" {...props} />
 }

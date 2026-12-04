@@ -3,6 +3,7 @@ import { type FormEvent, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
@@ -13,9 +14,11 @@ import { Table, Td, Th, Tr } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { StatusPill, useTabParam } from '@/features/console/ui'
 import { CALENDARS, COHORT_STATUS, type ProgramDetail, useCreateCohort, useProgram } from '@/features/programs/api'
+import { IntakeFields } from '@/features/programs/ui'
 import { usePageName } from '@/lib/page-name'
 import { Link, useNavigate } from '@/lib/router'
 
+import { InterestList } from './InterestList'
 import { ProgramKsbs, ProgramSettingsTab } from './ProgramKsbs'
 import { ProgramOffers } from './ProgramOffers'
 import { dayRange } from '@/lib/schedule'
@@ -29,15 +32,26 @@ function NewCohort({ programId, open, onOpenChange }: { programId: string; open:
   const [start, setStart] = useState('')
   const [calendar, setCalendar] = useState('') // '' = the provider's default (console settings)
   const [capacity, setCapacity] = useState('')
+  const [opens, setOpens] = useState('')
+  const [closes, setCloses] = useState('')
+  const [minimum, setMinimum] = useState('')
   const submit = (e: FormEvent) => {
     e.preventDefault()
     create.mutate(
-      { name: name.trim(), start_date: start, calendar: calendar || null, capacity: capacity ? Number(capacity) : null },
+      {
+        name: name.trim(),
+        start_date: start,
+        calendar: calendar || null,
+        capacity: capacity ? Number(capacity) : null,
+        booking_opens_on: opens || null,
+        booking_closes_on: closes || null,
+        min_learners: minimum ? Number(minimum) : null,
+      },
       {
         onSuccess: (r) => {
           toast.success('Cohort created. Its weeks are dated.')
           onOpenChange(false)
-          navigate(`/console/cohorts/${r.id}`)
+          navigate(`/curriculum/cohorts/${r.id}`)
         },
         onError: (e) => toast.error((e as Error).message),
       },
@@ -45,15 +59,16 @@ function NewCohort({ programId, open, onOpenChange }: { programId: string; open:
   }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title="New cohort" description="Week 1 starts on the start date. Weekends, bank holidays and closures are skipped.">
+      <DialogContent size="md" title="New cohort" description="Week 1 starts on the start date. Weekends, bank holidays and closures are skipped. Nobody sees it until you announce it.">
         <form className="grid gap-4" onSubmit={submit}>
           <Field label="Name" hint="For example the intake, like “January 2027”.">
             {(p) => <Input {...p} value={name} onChange={(e) => setName(e.target.value)} maxLength={120} required autoFocus />}
           </Field>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Start date">{(p) => <Input {...p} type="date" value={start} onChange={(e) => setStart(e.target.value)} required />}</Field>
             <Field label="Places (optional)">{(p) => <Input {...p} type="number" min={1} inputMode="numeric" value={capacity} onChange={(e) => setCapacity(e.target.value)} />}</Field>
           </div>
+          <IntakeFields start={start} opens={opens} closes={closes} minimum={minimum} onOpens={setOpens} onCloses={setCloses} onMinimum={setMinimum} />
           <Field label="Bank holidays">
             {(p) => (
               <NativeSelect {...p} value={calendar} onChange={(e) => setCalendar(e.target.value)}>
@@ -66,7 +81,7 @@ function NewCohort({ programId, open, onOpenChange }: { programId: string; open:
               </NativeSelect>
             )}
           </Field>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
@@ -80,13 +95,20 @@ function NewCohort({ programId, open, onOpenChange }: { programId: string; open:
   )
 }
 
-function Cohorts({ program }: { program: ProgramDetail }) {
+function Cohorts({ program, onNew }: { program: ProgramDetail; onNew: () => void }) {
   if (!program.cohorts.length)
     return (
       <EmptyState
         icon={<CalendarRange />}
         title="No cohorts yet"
-        body={program.published ? 'Open the first intake to date its weeks and add groups.' : 'Publish the program in the studio first, then open a cohort.'}
+        body={program.published ? 'Open the first intake to date its weeks and add groups.' : 'Publish the programme in the builder first, then open a cohort.'}
+        action={
+          program.can_manage && program.published ? (
+            <Button onClick={onNew}>
+              <CalendarPlus /> New cohort
+            </Button>
+          ) : undefined
+        }
       />
     )
   return (
@@ -105,9 +127,14 @@ function Cohorts({ program }: { program: ProgramDetail }) {
           {program.cohorts.map((c) => (
             <Tr key={c.id} className="relative transition-colors hover:bg-surface-2">
               <Td>
-                <Link to={`/console/cohorts/${c.id}`} className="font-medium after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary">
+                <Link to={`/curriculum/cohorts/${c.id}`} className="font-medium after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary">
                   {c.name}
                 </Link>
+                {c.announced_at ? (
+                  <Badge tone="success" className="ml-2">
+                    Announced
+                  </Badge>
+                ) : null}
                 <span className="block text-xs text-muted md:hidden">{dayRange(c.start_date, c.end_date)}</span>
               </Td>
               <Td className="hidden md:table-cell tabular">{dayRange(c.start_date, c.end_date)}</Td>
@@ -128,16 +155,23 @@ function Cohorts({ program }: { program: ProgramDetail }) {
 }
 
 function Structure({ program }: { program: ProgramDetail }) {
-  if (!program.modules.length) return <EmptyState icon={<Layers />} title="No published modules" body="Build and publish the modules and weeks in the studio." />
+  if (!program.modules.length) return <EmptyState icon={<Layers />} title="No published modules" body="Build and publish the modules and weeks in the builder. They show here once published." />
   // first week number of each module (weeks are numbered across the whole program)
   const firstWeek = program.modules.map((_, i) => program.modules.slice(0, i).reduce((a, m) => a + m.weeks.length, 1))
   return (
-    <ol className="stagger grid gap-3">
+    <ol className="stagger grid gap-4">
       {program.modules.map((m, i) => (
         <li key={m.id}>
-          <Card className="p-4">
-            <p className="text-xs font-medium tracking-wide text-muted uppercase">Module {i + 1}</p>
-            <h3 className="mt-0.5 font-semibold">{m.title}</h3>
+          <Card className="p-5">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+              <h3 className="min-w-0 font-semibold break-words">
+                <span className="mr-2 text-xs font-medium text-muted">Module {i + 1}</span>
+                {m.title}
+              </h3>
+              <span className="text-xs text-muted tabular">
+                {m.weeks.length} {m.weeks.length === 1 ? 'week' : 'weeks'}
+              </span>
+            </div>
             <ol className="mt-3 grid gap-1.5 text-sm">
               {m.weeks.map((w, wi) => (
                 <li key={w.id} className="flex gap-3">
@@ -163,27 +197,32 @@ export function ConsoleProgramPage() {
   if (!q.data)
     return (
       <div className="grid gap-4" aria-busy="true">
-        <Skeleton className="h-16" />
-        <Skeleton className="h-64" />
+        <Skeleton className="h-16 rounded-lg" />
+        <Skeleton className="h-64 rounded-lg" />
       </div>
     )
   const p = q.data
+  const weekCount = p.modules.reduce((a, m) => a + m.weeks.length, 0)
   return (
     <div className="grid gap-6 animate-reveal">
       <PageHeader
-        title={p.title}
-        description={p.published ? `${p.modules.length} modules · ${p.modules.reduce((a, m) => a + m.weeks.length, 0)} weeks` : 'Not published yet'}
+        title={
+          <span className="inline-flex flex-wrap items-center gap-3">
+            {p.title} <StatusPill status={p.published ? 'published' : 'draft'} label={p.published ? 'Published' : 'Draft'} />
+          </span>
+        }
+        description={p.published ? `${p.modules.length} ${p.modules.length === 1 ? 'module' : 'modules'} over ${weekCount} ${weekCount === 1 ? 'week' : 'weeks'}.` : 'Publish it in the builder before you open a cohort.'}
         actions={
           <div className="flex flex-wrap gap-2">
             {p.can_build ? (
               <Button variant="secondary" asChild>
-                <Link to={`/studio/courses/${p.id}/curriculum`}>
-                  <PencilRuler /> Edit in studio
+                <Link to={`/curriculum/build/${p.id}/curriculum`}>
+                  <PencilRuler /> Open builder
                 </Link>
               </Button>
             ) : null}
             {p.can_manage ? (
-              <Button onClick={() => setCreating(true)} disabled={!p.published} title={p.published ? undefined : 'Publish the program first'}>
+              <Button onClick={() => setCreating(true)} disabled={!p.published} title={p.published ? undefined : 'Publish the programme first'}>
                 <CalendarPlus /> New cohort
               </Button>
             ) : null}
@@ -193,13 +232,16 @@ export function ConsoleProgramPage() {
       <Tabs value={tab} onValueChange={(v) => setTab(v as (typeof TABS)[number])}>
         <TabsList>
           <TabsTrigger value="cohorts">Cohorts</TabsTrigger>
-          <TabsTrigger value="structure">Structure</TabsTrigger>
+          <TabsTrigger value="structure">Modules</TabsTrigger>
           <TabsTrigger value="offers">Offers</TabsTrigger>
           <TabsTrigger value="ksbs">KSBs</TabsTrigger>
           <TabsTrigger value="settings">Settings</TabsTrigger>
         </TabsList>
         <TabsContent value="cohorts">
-          <Cohorts program={p} />
+          <div className="grid gap-6">
+            <Cohorts program={p} onNew={() => setCreating(true)} />
+            {p.can_manage ? <InterestList programId={p.id} slug={p.slug} /> : null}
+          </div>
         </TabsContent>
         <TabsContent value="structure">
           <Structure program={p} />

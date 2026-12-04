@@ -60,6 +60,8 @@ class PayoutsRequestOut(Schema):
     decided_at: datetime | None
     paid_at: datetime | None
     payout_id: UUID | None  # the payout it became, so history can show it once
+    earnings_from: date | None = None  # the earliest and latest earnings it settles
+    earnings_to: date | None = None
 
 
 class PayoutsCourseRateOut(Schema):
@@ -116,8 +118,9 @@ class PayoutsDefaultIn(Schema):
     method: Method
 
 
-def _req(r: PayoutRequest) -> dict:
-    return {"id": r.id, "reference": services.reference(r), "amount_gbp_minor": r.amount_gbp_minor,
+def _req(r: PayoutRequest, periods: dict | None = None) -> dict:
+    span = (periods or {}).get(r.id, (None, None))
+    return {"earnings_from": span[0], "earnings_to": span[1],"id": r.id, "reference": services.reference(r), "amount_gbp_minor": r.amount_gbp_minor,
             "method": r.method, "method_label": services.METHOD_LABEL.get(r.method, r.method), "status": r.status,
             "note": r.note, "reason": r.reason, "provider_ref": r.provider_ref, "created_at": r.created_at,
             "decided_at": r.decided_at, "paid_at": r.paid_at, "payout_id": r.payout_id}  # fmt: skip
@@ -151,6 +154,7 @@ def _me(request) -> dict:
     from apps.platform.services import get_setting
 
     state = services.request_status(user=request.user)
+    open_req = state["open_request"]
     account = PayoutAccount.objects.filter(user=request.user).first()
     bal = selectors.balance(user_id=request.user.id)
     return {
@@ -159,7 +163,8 @@ def _me(request) -> dict:
         "next_payout_date": services.next_payout_date(),
         "requests_enabled": bool(get_setting("payouts.requests_enabled")),
         "can_request": state["can_request"], "reason": state["reason"],
-        "open_request": _req(state["open_request"]) if state["open_request"] else None,
+        "open_request": _req(open_req, selectors.request_periods([open_req], user_id=request.user.id))
+        if open_req else None,
         "methods": services.configured_methods(account), "default_method": account.method if account else None,
         "verified": bool(account and account.verified_at), "country": account.country if account else "",
         "rates": _rates(request.user),
@@ -179,7 +184,9 @@ def my_requests(request, status: str = ""):
     qs = PayoutRequest.objects.filter(user=request.user)
     if status:
         qs = qs.filter(Q(status=status))
-    return [_req(r) for r in qs.order_by("-created_at")[:100]]
+    rows = list(qs.order_by("-created_at")[:100])
+    periods = selectors.request_periods(rows, user_id=request.user.id)
+    return [_req(r, periods) for r in rows]
 
 
 @router.post("/requests", response=PayoutsRequestOut)
@@ -190,7 +197,7 @@ def request_payout(request, body: PayoutsRequestIn):
 
     req = services.create_request(user=request.user, amount_gbp_minor=body.amount_gbp_minor, method=body.method,
                                   note=html.plain(body.note, 300))  # fmt: skip
-    return _req(req)
+    return _req(req, selectors.request_periods([req], user_id=request.user.id))
 
 
 @router.put("/methods", response=PayoutsMeOut)

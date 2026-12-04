@@ -18,6 +18,7 @@ import { SetupChecklistCard } from '@/features/corporate/SetupChecklist'
 import { useNavWho } from '@/features/identity/nav-access'
 import { useWorkspace } from '@/features/identity/workspace'
 import { useOrgNavCounts } from '@/features/org/api'
+import { UpcomingIntakesCard } from '@/features/org/UpcomingIntakes'
 import { businessNav } from '@/features/org/nav'
 import { cn } from '@/lib/cn'
 import { relativeDate } from '@/lib/format'
@@ -42,7 +43,7 @@ function RequirementRow({ r }: { r: RequirementSummary }) {
       <div className="mb-2 flex items-baseline justify-between gap-3 text-sm">
         <span className="truncate font-medium">{r.requirement__name}</span>
         <span className="shrink-0 text-muted">
-          <span className={cn('font-semibold tabular', toneText[toneFor(r.compliance_pct)])}>{r.compliance_pct.toFixed(0)}%</span> · {r.total} people
+          {r.total} {r.total === 1 ? 'person' : 'people'} <span className={cn('ml-2 font-semibold tabular', toneText[toneFor(r.compliance_pct)])}>{r.compliance_pct.toFixed(0)}%</span>
         </span>
       </div>
       <div className="flex h-2.5 overflow-hidden rounded-full bg-surface-2" role="img" aria-label={`${r.requirement__name}: ${r.compliance_pct}% compliant`}>
@@ -50,7 +51,7 @@ function RequirementRow({ r }: { r: RequirementSummary }) {
           const n = r[key]
           return n ? (
             <Tooltip key={key} content={`${STATUS[key].label}: ${n}`}>
-              <span className="h-full transition-[width] duration-700 ease-out first:rounded-l-full last:rounded-r-full" style={{ width: `${((n / r.total) * 100) * k}%`, background: STATUS[key].color }} />
+              <span className="h-full transition-[width] duration-300 ease-out motion-reduce:transition-none first:rounded-l-full last:rounded-r-full" style={{ width: `${((n / r.total) * 100) * k}%`, background: STATUS[key].color }} />
             </Tooltip>
           ) : null
         })}
@@ -63,7 +64,7 @@ function ByRequirement() {
   const { data, isLoading } = useSummary()
   return (
     <Card>
-      <CardHeader title="Compliance by requirement" description="Where each required course stands across your people" />
+      <CardHeader title="By requirement" description="Where each required course stands across your people" />
       <CardBody>
         {isLoading || !data ? (
           <div className="grid gap-5">
@@ -72,7 +73,16 @@ function ByRequirement() {
             ))}
           </div>
         ) : data.length === 0 ? (
-          <EmptyState icon={<ShieldCheck />} title="No requirements yet" body="Add the training your people must complete, and progress shows up here." />
+          <EmptyState
+            icon={<ShieldCheck />}
+            title="No requirements yet"
+            body="Choose the training your people must complete, and progress shows up here."
+            action={
+              <Button asChild>
+                <Link to="/business/requirements">Add a requirement</Link>
+              </Button>
+            }
+          />
         ) : (
           <>
             <ul className="stagger grid gap-5">
@@ -99,17 +109,17 @@ function Attention({ rows }: { rows: Dashboard['attention'] }) {
   return (
     <Card>
       <CardHeader
-        title="Needs attention"
-        description="Overdue and expired training, oldest first"
+        title="Overdue and expired"
+        description="The oldest first. Send a reminder, or open the matrix to record or extend."
         action={
           <Button variant="link" size="sm" asChild>
-            <Link to="/business/matrix">Open matrix</Link>
+            <Link to="/business/matrix">Open the matrix</Link>
           </Button>
         }
       />
       <div className="mt-3">
         {rows.length === 0 ? (
-          <EmptyState icon={<ShieldCheck />} title="Everyone is up to date" body="Nobody has overdue or expired training." />
+          <EmptyState icon={<ShieldCheck />} title="Everyone is up to date" body="Nobody has overdue or expired training. New gaps show here first." />
         ) : (
           <Table>
             <thead>
@@ -162,6 +172,14 @@ function Attention({ rows }: { rows: Dashboard['attention'] }) {
             </tbody>
           </Table>
         )}
+        {rows.length > 8 ? (
+          <p className="border-t border-border px-5 py-3 text-[13px] text-muted">
+            Showing 8 of {rows.length}.{' '}
+            <Link to="/business/matrix" className="font-medium text-primary hover:underline">
+              See everyone in the training matrix
+            </Link>
+          </p>
+        ) : null}
       </div>
     </Card>
   )
@@ -187,12 +205,15 @@ function Waiting() {
   const items = waitingFor(groups, { values: (data ?? {}) as Record<string, number | undefined>, labels: {} }).filter((w) => w.key in WAITING)
   if (!items.length) return null
   return (
-    <ul className="stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Waiting">
+    <Card>
+      <CardHeader title="Also waiting" description="Other things that need a look" />
+      <CardBody>
+    <ul className="stagger grid gap-2" aria-label="Also waiting">
       {items.map((w) => {
         const { Icon, title, detail, act } = WAITING[w.key]!
         return (
           <li key={w.key} className="min-w-0">
-            <Link to={w.to} className="group flex h-full items-center gap-3 rounded-lg border border-border bg-surface p-3 transition-colors hover:border-primary/40 hover:bg-surface-2">
+            <Link to={w.to} className="group flex h-full items-center gap-3 rounded-lg border border-border bg-surface p-3 transition-colors duration-150 hover:border-primary/40 hover:bg-surface-2 motion-reduce:transition-none">
               <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-full [&_svg]:size-[18px]', act ? 'bg-warning-soft text-warning' : 'bg-info-soft text-info')}>
                 <Icon aria-hidden />
               </span>
@@ -206,6 +227,8 @@ function Waiting() {
         )
       })}
     </ul>
+      </CardBody>
+    </Card>
   )
 }
 
@@ -217,11 +240,11 @@ export function ComplianceDashboard() {
     <>
       <PageHeader
         title="Compliance overview"
-        description={org ? `${org.name} · training status for everyone you manage` : undefined}
+        description={org ? `Where training stands for everyone you manage at ${org.name}.` : undefined}
         actions={
           <>
             <Button variant="secondary" onClick={() => downloadExport().catch((e: Error) => toast.error(e.message))}>
-              <Download /> Export CSV
+              <Download /> Download CSV
             </Button>
             <Button asChild>
               <Link to="/business/assign">
@@ -250,7 +273,6 @@ export function ComplianceDashboard() {
         <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
       ) : (
         <div className="grid gap-6">
-          <Waiting />
           <div className={cn('grid gap-4 sm:grid-cols-2 xl:grid-cols-[1.3fr_1fr_1fr_1fr]', d && 'stagger')}>
             <Card className="flex items-center gap-6 p-5 sm:col-span-2 xl:col-span-1">
               {isLoading || !d ? <Skeleton className="size-[132px] rounded-full" /> : <Ring value={d.compliance_pct} label="compliant" color={toneFill[toneFor(d.compliance_pct)]} />}
@@ -275,44 +297,72 @@ export function ComplianceDashboard() {
             )}
           </div>
 
-          <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
+          {/* what to act on first, then where things stand */}
+          <div className="grid items-start gap-6 xl:grid-cols-[1.6fr_1fr]">
+            {d ? <Attention rows={d.attention} /> : <Skeleton className="h-80 rounded-lg" />}
+            <div className="grid gap-6">
+              <Waiting />
+              <UpcomingIntakesCard />
+              <Card>
+                <CardHeader title="Learning activity" description="Across everyone you manage" />
+                <CardBody>
+                  {d ? (
+                    <dl className="stagger grid grid-cols-3 gap-3 text-center">
+                      {[
+                        ['Learning in the last 30 days', d.learning.active_30],
+                        ['Courses in progress', d.learning.in_progress],
+                        ['Finished in the last 30 days', d.learning.completed_30],
+                      ].map(([label, n]) => (
+                        <div key={label as string} className="flex flex-col-reverse gap-1 rounded-lg bg-surface-2 p-3">
+                          <dt className="text-xs text-muted">{label}</dt>
+                          <dd className="text-xl font-semibold tabular">{n}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  ) : (
+                    <Skeleton className="h-20" />
+                  )}
+                </CardBody>
+              </Card>
+            </div>
+          </div>
+
+          <div className="grid items-start gap-6 xl:grid-cols-[1.6fr_1fr]">
             <ByRequirement />
             <Card>
-              <CardHeader title="By location" description="Compliance in each unit" />
+              <CardHeader title="By location" description="Compliance in each location or team" />
               <CardBody className={cn('grid gap-5', d && 'stagger')}>
-                {isLoading || !d
-                  ? Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-10" />)
-                  : d.units.map((u) => (
-                      <div key={u.unit_id}>
-                        <div className="mb-2 flex items-baseline justify-between text-sm">
-                          <span className="font-medium">{u.name}</span>
-                          <span className="text-muted tabular">{u.compliance_pct.toFixed(0)}%</span>
-                        </div>
-                        <Progress value={u.compliance_pct} tone={toneFor(u.compliance_pct)} className="h-2" label={`${u.name} compliance`} />
-                        <p className="mt-1.5 text-xs text-muted">{u.overdue_or_expired ? `${u.overdue_or_expired} overdue or expired` : 'All in date'}</p>
+                {isLoading || !d ? (
+                  Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-10" />)
+                ) : d.units.length === 0 ? (
+                  <EmptyState
+                    icon={<Users />}
+                    title="No locations yet"
+                    body="Group people by site or team to compare them here."
+                    action={
+                      <Button variant="secondary" asChild>
+                        <Link to="/business/units">Add a location</Link>
+                      </Button>
+                    }
+                  />
+                ) : (
+                  d.units.map((u) => (
+                    <div key={u.unit_id}>
+                      <div className="mb-2 flex items-baseline justify-between gap-3 text-sm">
+                        <span className="min-w-0 truncate font-medium">{u.name}</span>
+                        <span className={cn('font-semibold tabular', toneText[toneFor(u.compliance_pct)])}>{u.compliance_pct.toFixed(0)}%</span>
                       </div>
-                    ))}
-                {d ? (
-                  <div className="mt-1 grid grid-cols-3 gap-3 border-t border-border pt-5 text-center">
-                    {[
-                      ['Active (30d)', d.learning.active_30],
-                      ['In progress', d.learning.in_progress],
-                      ['Completed (30d)', d.learning.completed_30],
-                    ].map(([label, n]) => (
-                      <div key={label as string}>
-                        <p className="text-xl font-semibold tabular">{n}</p>
-                        <p className="text-[11px] text-muted">{label}</p>
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
+                      <Progress value={u.compliance_pct} tone={toneFor(u.compliance_pct)} className="h-2" label={`${u.name} compliance`} />
+                      <p className="mt-1.5 text-xs text-muted">{u.overdue_or_expired ? `${u.overdue_or_expired} overdue or expired` : 'All in date'}</p>
+                    </div>
+                  ))
+                )}
               </CardBody>
             </Card>
           </div>
 
-          {d ? <Attention rows={d.attention} /> : <Skeleton className="h-80 rounded-lg" />}
           <p className="flex items-center justify-center gap-2 text-xs text-subtle">
-            <GraduationCap className="size-3.5" /> Statuses update as people finish courses, and every night at 00:05 UTC.
+            <GraduationCap className="size-3.5" /> Statuses change when people finish a course, and again every night.
           </p>
         </div>
       )}

@@ -1,5 +1,4 @@
-import { Bell, Coins, Crown, Heart, LifeBuoy, LogOut, Package, PenTool, ReceiptText, Sparkles, User } from 'lucide-react'
-import { lazy, Suspense, useState } from 'react'
+import { Bell, Coins, Crown, Heart, LifeBuoy, LogOut, Package, PenTool, ReceiptText, User } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 
 import { Avatar } from '@/components/ui/avatar'
@@ -9,20 +8,17 @@ import { useVisibility } from '@/features/identity/visibility'
 import { useWorkspace } from '@/features/identity/workspace'
 import { cn } from '@/lib/cn'
 import { Link } from '@/lib/router'
-
-// only company accounts ever open it: kept out of the main bundle
-const LearnForYourselfDialog = lazy(() => import('@/features/identity/LearnForYourself').then((m) => ({ default: m.LearnForYourselfDialog })))
+import { usePlatformName } from '@/features/platform/api'
 
 /** Avatar menu: your own things (account, orders, help) and signing out. Moving between
- * areas (learning, a company, the studio, the console) is the "Switch to" menu's job.
- * M25: a company account has no shop, so no wishlist, purchases or Teach. */
+ * areas (learning, a company, the studio, the console) is the "Switch to" menu's job. */
 export function UserMenu({ onDark }: { onDark?: boolean }) {
+  const platform = usePlatformName()
   const { data: me } = useMe()
   const { org } = useWorkspace()
   const { pathname } = useLocation()
   const logout = useLogout()
   const { shop, company } = useVisibility()
-  const [askPersonal, setAskPersonal] = useState(false)
   if (!me) return null
   const inCompany = pathname.startsWith('/business') && !!org
   // the company in use shows everywhere it applies (studio courses, tickets…), not only in Business
@@ -33,13 +29,13 @@ export function UserMenu({ onDark }: { onDark?: boolean }) {
     <>
     <Menu>
       <MenuTrigger
-        className={cn('flex items-center gap-2.5 rounded-full p-0.5 pr-0.5 transition-colors sm:rounded-lg sm:p-1 sm:pr-2', onDark ? 'hover:bg-nav-hover' : 'hover:bg-surface-2')}
+        className={cn('flex items-center gap-2 rounded-full p-0.5 pr-0.5 transition-colors duration-150 sm:rounded-lg sm:p-1 sm:pr-2', onDark ? 'hover:bg-nav-hover' : 'hover:bg-surface-2')}
         aria-label="Account menu"
       >
         <Avatar name={me.full_name || me.email} src={me.avatar_url} size="sm" />
         <span className="hidden text-left leading-tight sm:block">
           <span className={cn('block max-w-36 truncate text-[13px] font-medium', onDark ? 'text-white' : 'text-text')}>{me.full_name || me.email}</span>
-          <span className={cn('block max-w-36 truncate text-[11px]', onDark ? 'text-nav-text' : 'text-muted')}>{role}</span>
+          <span className={cn('block max-w-36 truncate text-xs', onDark ? 'text-nav-text' : 'text-muted')}>{role}</span>
         </span>
       </MenuTrigger>
       <MenuContent className="max-h-[min(80dvh,var(--radix-dropdown-menu-content-available-height))] w-64 overflow-y-auto">
@@ -91,18 +87,10 @@ export function UserMenu({ onDark }: { onDark?: boolean }) {
         {me.is_instructor || !shop ? null : (
           <MenuItem asChild>
             <Link to="/teach">
-              <PenTool /> {me.instructor_status === 'pending' ? 'Application pending' : 'Teach on LearnHub'}
+              <PenTool /> {me.instructor_status === 'pending' ? 'Instructor application pending' : `Teach on ${platform}`}
             </Link>
           </MenuItem>
         )}
-        {company ? (
-          <>
-            <MenuSeparator />
-            <MenuItem onSelect={() => setAskPersonal(true)}>
-              <Sparkles /> Also learn for yourself
-            </MenuItem>
-          </>
-        ) : null}
         <MenuSeparator />
         <MenuItem asChild>
           <Link to={support}>
@@ -114,11 +102,6 @@ export function UserMenu({ onDark }: { onDark?: boolean }) {
         </MenuItem>
       </MenuContent>
     </Menu>
-    {askPersonal ? (
-      <Suspense fallback={null}>
-        <LearnForYourselfDialog onClose={() => setAskPersonal(false)} />
-      </Suspense>
-    ) : null}
     </>
   )
 }

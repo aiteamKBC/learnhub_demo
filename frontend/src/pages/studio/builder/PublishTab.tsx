@@ -13,6 +13,7 @@ import { type StudioCourse, useNewDraft, useSubmitForReview } from '@/features/s
 import { shortDate } from '@/lib/format'
 import { Link } from '@/lib/router'
 
+import { useBuilderRoot } from './root'
 import { VERSION_STATUS } from './status'
 
 /** Where to fix a checklist problem. The wording comes from the API unchanged; we only
@@ -93,13 +94,13 @@ function SubmitPanel({ course }: { course: StudioCourse }) {
           <CheckCircle2 className="size-5" aria-hidden />
         </span>
         <div>
-          <h2 className="text-base font-semibold">Ready to submit</h2>
+          <h2 className="text-base font-semibold">{company ? 'Ready to publish' : 'Ready to submit'}</h2>
           <p className="mt-0.5 text-sm text-muted">
-            {company ? 'Nothing blocks this version. Publishing makes it live straight away.' : 'Nothing blocks this version. Our team reviews it before it goes live.'}
+            {company ? 'Everything required is in place. Publishing makes this version live straight away.' : 'Everything required is in place. Our team reviews this version before it goes live.'}
           </p>
         </div>
       </div>
-      <Field label="What changed (optional)" hint="A short note for the reviewer.">
+      <Field label="What changed (optional)" hint={company ? 'A short note for your version history.' : 'A short note for the reviewer.'}>
         {(p) => <Textarea {...p} rows={3} maxLength={2000} value={summary} onChange={(e) => setSummary(e.target.value)} />}
       </Field>
       {v.number > 1 && !company ? (
@@ -140,7 +141,7 @@ function SubmitPanel({ course }: { course: StudioCourse }) {
 }
 
 export function PublishTab({ course }: { course: StudioCourse }) {
-  const base = `/studio/courses/${course.id}`
+  const base = `${useBuilderRoot().root}/${course.id}`
   const v = course.working_version
   const newDraft = useNewDraft(course.id)
   const notes = v ? course.versions.find((x) => x.id === v.id)?.review_notes?.trim() : ''
@@ -149,7 +150,12 @@ export function PublishTab({ course }: { course: StudioCourse }) {
   let main
   if (!v) {
     main = (
-      <Card className="p-6 text-sm text-muted">This course has no version yet. Start with the curriculum.</Card>
+      <Card className="grid gap-3 p-5 sm:p-6">
+        <p className="text-sm text-muted">This course has no version yet. Add its lessons first.</p>
+        <Button asChild variant="secondary" className="justify-self-start">
+          <Link to={`${base}/curriculum`}>Go to curriculum</Link>
+        </Button>
+      </Card>
     )
   } else if (v.status === 'in_review') {
     main = (
@@ -158,8 +164,8 @@ export function PublishTab({ course }: { course: StudioCourse }) {
           <Clock className="size-5" aria-hidden />
         </span>
         <div>
-          <h2 className="text-base font-semibold">Waiting for review</h2>
-          <p className="mt-0.5 text-sm text-muted">Version {v.number} is with our team. We'll send you a notification when it's approved or if changes are needed. You can't edit it while it's in review.</p>
+          <h2 className="text-base font-semibold">Version {v.number} is waiting for review</h2>
+          <p className="mt-0.5 text-sm text-muted">Our team is checking it. We'll send you a notification when it's approved or if changes are needed. You can't edit it while it's in review.</p>
         </div>
       </Card>
     )
@@ -171,9 +177,9 @@ export function PublishTab({ course }: { course: StudioCourse }) {
             <Rocket className="size-5" aria-hidden />
           </span>
           <div>
-            <h2 className="text-base font-semibold">Live</h2>
+            <h2 className="text-base font-semibold">Version {v.number} is live</h2>
             <p className="mt-0.5 text-sm text-muted">
-              Version {v.number} is what learners see. To change the curriculum, create a new draft. Learners keep the live version until the new one is approved.
+              This is what learners see. To change it, create a new draft. Learners keep this version until the new one is {course.ownership === 'instructor' ? 'approved' : 'published'}.
             </p>
           </div>
         </div>
@@ -199,16 +205,16 @@ export function PublishTab({ course }: { course: StudioCourse }) {
         {v.status === 'changes_requested' ? (
           <Card className="border-warning/50 bg-warning-soft/40 p-5">
             <h2 className="flex items-center gap-2 text-base font-semibold">
-              <MessageSquareWarning className="size-5 text-warning" aria-hidden /> Changes requested
+              <MessageSquareWarning className="size-5 text-warning" aria-hidden /> The reviewer asked for changes
             </h2>
             <p className="mt-2 text-sm whitespace-pre-line">{notes || 'The reviewer asked for changes but left no notes.'}</p>
-            <p className="mt-2 text-xs text-muted">Make the changes, then submit again.</p>
+            <p className="mt-2 text-xs text-muted">Make the changes, then submit this version again below.</p>
           </Card>
         ) : null}
         {v.checklist.length ? (
           <Card className="p-5 sm:p-6">
             <h2 className="flex items-center gap-2 text-base font-semibold">
-              <AlertTriangle className="size-5 text-warning" aria-hidden /> Fix {v.checklist.length === 1 ? 'this' : `these ${v.checklist.length} problems`} before you submit
+              <AlertTriangle className="size-5 text-warning" aria-hidden /> {v.checklist.length} {v.checklist.length === 1 ? 'thing' : 'things'} to fix before you {course.ownership === 'instructor' ? 'submit' : 'publish'}
             </h2>
             <ul className="mt-4 grid gap-2 stagger">
               {v.checklist.map((problem, i) => {
@@ -240,7 +246,7 @@ export function PublishTab({ course }: { course: StudioCourse }) {
         {recs.length && v && v.editable ? (
           <Card className="p-5">
             <h2 className="flex items-center gap-2 text-base font-semibold">
-              <Info className="size-4 text-info" aria-hidden /> Recommended
+              <Info className="size-4 text-info" aria-hidden /> Worth doing
             </h2>
             <ul className="mt-3 grid gap-2 text-sm">
               {recs.map((r) => (

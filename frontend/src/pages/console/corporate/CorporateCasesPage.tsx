@@ -1,12 +1,14 @@
-import { Building2, PoundSterling, ShieldAlert, Undo2 } from 'lucide-react'
+import { Building2, CalendarClock, PoundSterling, ShieldAlert, Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader } from '@/components/ui/card'
 import { Dialog, DialogClose, DialogContent } from '@/components/ui/dialog'
 import { Field, Input, NativeSelect, Textarea } from '@/components/ui/input'
-import { PageHeader } from '@/components/ui/misc'
+import { ErrorState, PageHeader } from '@/components/ui/misc'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Table, Td, Th, Tr } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useCompanies } from '@/features/console/companies'
@@ -20,6 +22,8 @@ import {
   POLICY_LABEL,
   useCnRecordDeparture,
   useCnCancellations,
+  useCnCourseCohorts,
+  useCnPostpone,
   useCnPolicies,
   useCnRefund,
   useCnReviewCancellation,
@@ -29,6 +33,7 @@ import { fullDate } from '@/features/corporate/format'
 import { money } from '@/lib/format'
 import { QueryBlock, StatusBadge } from '@/features/corporate/ui'
 import { useDebounced } from '@/features/org/ui'
+import { Link } from '@/lib/router'
 import { useUrlState } from '@/lib/url-state'
 
 const TABS = ['requests', 'departures'] as const
@@ -52,6 +57,7 @@ function Refund({ c, onClose }: { c: CnCancellation; onClose: () => void }) {
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent
+        size="sm"
         title={`Refund ${c.org_name}`}
         description={
           manual
@@ -61,7 +67,7 @@ function Refund({ c, onClose }: { c: CnCancellation; onClose: () => void }) {
       >
         <div className="grid gap-4">
           <p className="flex items-start gap-2 rounded-lg bg-warning-soft p-3 text-sm text-warning">
-            <ShieldAlert className="mt-0.5 size-4 shrink-0" /> There is no automatic formula. Check legal minimums (for example cooling-off rights) before you refund.
+            <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden /> <span className="min-w-0">There is no automatic formula. Check legal minimums (for example cooling-off rights) before you refund.</span>
           </p>
           <Field
             label={`Amount in ${currency}`}
@@ -75,7 +81,7 @@ function Refund({ c, onClose }: { c: CnCancellation; onClose: () => void }) {
               {(p) => <Input {...p} value={reference} maxLength={255} onChange={(e) => setReference(e.target.value)} />}
             </Field>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <DialogClose asChild>
               <Button variant="secondary">Cancel</Button>
             </DialogClose>
@@ -102,6 +108,104 @@ function Refund({ c, onClose }: { c: CnCancellation; onClose: () => void }) {
   )
 }
 
+/** A postponement moves paid live places with nobody named yet to another date of the same
+ * course. Nothing is refunded: the company's purchase now covers the new date. */
+function Postpone({ c, onClose }: { c: CnCancellation; onClose: () => void }) {
+  const b = c.booking!
+  const cohorts = useCnCourseCohorts(b.course_id)
+  const postpone = useCnPostpone()
+  const options = (cohorts.data ?? []).filter((x) => x.id !== b.cohort_id && ['forming', 'confirmed'].includes(x.status))
+  const [target, setTarget] = useState('')
+  const [seats, setSeats] = useState(String(Math.max(1, b.unused_seats)))
+  const [note, setNote] = useState('')
+  const chosen = options.find((o) => o.id === target)
+  const room = chosen ? Math.max(0, chosen.max_learners - chosen.current_seats) : null
+  const n = Number(seats)
+  const tooMany = n > b.unused_seats
+  const noRoom = room != null && n > room
+  const ok = !!chosen && Number.isInteger(n) && n >= 1 && !tooMany && !noRoom
+  const label = (x: { title: string; intake: string; scheduled_start?: string | null }) => [x.title || x.intake || 'Untitled date', x.scheduled_start ? `starts ${day(x.scheduled_start)}` : 'no start date yet'].join(', ')
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent size="md" title="Move places to another date" description={`${c.org_name}, ${b.course_title}`}>
+        <div className="grid gap-5">
+          <div className="grid gap-1 rounded-lg border border-border bg-surface-2/50 p-4 text-sm">
+            <p className="text-xs text-muted">Booked now</p>
+            <p className="font-medium">{label({ title: b.cohort_title, intake: '', scheduled_start: b.starts })}</p>
+            <p className="text-muted">
+              {b.unused_seats} of {b.approved_seats} {b.approved_seats === 1 ? 'place has' : 'places have'} nobody named yet. Only those can move.
+            </p>
+          </div>
+          {c.reason ? (
+            <blockquote className="border-l-2 border-border pl-3 text-sm text-muted">
+              <span className="sr-only">Their reason: </span>“{c.reason}”
+            </blockquote>
+          ) : null}
+          {b.unused_seats === 0 ? (
+            <p className="flex items-start gap-2 rounded-lg bg-warning-soft p-3 text-sm text-warning">
+              <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <span className="min-w-0">Every place on this booking has someone named, so none can move. Ask the company to remove a name first, or decline the request.</span>
+            </p>
+          ) : cohorts.error ? (
+            <ErrorState message={(cohorts.error as Error).message} onRetry={() => void cohorts.refetch()} />
+          ) : cohorts.isLoading ? (
+            <Skeleton className="h-10" />
+          ) : !options.length ? (
+            <p className="rounded-lg bg-surface-2 p-3 text-sm text-muted">
+              No other date for this course is taking places.{' '}
+              <Link to="/curriculum/live-training" className="font-medium text-primary hover:underline">
+                Add a date in Live training
+              </Link>
+              , then come back.
+            </p>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-[1fr_9rem]">
+              <Field label="Move to" hint={chosen ? `${room} ${room === 1 ? 'place' : 'places'} free on that date.` : undefined}>
+                {(f) => (
+                  <NativeSelect {...f} value={target} onChange={(e) => setTarget(e.target.value)}>
+                    <option value="">Choose a date</option>
+                    {options.map((o) => {
+                      const free = Math.max(0, o.max_learners - o.current_seats)
+                      return (
+                        <option key={o.id} value={o.id} disabled={free === 0}>
+                          {label(o)} ({free ? `${free} free` : 'full'})
+                        </option>
+                      )
+                    })}
+                  </NativeSelect>
+                )}
+              </Field>
+              <Field label="Places" error={tooMany ? `Only ${b.unused_seats} can move.` : noRoom ? `Only ${room} free.` : undefined}>
+                {(f) => <Input {...f} type="number" inputMode="numeric" min={1} max={b.unused_seats} value={seats} onChange={(e) => setSeats(e.target.value)} />}
+              </Field>
+            </div>
+          )}
+          <Field label="Note (optional)" hint="Kept with the request.">
+            {(f) => <Textarea {...f} rows={2} value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Agreed with Sam by phone" />}
+          </Field>
+          <div className="flex flex-wrap justify-end gap-2">
+            <DialogClose asChild>
+              <Button variant="secondary">Cancel</Button>
+            </DialogClose>
+            <Button
+              disabled={!ok}
+              loading={postpone.isPending}
+              onClick={() =>
+                postpone.mutate(
+                  { id: c.id, target_cohort_id: target, seats: n, admin_notes: note.trim() },
+                  { onSuccess: () => (toast.success(`${n} ${n === 1 ? 'place' : 'places'} moved to ${chosen!.title || chosen!.intake || 'the new date'}`), onClose()), onError: err },
+                )
+              }
+            >
+              <CalendarClock /> {ok ? `Move ${n} ${n === 1 ? 'place' : 'places'}` : 'Move places'}
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 function Requests() {
   const [status, setStatus] = useUrlState('status')
   const q = useCnCancellations(status)
@@ -111,9 +215,10 @@ function Requests() {
     approve: boolean
   } | null>(null)
   const [refunding, setRefunding] = useState<CnCancellation | null>(null)
+  const [moving, setMoving] = useState<CnCancellation | null>(null)
   return (
     <Card>
-      <CardHeader title="Refund and change requests" description="Sent by company admins" />
+      <CardHeader title="Refund and change requests" description="Sent by company admins. Approve or decline each one, then refund or move places where needed." />
       <Toolbar>
         <NativeSelect aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)} className="w-48">
           <option value="">All statuses</option>
@@ -124,37 +229,59 @@ function Requests() {
           ))}
         </NativeSelect>
       </Toolbar>
-      <QueryBlock query={q} empty={{ icon: <Undo2 />, title: 'No requests' }}>
+      <QueryBlock query={q} empty={{ icon: <Undo2 />, title: status ? 'No requests with this status' : 'No requests yet', body: status ? 'Choose another status, or all statuses.' : 'When a company admin asks for a refund or a change, it shows here.' }}>
         {(rows) => (
           <ul className="stagger divide-y divide-border">
             {rows.map((c) => (
               <li key={c.id} className="grid gap-2 px-5 py-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-medium">
-                    {c.org_name} · {CANCEL_TYPE[c.type] ?? c.type}
+                  <span className="flex min-w-0 flex-wrap items-center gap-2">
+                    <span className="font-medium break-words">{c.org_name}</span>
+                    <Badge tone="outline">{CANCEL_TYPE[c.type] ?? c.type}</Badge>
                   </span>
                   <StatusBadge map={CANCEL_STATUS} status={c.status} />
                 </div>
-                <p className="text-sm">{c.reason}</p>
-                <p className="text-xs text-muted">
-                  From {c.requester_email} · {day(c.created_at)}
-                  {c.admin_notes ? ` · Note: ${c.admin_notes}` : ''}
-                  {c.refund_amount_minor != null ? ` · Refunded ${money(c.refund_amount_minor, c.refund_currency || 'GBP', c.purchase_exponent ?? 2)}` : ''}
+                {c.reason ? (
+                  <blockquote className="border-l-2 border-border pl-3 text-sm break-words">
+                    <span className="sr-only">Their reason: </span>
+                    {c.reason}
+                  </blockquote>
+                ) : null}
+                {c.booking ? (
+                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted">
+                    <CalendarClock className="size-4 shrink-0" aria-hidden />
+                    <span className="min-w-0 break-words">
+                      {c.booking.course_title}, {c.booking.cohort_title}
+                      {c.booking.starts ? ` (starts ${day(c.booking.starts)})` : ''}: {c.booking.unused_seats} of {c.booking.approved_seats} places free to move
+                    </span>
+                  </p>
+                ) : null}
+                <p className="text-xs break-words text-muted">
+                  From {c.requester_email} on {day(c.created_at)}.
+                  {c.refund_amount_minor != null ? ` Refunded ${money(c.refund_amount_minor, c.refund_currency || 'GBP', c.purchase_exponent ?? 2)}.` : ''}
                 </p>
+                {c.admin_notes ? <p className="text-xs break-words text-muted">Our note: {c.admin_notes}</p> : null}
                 <div className="flex flex-wrap gap-2">
                   {['submitted', 'under_review'].includes(c.status) ? (
                     <>
-                      <Button size="sm" variant="soft" onClick={() => setDeciding({ c, approve: true })}>
-                        Approve
-                      </Button>
+                      {c.type === 'postponement' && c.booking ? (
+                        // approving alone never moves a booking: staff choose the new date here
+                        <Button size="sm" variant="soft" onClick={() => setMoving(c)}>
+                          <CalendarClock /> Move places
+                        </Button>
+                      ) : (
+                        <Button size="sm" variant="soft" onClick={() => setDeciding({ c, approve: true })}>
+                          Approve request
+                        </Button>
+                      )}
                       <Button size="sm" variant="ghost" onClick={() => setDeciding({ c, approve: false })}>
-                        Decline
+                        Decline request
                       </Button>
                     </>
                   ) : null}
                   {c.status === 'approved' && c.type === 'recorded_refund' ? (
                     <Button size="sm" onClick={() => setRefunding(c)}>
-                      <PoundSterling /> Refund
+                      <PoundSterling /> Send refund
                     </Button>
                   ) : null}
                 </div>
@@ -167,7 +294,8 @@ function Requests() {
         open={!!deciding}
         onOpenChange={(o) => !o && setDeciding(null)}
         title={deciding?.approve ? 'Approve this request?' : 'Decline this request?'}
-        confirmLabel={deciding?.approve ? 'Approve' : 'Decline'}
+        body={deciding?.approve ? (deciding.c.type === 'recorded_refund' ? 'You send the refund as the next step.' : undefined) : 'The company admin sees that it was declined.'}
+        confirmLabel={deciding?.approve ? 'Approve request' : 'Decline request'}
         tone={deciding?.approve ? 'primary' : 'danger'}
         reason="optional"
         reasonLabel="Note to keep with the request"
@@ -180,13 +308,14 @@ function Requests() {
               admin_notes: note,
             },
             {
-              onSuccess: () => (toast.success('Saved'), setDeciding(null)),
+              onSuccess: () => (toast.success(deciding!.approve ? 'Request approved' : 'Request declined'), setDeciding(null)),
               onError: err,
             },
           )
         }
       />
       {refunding ? <Refund c={refunding} onClose={() => setRefunding(null)} /> : null}
+      {moving ? <Postpone c={moving} onClose={() => setMoving(null)} /> : null}
     </Card>
   )
 }
@@ -200,7 +329,7 @@ function DepartureResult({ r }: { r: CnDepartureResult }) {
           {r.courses.map((c, i) => (
             <li key={i} className="flex flex-wrap justify-between gap-2">
               <span className="min-w-0">{c.course_title}</span>
-              <span className="text-muted">{c.access_expires_at ? `Access until ${fullDate(c.access_expires_at)}` : 'No end date'}</span>
+              <span className="text-muted tabular-nums">{c.access_expires_at ? `Access until ${fullDate(c.access_expires_at)}` : 'No end date'}</span>
             </li>
           ))}
         </ul>
@@ -220,13 +349,15 @@ function RecordDeparture() {
   const [pq, setPq] = useState('')
   const people = useStudents({ q: useDebounced(pq) })
   const [userId, setUserId] = useState('')
+  const [confirming, setConfirming] = useState(false)
   const rows = people.data?.pages.flatMap((p) => p.items) ?? []
+  const person = rows.find((u) => u.id === userId)
+  const company = orgs.data?.find((o) => o.id === orgId)
   return (
-    <Card className="self-start p-5">
-      <h2 className="mb-1 text-[15px] font-semibold">Record a departure</h2>
-      <p className="mb-4 text-[13px] text-muted">This removes the employee from the company, ends company-paid access and releases recorded-course seats for reassignment. Learning history is retained in the audit trail.</p>
-      <div className="grid gap-4">
-        <Field label="Find company">{(p) => <Input {...p} value={cq} onChange={(e) => setCq(e.target.value)} />}</Field>
+    <Card className="self-start">
+      <CardHeader level={2} title="Record a departure" description="Removes the person from the company, ends company-paid access and frees their recorded-course seats for someone else. Their learning history is kept." />
+      <div className="grid gap-4 p-5">
+        <Field label="Search companies">{(p) => <Input {...p} value={cq} onChange={(e) => setCq(e.target.value)} />}</Field>
         <Field label="Company">
           {(p) => (
             <NativeSelect {...p} value={orgId} onChange={(e) => setOrgId(e.target.value)}>
@@ -239,35 +370,40 @@ function RecordDeparture() {
             </NativeSelect>
           )}
         </Field>
-        <Field label="Find person by name or email">{(p) => <Input {...p} value={pq} onChange={(e) => setPq(e.target.value)} />}</Field>
+        <Field label="Search people by name or email">{(p) => <Input {...p} value={pq} onChange={(e) => setPq(e.target.value)} />}</Field>
         <Field label="Person">
           {(p) => (
             <NativeSelect {...p} value={userId} onChange={(e) => setUserId(e.target.value)}>
               <option value="">Choose…</option>
               {rows.map((u) => (
                 <option key={u.id} value={u.id}>
-                  {u.name} · {u.email}
+                  {u.name} ({u.email})
                 </option>
               ))}
             </NativeSelect>
           )}
         </Field>
-        <Button
-          disabled={!orgId || !userId}
+        <Button variant="danger" className="justify-self-start" disabled={!orgId || !userId} loading={record.isPending} onClick={() => setConfirming(true)}>
+          Record departure
+        </Button>
+        {record.data ? <DepartureResult r={record.data} /> : null}
+        <ConfirmDialog
+          open={confirming}
+          onOpenChange={setConfirming}
+          title={`Record that ${person?.name ?? 'this person'} has left ${company?.name ?? 'the company'}?`}
+          body="They are removed from the company and lose company-paid access. Their recorded-course seats become free to give to someone else."
+          confirmLabel="Record departure"
           loading={record.isPending}
-          onClick={() =>
+          onConfirm={() =>
             record.mutate(
               { orgId, userId },
               {
-                onSuccess: () => toast.success('Departure recorded'),
+                onSuccess: () => (toast.success('Departure recorded'), setConfirming(false)),
                 onError: err,
               },
             )
           }
-        >
-          Remove employee and release seats
-        </Button>
-        {record.data ? <DepartureResult r={record.data} /> : null}
+        />
       </div>
     </Card>
   )
@@ -287,10 +423,9 @@ function Departures() {
     <div className="grid gap-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
       <div className="grid gap-6 self-start">
         <RecordDeparture />
-        <Card className="p-5">
-          <h2 className="mb-1 text-[15px] font-semibold">Set a policy</h2>
-          <p className="mb-4 text-[13px] text-muted">For your records only. Paid courses always run until their end date, even after someone leaves. Progress and certificates are always kept.</p>
-          <div className="grid gap-4">
+        <Card>
+          <CardHeader level={2} title="Set a policy" description="For your records only. Paid courses always run until their end date, even after someone leaves. Progress and certificates are always kept." />
+          <div className="grid gap-4 p-5">
             <Field label="Find company">{(p) => <Input {...p} value={cq} onChange={(e) => setCq(e.target.value)} />}</Field>
             <Field label="Company">
               {(p) => (
@@ -375,10 +510,10 @@ export function ConsoleCorporateCasesPage() {
           <TabsTrigger value="requests">Requests</TabsTrigger>
           <TabsTrigger value="departures">Departures</TabsTrigger>
         </TabsList>
-        <TabsContent value="requests" className="mt-5">
+        <TabsContent value="requests">
           <Requests />
         </TabsContent>
-        <TabsContent value="departures" className="mt-5">
+        <TabsContent value="departures">
           <Departures />
         </TabsContent>
       </Tabs>

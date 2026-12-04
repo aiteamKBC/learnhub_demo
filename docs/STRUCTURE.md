@@ -13,13 +13,39 @@
 | `commerce` | carts, coupons, orders, payments, refunds, plans, subscriptions, add-ons; selling programs (M21, `programs.py`: offers, intakes, live seats, module tokens, monthly plans) |
 | `corporate` | company course seats, live training, quotes, cancellations; program seats (M22, `program_seats.py`: company signup and the workspace gate, seat orders paid by card, allocation, swap requests, the line manager view) |
 | `payouts` | instructor payout accounts, earnings ledger, consumption, payouts |
-| `engagement` | reviews, Q&A, votes, announcements, notifications |
+| `engagement` | reviews, Q&A, votes, announcements, notifications, support tickets, help articles (M35, `help.py`; public on `/help`) |
 | `analytics` | rollups for dashboards (rebuildable, referenced by nothing) |
 | `platform` | settings, entitlements, webhook inbox, audit log, outbox, feature flags |
 | `integrations` (M17) | HR system connections (Breathe HR), imported people, departments, training records, leave, sync runs |
+| `inclusion` | the inclusion questionnaire (reference sections and questions) and learners' answers |
+| `quality` (M34) | provider-defined quality check forms, checks run on a programme, module or group, actions and sign-off (staff only, no `org_id`) |
 
 Dependencies only point upward: identity <- org <- catalog <- delivery <- learning <- compliance <- integrations;
 commerce, payouts and engagement may reference any of those; nothing references analytics.
+
+## Staff areas (M28–M35)
+
+Provider staff work in six **areas**, opened by permission codes, never by role names
+(`docs/features/role-areas-v1/plan.md`):
+
+| Area | Home | Opened by (`core/staff_perms.py` `AREA_ENTRY`) | Main job (`AREA_HOME`) |
+|---|---|---|---|
+| Curriculum | `/curriculum` | programmes, courses, cohorts, seat swaps, company live training | `programs.build`, `courses.manage`, `cohorts.manage` |
+| Teaching | `/teaching` | `groups.teach` | `groups.teach` |
+| People | `/people` | people, invites, roles, companies | `people.manage`, `people.invite`, `roles.manage`, `companies.manage` |
+| Finance | `/finance` | `finance.view`, `payouts.manage`, `companies.manage` | `finance.view`, `payouts.manage` |
+| Support | `/support-desk` | `support.manage` | `support.manage` |
+| Admin console | `/console` | `settings.manage`, `inclusion.view` | `settings.manage` |
+
+- **Backend:** every staff endpoint lives in `apps/platform/console/<topic>.py` on the one console router
+  (`/api/v1/console/...`). Guards: `staff(request, "<area>")` (the area's read code on GET, its change code
+  otherwise), `staff_any(request, *codes)` when two areas share a page, `has_perm` for parts of a page.
+  `core/tests/test_staff_areas.py` probes that each area is closed to the others.
+- **Frontend:** `pages/staff/<area>/` holds the pages, `features/<topic>/api.ts` the hooks, and
+  `pages/staff/StaffAreaShell.tsx` the shared layout (sidebar, art, "not part of your job" page). Menus:
+  `features/staff/nav.ts` (Curriculum to Support) and `features/console/nav.ts` (Admin). `lib/area-entry.ts` is
+  the small list the main bundle needs (Switch to, landing after sign-in); `lib/areas.ts` checks in development
+  that it agrees with the menus. Old `/console/...` addresses redirect to their new area (`app/staff-routes.tsx`).
 
 ## Inside each app
 
@@ -56,8 +82,8 @@ apps/<domain>/
 src/
   app/          providers (React Query), router
   api/          typed client (openapi-fetch) + generated schema.d.ts
-  features/     one folder per backend domain: components, hooks, types
-  pages/        route-level screens
+  features/     one folder per backend domain or staff topic: hooks (api.ts), small shared UI
+  pages/        route-level screens; pages/staff/<area>/ for the staff areas, pages/help/ for /help
   components/   shared UI and layout
   lib/          env and helpers
 ```

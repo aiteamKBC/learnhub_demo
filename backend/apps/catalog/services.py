@@ -530,7 +530,7 @@ def submit(*, version: CourseVersion, by, change_summary: str = "", requires_rec
         version.save()
         _tell_staff("staff_course_submitted", {"course": version.course.title,
                                                "name": by.full_name or by.email.split("@")[0]},
-                    url=f"/console/approvals?item={version.id}", dedupe=f"submitted:{version.id}")  # fmt: skip
+                    url=f"/curriculum/approvals?item={version.id}", dedupe=f"submitted:{version.id}")  # fmt: skip
         return version
     version.save()
     return _publish(version)
@@ -605,7 +605,7 @@ def _tell_instructors(course, code: str, context: dict, *, url: str, dedupe: str
 def _tell_staff(code: str, context: dict, *, url: str, dedupe: str) -> None:
     from apps.engagement import notify
 
-    notify.notify_staff(code, context, url=url, dedupe=dedupe)
+    notify.notify_staff(code, context, url=url, dedupe=dedupe, perms=("courses.manage",))
 
 
 def _publish(version: CourseVersion) -> CourseVersion:

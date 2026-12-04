@@ -2,6 +2,1428 @@
 
 Maintained by Claude Code (`/status`) and read by the planner session. Newest milestone first.
 
+## M40 Private intakes for businesses (2026-12-03; tests written, not run)
+
+Brief `docs/milestones/M40-private-intakes.md`, plan `docs/features/live-intakes-v1/plan.md` (L5, L9).
+Defaults built and listed for the client: questions 63 to 65 in `docs/client-questions.md`.
+
+**Built**
+- **Data (three migrations, add only; not yet run on dev).**
+  - `corporate 0024`: `IntakeRequest`, and the order status `quote` (a choices change, no SQL).
+  - `corporate 0025`: company-only RLS, and a composite key to the seat order.
+  - `engagement 0021` (insert only): `intake_requested`, `intake_quote_answered`, `intake_quoted`,
+    `intake_request_refused`.
+- **Company (Business > Seats > Your own intakes, owners and admins).**
+  - Ask for a live programme or module, with seats, the earliest start, and the days and times that suit.
+  - See the quote. Accept it and pay by card (Stripe Checkout) or by Stripe invoice. Decline (with a confirm
+    step), or withdraw a request before it is quoted.
+  - The dashboard's "Request your own intake" button now opens this page.
+- **Staff (Curriculum > Private intakes, `companies.manage`, with a nav count).**
+  - Build the private intake: a cohort with `private_org`, capacity = seats, never announced. Building also
+    needs `cohorts.manage`.
+  - Quote a total or a per-seat price, valid until a date before the start. Re-quoting is allowed until
+    the company answers.
+  - "Not possible", with a reason the company sees.
+- **Payment.**
+  - Card: the existing `program_seats` webhook.
+  - Invoice: `invoice.paid` with kind `private_intake`.
+  - Both end in the new `program_seats.settle`, which also marks the request paid.
+  - Once paid, the seats work like any others: allocate, weekly slots, swaps, M38 refunds.
+
+**Reviewer findings (all fixed)**
+- *High:* the company could book its own private intake at list price through the normal seat order,
+  skipping the quote. Private intakes are now left out of the seat catalogue, and the draft refuses them
+  (`private_intake`).
+- *High:* a paid invoice that matched no order was only logged.
+  - It now raises, so the webhook stores it for staff.
+  - The invoice is sent after the acceptance commits. Every Stripe step is keyed on the request and order,
+    so a retry never makes a second invoice or line.
+  - If Stripe fails, the company page offers "Send the invoice".
+- *Medium:* accepting a quote that staff had changed meanwhile. Accept now carries `quoted_at` and refuses a
+  newer quote (`quote_changed`).
+- *Medium:* an M38 cancel or move of a private intake left its unpaid quote payable. Quote orders' checkouts
+  are now closed and the request ends (invoice voided).
+- *Medium:* decline and withdraw left the empty private intake open. Every ending before payment now cancels it
+  when nobody is on it and no paid seats point at it.
+- *Medium:* an invoice id could be stored as the payment reference. Now empty, so a refund goes to staff
+  by hand.
+- *Low (fixed):*
+  - a card payment for a closed (expired) quote order raises;
+  - each row uses its own currency exponent;
+  - the "Confirming your payment" polling stops after a minute;
+  - the console tabs no longer flash the other tab's list.
+- *Low (kept):* the `?open=` in the staff notification link isn't read yet. The page still opens.
+- *Tests:* two tests that would have failed as written are fixed (an `assertRaises`, and unique intake names).
+
+**Verified**
+- ruff, `ruff format --check`, `makemigrations --check` and `manage.py check` clean.
+- `gen:api`, `tsc -b`, oxlint and `vite build` pass. Main chunk 225.5 kB (+0.7 kB: the new menu entries).
+- Tests written, not run: `apps/corporate/tests/test_private_intakes.py`, 13 tests.
+- Not checked: no screenshots, no E2E.
+
+**For the user:** run `corporate 0024`, `corporate 0025` and `engagement 0021` on dev. Until then the new pages
+fail on dev (the table doesn't exist yet).
+
+**Labels for the E2E rewrite:**
+- "Your own intakes", "Request your own intake", "Send request", "Accept quote", "Accept and pay",
+  "Accept and send invoice", "Decline quote", "Send the invoice";
+- "Private intakes", "Build intake", "Send quote", "New quote", "Not possible".
+
+
+## M39 Add a live seat (upgrade) (2026-12-03; tests written, not run)
+
+Brief `docs/milestones/M39-add-live-seat.md`, plan `docs/features/live-intakes-v1/plan.md` (L3, L8, Q-L5).
+Defaults built and listed for the client: questions 58 to 62 in `docs/client-questions.md`.
+
+**Built**
+- **Data (two migrations, add only; not yet run on dev).**
+  - `commerce 0014`: `ProgramOffer.upgrade_tier` (live offers only) and `OrderItem.is_upgrade`.
+  - `engagement 0020` (insert only): the `upgrade_paid_without_access` staff message.
+- **Selling.**
+  - `programs.upgradable()`: the learner's own access covers the offer's scope and they aren't in an intake.
+  - Checkout charges the upgrade price, in full only, and marks the line.
+  - Payment places the learner on their existing enrolment, so progress, source and owned modules stay.
+  - The intake's booking window and weekly slot rules still apply (Q-L5).
+  - The course page API gives each live offer an `upgrade_price` for viewers who qualify.
+- **Refunds.**
+  - A learner refund or an M38 intake cancel of an upgrade returns the upgrade price.
+  - It ends only the live place, and that intake's future workshop places go back.
+  - Recorded access stays.
+- **Screens.**
+  - Console › programme › Offers: "Upgrade price for recorded learners" on live offers, also shown in the table.
+  - Course page buy box: "Add a live seat", the upgrade price with the full price struck through, "Your progress
+    so far is kept", and the "Add my live seat" button.
+
+**Reviewer findings**
+- *Fixed (high):* the tests could not run. The buying tests' set-up moved into a `BuyingSetup` mixin, so nothing
+  runs twice.
+- *Fixed (high, money):* an upgrade paid after the recorded access ended bought the whole scope at the upgrade
+  price.
+  - It now gives nothing, and finance staff are told to refund it.
+  - A recorded line can't be refunded while an upgrade payment for the same programme is open.
+- *Fixed (medium-high):* refunding an upgrade could end a live place another paid line still pays for. It now goes
+  to staff in that case.
+  - A second live checkout closes the first one, so two live places can't both be paid.
+  - If the first was paid a moment ago, the second checkout is refused.
+- *Fixed (medium):* an upgrade refund now frees that intake's future workshop places. Programme-wide workshops stay
+  booked (`live.cancel_cohort_bookings`).
+- *For the client (medium):* a whole-programme owner can upgrade through a module's live offer, which makes the
+  whole programme live (client question 62).
+- *Fixed (low-medium):* an upgrade tier switched off later no longer blocks editing the offer.
+- *Fixed (low):*
+  - the upgrade price must be lower than the live price;
+  - the "Add a live seat" heading follows the chosen offer;
+  - refunds also refresh the player and live lists.
+- *Kept (low):* a learner still paying monthly sees the "paying monthly" note, not the upgrade.
+
+**Verified**
+- ruff and `ruff format --check` clean; `makemigrations --check` and `manage.py check` clean.
+- `gen:api`, `tsc -b`, oxlint and `vite build` pass (main chunk 224.8 kB, unchanged).
+- Tests written, not run: `apps/commerce/tests/test_program_upgrade.py`, 11 tests.
+
+**The user's answers (2026-12-03)** to client questions 58 to 62: the defaults for 58 to 61 stand. For 62, a
+whole-programme owner can make one module live.
+- `learning 0017` adds `Enrollment.live_modules`: NULL means everything they have is live; a list means those
+  modules only.
+- A live module line sets or extends the list; a whole-programme live line clears it.
+- Live sessions (`_owned_session_keys`), the tutor's register (`session_members`) and the player's join link follow
+  the list.
+- Refunding a module upgrade takes that module out, and ends the place when it was the last one.
+- The course page shows "Module A live in a cohort, the rest recorded" and still offers the other modules, or the
+  whole programme, live.
+- Test: `test_a_whole_programme_owner_makes_one_module_live`.
+
+**Migrations:** `commerce 0014` and `engagement 0020` were run on dev on 2026-12-03 with the user's agreement.
+`learning 0017` (one nullable column) was run on dev on 2026-12-03 with the user's agreement.
+
+**Labels changed for the E2E rewrite:** "Add a live seat", "Add my live seat", "Upgrade price for recorded learners",
+"No upgrade price".
+
+## M38 Weekly slots, moving intake and the minimum (2026-12-03; tests written, not run, per the user)
+
+Brief `docs/milestones/M38-slots-move-minimum.md`, plan `docs/features/live-intakes-v1/plan.md` (L1, L2, L6, L7;
+Q-L1 and Q-L4 answered on 2026-12-03).
+
+**Built**
+- **Data (WP1, add only; four migrations, not yet run on dev).**
+  - `delivery 0011`: `Cohort.slots_asked_at`, `minimum_decision`, `minimum_decided_at`, `minimum_decided_by`, `moved_to`,
+    `refund_issues` (the bookings still to refund after a cancel, with the reason).
+  - `commerce 0013`: `OrderItem.group` (the slot chosen at checkout).
+  - `corporate 0023`: `ProgramSeatLine.refunded_at`, `refund_ref`.
+  - `engagement 0019` (insert only): `intake_choose_slot`, `intake_choose_slot_company`, `intake_slot_given`,
+    `intake_moved`, `intake_cancelled`, `intake_below_minimum`, `intake_paid_after_cancel`.
+- **Choosing the slot (WP2).** `apps/corporate/live_intakes.py` (new) does the work; corporate sits above both kinds of
+  booking.
+  - Checkout needs a slot once the intake's groups are set (`choose_slot`, `slot_full`, `bad_slot`). An intake with no
+    groups yet books without one (`no_slots_yet` if one is sent). Payment places the learner in the chosen group, or the
+    one with most room if it filled meanwhile.
+  - Learner: `GET/POST /api/v1/corporate/intakes/programs/{id}` (`/slot`, `/move`). Change the slot until the intake
+    starts.
+  - Company (Q-L4): `GET/POST /api/v1/corporate/program-seats/slots`. The admin picks for each named person; managers
+    see their own people, read only.
+  - Staff: `GET /console/program-cohorts/{id}/live` and `POST .../ask-slots`. Asking again the same day tells nobody
+    twice; the next day it reminds them. The counts are of messages actually sent.
+  - Daily `corporate.place_due_slots` (06:11): after the slot deadline, up to and including the start day, anyone
+    without a slot gets the group with most room and is told. Every group full: cohort managers are told, with a link to
+    the intake (`/curriculum/cohorts/{id}`; the old link pointed to a page that doesn't exist).
+- **Moving intake (WP3).** A personal learner moves to a later announced intake with room, free, until their own
+  intake's booking closes. The order line follows them.
+- **The minimum (WP4).**
+  - Daily `corporate.intake_minimum_due` (07:13) tells staff holding `cohorts.manage` once per intake.
+  - `POST .../minimum-decision`:
+    - **run**;
+    - **move everyone** (seat lines and order lines follow; placed at once if the target's slot deadline has passed,
+      else they wait to choose; company learners are told their company chooses, and their admins are asked);
+    - **cancel and refund** (needs `finance.manage` as well).
+  - Cancelling records the decision, closes open Stripe checkout pages for the intake, then a task
+    (`corporate.refund_cancelled_intake`) refunds one booking at a time, each in its own transaction:
+    - one-off payments refund the line;
+    - monthly plans refund every payment (an invoice reference is resolved to its payment intent) and the plan is
+      cancelled;
+    - company lines refund the line, release the seats, free seats held for invites and cancel open swaps.
+    - A place that shares its access with other purchases, or has no Stripe payment, goes to the to-do list with the
+      reason. So does a Stripe failure.
+  - `POST .../refunded-by-hand` (`finance.manage`): records a refund made outside the app and ends the place.
+  - A payment that lands after a move follows the learners to the new intake. One that lands after a cancel is kept,
+    listed to refund, and staff are told (personal checkout and company seat orders).
+- **Screens (WP5).**
+  - Course page buy box: a weekly class time picker (`SlotPicker`), or "We'll ask you to choose".
+  - Course page, enrolled: "Your live place" (`MyLivePlace`), with "Choose a time" / "Change time" and "Move intake"
+    in centred dialogs.
+  - `/business/program-seats`: a "Weekly class times" card. Refunded seat lines leave the seat list, and the order
+    history shows "Refunded" or "Partly refunded".
+  - `/curriculum/cohorts/:id`:
+    - "Waiting for a weekly slot (n)" with "Ask them to choose" / "Remind them";
+    - the below-minimum card and the decision dialog (the cancel option shows only with refund rights);
+    - after a cancel, "Making the refunds" (refreshes every 3 seconds until each booking is done or has a reason), then
+      "Refunds still to do" with "Try again" and "Refunded by hand";
+    - a line recording the decision.
+  - Loading, error and empty states on all four; arrow keys in the slot and decision radio groups (`lib/radio.ts` now
+    skips disabled options).
+
+**Reviewer findings, all fixed**
+- *High.* Refunds ran inside the request's single transaction, so a retry after a later failure could refund twice.
+  Now each booking commits on its own after the decision, and `gateway.refund_once` tags each Stripe refund with a key
+  and returns the existing one instead of making another. A charge already fully refunded counts as done.
+- *High.* A refunded seat line could still be used. `_paid_line`, `_give`, the catalogue, the setup wizard and
+  `upcoming_intakes` now skip refunded lines; `refunded_at` is in the API.
+- *High.* Cancelling (moving money) needed only `cohorts.manage`. It now also needs `finance.manage`.
+- *Medium:*
+  - no way to record a manual refund: added "Refunded by hand";
+  - monthly payments stored by invoice id couldn't be refunded: they are resolved;
+  - places combined with other purchases were refunded wholesale: now by hand;
+  - the deadline job skipped the start day: fixed;
+  - bookings without a group skipped the cohort lock: `placement.book_cohort` takes it and checks capacity;
+  - late payments after a cancel or move: handled;
+  - missing error and loading states: added.
+- *Low:*
+  - "Ask again" repeated messages: daily dedupe;
+  - moved company learners got the learner wording and their admins weren't told: fixed;
+  - off-by-one in `minimum_due` when no closing date is set: fixed;
+  - the Order wasn't locked while refunding: fixed;
+  - only the first refund reference was kept: all are kept;
+  - no arrow keys in the radio groups: added.
+
+**Verified**
+- `ruff check` and `ruff format --check` clean; `makemigrations --check` clean; `manage.py check` clean.
+- `npm run gen:api`, `npx tsc -b`, `npm run lint` (oxlint) and `npx vite build` pass (main chunk 224.8 kB, unchanged).
+- **Tests run on 2026-12-03 at the user's request: all 35 M37 and M38 tests pass** (`apps/delivery/tests/test_live_intakes.py`,
+  `apps/corporate/tests/test_live_intakes_m38.py`). The first run found 11 test-code mistakes and one real bug: a
+  learner moving intake locked the intake row with FOR UPDATE, which RLS hides from learners, so every move failed
+  with "Not found". `move_self` now takes the advisory cohort lock, like placement. Covered
+  (`apps/corporate/tests/test_live_intakes_m38.py`: checkout slots, choosing and the deadline,
+  moving, company slots, minimum run/move/cancel, retry, finance rights, refunded by hand, late payment, `refund_once`).
+  The commerce `buy()` helper now sends a slot.
+- Not yet checked in the browser: needs the four migrations on dev.
+
+**For the user**
+- Migrations run on dev on 2026-12-03 with the user's agreement (delivery 0011, commerce 0013,
+  corporate 0023, engagement 0019; all add only). Read paths checked against dev data.
+- Celery beat gains `place-due-slots` and `intake-minimum-due`. The refund task runs on the worker, or inline without
+  Redis.
+
+**Labels changed for the E2E rewrite:** "Ask them to choose" / "Remind them", "Decide", "Making the refunds",
+"Refunds still to do", "Try again", "Refunded by hand", "Mark as refunded".
+
+## M37 Announce live intakes (2026-12-03; tests written, not run, per the user)
+
+Brief `docs/milestones/M37-announce-intakes.md`, plan `docs/features/live-intakes-v1/plan.md` (L1–L12, Q-L1–Q-L5).
+M38–M40 (slot choice, upgrade, private intakes) are not built, but nothing here blocks them.
+
+**Built**
+- **Data (WP1, add only).**
+  - `delivery.Cohort` gains `booking_opens_on`, `booking_closes_on`, `min_learners`, `announced_at`, `announced_by`,
+    `slot_deadline` (M38) and `private_org` (M40). Check constraints: booking closes on or after it opens, and on or
+    before the start date; the minimum is at least 1.
+  - New `delivery.IntakeInterest` (`delivery.intake_interests`): programme, lower-case email (checked), user, consent
+    date, unique random unsubscribe token, last told date, and `last_told_cohort` (an extra nullable column, so an
+    email-only row is told once per intake). One row per programme and email.
+  - RLS: `rls.staff_only` (like the raw webhook tables). The public sign-up, unsubscribe and token lookup run their one
+    statement under `tenant_context(staff=True)` in `apps/delivery/services.py` / `selectors.py`.
+  - Wording (insert only): `intake_announced` and `intake_dates_changed`, both with an email copy. Also added to
+    `apps/engagement/wording.py`, so staff can edit them in Communications.
+- **Staff: intake settings and Announce (WP2).** `backend/apps/platform/console/programs.py`, rules in
+  `apps/delivery/services.py`.
+  - The cohort create and PATCH endpoints take the four intake fields (null clears). The rules give readable errors:
+    `bad_booking_window`, `bad_minimum` (also more than the places), `bad_slot_deadline` (after the start date).
+  - The cohort detail returns them, plus `booking_open`, `announced_at`, `announced_by_name` and `private_org_name`.
+    The programme's cohort rows return `announced_at`.
+  - `POST /console/program-cohorts/{id}/announce` (`cohorts.manage`):
+    - once only (`already_announced`);
+    - never a private intake (`private_intake`);
+    - planned or open only (`cohort_not_open`);
+    - not when the start date has passed (`no_start_date`).
+    It sets `announced_at`/`by`, writes `cohort.announce` to the audit log and queues `delivery.announce_intake` after
+    commit.
+  - `GET /console/program-cohorts/{id}/announce-audience`: the counts for the confirm dialog (interest list, recorded
+    learners, company admins).
+  - Moving the start date or booking window of an announced intake tells everyone booked on it
+    (`intake_dates_changed`, link `/learn/<slug>`, deduplicated per intake and day).
+  - Screens:
+    - the new-cohort dialog (programme page) and "Edit details" on the cohort page have a "Booking" block (opens,
+      closes, minimum learners); "Slot deadline" shows only once the cohort has groups;
+    - the cohort page has a "Public intake" card (booking window and an open/closed badge, minimum, slot deadline,
+      "Announced on … by …") with an **Announce** button;
+    - the confirm dialog loads the three counts;
+    - the programme's cohort table shows an "Announced" badge.
+- **Public (WP3).**
+  - `commerce.programs.intakes(public=True)`: announced, non-private intakes that are still to start (or still
+    booking), **with or without groups**. Each one carries `booking_opens_on`, `booking_closes_on`, `booking_open`
+    (inside the window and the status takes learners), `places_left`, `has_groups`, and groups with weekday, times,
+    `tutor_name` (only when a tutor is set, Q-L2) and `full`.
+  - Without `public`, checkout and company seat orders work as before: intakes with groups, announced or not.
+    Another company's private intake is never included (`org_id` lets M40 in). Both checkouts now refuse a set
+    window that isn't open (`booking_closed`). An empty window changes nothing.
+  - Catalogue cards (L11): "from £X" counts recorded offers only. A programme with no recorded offer gets
+    `live_only` and `next_intake_on`; its card shows "Live intake" plus "Starts 12 Jan" or "Dates coming soon", and
+    never the course's own price.
+  - `POST /catalog/programs/{id}/interest` (public, `SIGNUP_THROTTLES` = 5 a minute per address, the
+    `LOGIN_THROTTLES` pattern in `core/throttles.py`):
+    - signed in, it uses the account's email;
+    - otherwise it needs an email and `consent` (`consent_required`, `bad_email`);
+    - it always answers `{"ok": true}` and never adds a second row;
+    - a later signed-in sign-up takes over an earlier email-only row.
+  - `GET /catalog/interest/unsubscribe?token=` only looks (mail scanners open links). `POST` with the same query
+    removes the row. Both answer `{found, program_title}`.
+  - Programme page (`pages/CoursePage.tsx`, new `features/catalog/LiveIntakes.tsx`):
+    - a live intake banner in the header ("Next live intake starts 12 January. Booking closes 15 December. 8 places
+      left." / "Booking opens 1 November." / "Live intake: dates coming soon.");
+    - the "Live intakes" section lists each intake with a status badge, dates, booking line and weekly group slots
+      (day, time, tutor);
+    - with no intake open for booking it shows "Dates coming soon" (if none is announced) and the "Tell me about the
+      next intake" form: one button when logged in; an email and a consent tick (linking `/privacy`) otherwise.
+  - Buy box (`ProgramBuy.tsx`): only intakes that are open, have groups and have room can be picked (the others are
+    shown disabled with the reason). A live offer with no such intake shows **no buy button** (L12), just "No intake
+    is open for booking yet" or "Live dates coming soon" with a link to the section.
+  - New public page `/interest/unsubscribe` (`pages/InterestUnsubscribePage.tsx`, art `signal`, drawn by the page
+    because the public layout has none). It shows a confirm step, then "You're unsubscribed"; plus incomplete,
+    already-used, loading and error states.
+- **Telling people (WP4).** `services.tell_intake_announced`, run by the Celery task `delivery.announce_intake` (3
+  retries). Everyone hears once per intake (`notify` dedupe `intake:<id>`; interest rows remember the intake):
+  1. **The interest list**, in batches of 500 (`select_for_update(skip_locked)`).
+     - Rows with an account (or whose email matches an active account) get `notify` with an email copy.
+     - Email-only rows get the same editable wording through Django's mail backend (the Microsoft Graph backend,
+       `core.mail`), with the programme link and their own unsubscribe link.
+     - Nothing is emailed when "Send email copies" is off or the wording is switched off; those rows stay untold.
+  2. **Learners with an active personal recorded enrolment** (any module, not placed in an intake): `notify`, link
+     `/courses/<slug>`.
+  3. **Owners and admins of companies with paid programme seat lines** on the programme: `notify`, link `/business`.
+
+  Only counts are logged.
+- **Business notice (WP5).**
+  - `GET /org/upcoming-intakes` (same role as the dashboard: managers and up; `can_book` is true for admins): the
+    announced public intakes of programmes the company has paid seats on, soonest first, with booking window, places
+    left, `has_groups` and the programme slug.
+  - Dashboard card "Upcoming live intakes" (`features/org/UpcomingIntakes.tsx`, in the right column of
+    `/business`):
+    - **Book seats** links to `/business/program-seats/buy` (admins, open intakes with groups and room);
+    - **Request your own intake** is disabled with the hint "Coming soon" (M40);
+    - loading, empty and error states.
+- **Staff see and export the interest list (plan M37, added on request).**
+  - `GET /console/programs/{id}/interest?cursor=&limit=` (keyset by id, newest first): email, name when it is an
+    account, signed-up date, last told date, and `total`.
+  - `GET /console/programs/{id}/interest/export.csv` (the `csv_response` pattern, left out of the schema like the
+    other console exports). Every download writes `intake_interest.export` to the audit log with the row count.
+  - Both need `cohorts.manage` (the narrower permission: programme reads also allow `programs.build`).
+  - Screen: the programme page's Cohorts tab has an "Interest list (N)" card under the cohorts table (cohort
+    managers only), with "Load more", "Download CSV", the empty state "Nobody has asked yet", and loading and error
+    states (`pages/console/programs/InterestList.tsx`).
+- **Retention (WP6, Q-L3).** The daily beat `prune-intake-interest` (04:23 UTC) runs `delivery.prune_intake_interest`.
+  It removes rows 730 days after `last_told_at`, or after `created_at` if never told, and logs a count only.
+- **Seed:** `seed_programs` marks the coming (not running) intake as announced, without telling anyone, so the demo
+  programme page has a live intake.
+
+**Migrations for the user to run (add only)**
+- On dev first, then production: `python manage.py migrate --database owner`.
+  - `delivery 0009_live_intakes`: 7 nullable columns on `cohorts`, 3 check constraints (existing rows pass, all
+    null), the new `intake_interests` table and its index.
+  - `delivery 0010_intake_interest_security`: FORCE RLS, staff only.
+  - `engagement 0018_intake_templates`: inserts 2 wording rows (`get_or_create`).
+- **Dev: done on 2026-12-03 (user OK).** All three migrations were applied. The catalogue and programme pages answer
+  200 again.
+- **Production: still to run, with the user's OK.** Until `0009` is run, every page that reads cohorts answers 500
+  (programme pages, cohort pages, checkout, the player for programmes), because Django now selects the new columns.
+  Run it in the same deploy as the code.
+- **Existing intakes (user decision 2026-12-03: "mark them announced, tell nobody").**
+  - On dev, a one-off update marked the 4 public intakes that are planned or open with a future start as announced,
+    with no messages.
+  - Do the same on production after its migration. The condition is `announced_at` empty, `private_org` empty, status
+    planned or open, and a start date of today or later; it sets `announced_at` to now.
+  - Note: an announced intake only shows publicly on a programme with a **live** offer. None of the dev programmes
+    has one yet, so staff add a live offer on the programme's Offers tab first.
+
+**Tests written (not run yet)**
+- `apps/delivery/tests/test_live_intakes.py`:
+  - the date rules, on create and patch, with null clearing;
+  - staff permissions: tutor and plain staff get 403 on create, patch, announce and audience;
+  - Announce once only, never private, never cancelled or running, and audit logged;
+  - the announcement reaches the interest list (account and email-only), recorded learners and a company owner
+    exactly once each, with the right links, and a retried job tells nobody again;
+  - changed dates tell booked learners once a day, and only after announcing;
+  - private and unannounced intakes are never public; intakes without groups are listed; tutor names; checkout is
+    refused outside the window;
+  - cards show the recorded offer only, and "Live intake" with the next date;
+  - the interest sign-up: same answer for a known email, no duplicates, consent, the list is invisible to a learner's
+    request, and an unknown programme gives 404;
+  - unsubscribe: looking changes nothing, removing works, a second use returns `found: false`;
+  - the retention job;
+  - the business endpoint shows only the company's programmes, other companies see nothing, learners get 403, and
+    managers can't book;
+  - the console interest list: cohort managers only, keyset pages with the total, and the CSV export (header, rows,
+    audit entry).
+- `apps/commerce/tests/test_program_buying.py`: its intake is announced in `setUp` through the console endpoint.
+
+**Review fixes (2026-12-03, tests written, not run)**
+- Decision: **announced means bookable.** Personal checkout, the company seat catalogue and company seat orders
+  (`_price`, so draft and checkout) accept only announced public intakes, plus the company's own private intake.
+  - Still allowed: a learner already in that intake (another live module, no window check either), and a company
+    whose open (draft or pending) order already names the intake (the window is still checked).
+  - Staff placement in the console is unchanged.
+  - So on production, run the "mark existing intakes announced" update with the migration, or live places can't be
+    bought there.
+- High:
+  - The sign-up throttle has its own scope (`signup`, by IP). Page loads no longer use up the 5 a minute.
+  - A retried announcement never emails anyone twice: each batch claims its rows and commits, then sends; only the
+    failed messages are given back, and the job raises so Celery retries just those.
+  - A learner already in an intake can buy another live module for it after booking closes.
+- Medium:
+  - Erasing an account (`identity.services.anonymize`) deletes its interest rows, by account or by email.
+  - Signed-in people on the list see "You're on the list" with **Stop telling me** on the programme page
+    (`GET /catalog/programs/{id}/interest/me`, `DELETE /catalog/programs/{id}/interest`). It also shows when an
+    intake is open, so people can still leave.
+  - Their announcement notification adds "To stop these messages, choose Stop telling me on that page." This goes in
+    through `{action}`, so no wording migration was needed. Email-only rows already get an unsubscribe link.
+  - Client question 57 (double opt-in) added. Default: single opt-in with the consent tick.
+  - A card is "live only" when the programme has an active live offer and no active recorded offer.
+  - An intake without groups never says "Booking open": the programme page says "Groups are being set. Booking opens
+    soon." with an "Opens soon" badge, and the business card says "Opens soon".
+- Low:
+  - The console mail log shows a count and masked addresses (`j***@example.com`).
+  - Weekday-proof test dates: the booking-window fixture opens "tomorrow", not "the day before the start".
+  - The past-start error is now `intake_started` ("This intake has already started…"); `no_start_date` is only for a
+    missing date. The frontend had no mapping to change.
+  - The cohort page "Announced" date and the interest list dates use `shortDate` (local time, preference aware).
+  - `upcoming_intakes` runs a fixed 5 queries, whatever the number of programmes (`intakes()` takes
+    `program_ids=`).
+  - The business card is hidden when the company has no paid programme seats (`has_programmes` on the endpoint).
+- Tests added:
+  - `test_program_buying.py`: setUp announces through the console endpoint; an unannounced intake is refused and
+    works once announced; the learner already in the intake adds a live module after booking closes.
+  - `test_program_seats.py`: `SeatBase` announces its intake (`announce_spring`; the M37 tests turn it off).
+  - `test_live_intakes.py` `ReviewFixesTest`: page loads then sign-ups (429 only on the 6th); a partial mail failure
+    then a retry with no re-send; erasure; Stop telling me; the company catalogue hides unannounced and other
+    companies' private intakes; company `booking_closed` on draft and checkout, and a draft line keeps its intake;
+    changed dates reach company-seat learners; the upcoming-intakes query count stays fixed.
+- Migrations: **none new.**
+- Changed labels for the E2E rewrite: "Stop telling me", "You're on the list.", "Opens soon", "Groups are being set.
+  Booking opens soon."
+
+**Checks run**
+- ruff check and format: clean.
+- `makemigrations --check`: clean.
+- `npm run gen:api` (against the running server), `tsc -b` and `vite build`: pass.
+- oxlint: no new warnings.
+- The main entry is 224.0 kB after the review fixes (+1.3 kB in all: the new public route).
+- Not run (user rule): backend tests, E2E, the phone check and screenshots.
+
+**E2E rewrite list (M37)**
+- Programme page:
+  - live intakes are listed only once announced; the "Intakes" section is now "Live intakes";
+  - "No intakes are open right now. Check back soon." is replaced by "No intake is open for booking yet" / "Live
+    dates coming soon", and the buy button is hidden;
+  - intake options say "booking opens …", "booking closed", "groups not set yet" or "full".
+- Catalogue: a live-only programme card shows "Live intake" instead of a price.
+- Cohort page:
+  - a new "Public intake" card and an "Announce" button (confirm "Announce intake");
+  - "Cohort details" is a wider dialog with a "Booking" block, and its button "Save" is now **"Save cohort"**.
+- New cohort dialog: a "Booking" block.
+- Business dashboard: a new "Upcoming live intakes" card.
+- Programme page (console), Cohorts tab: a new "Interest list" card under the cohorts table.
+- Any script that books a live place or company live seats must announce the intake first, or leave the window
+  empty.
+
+**Not built, or open**
+- `private_org` can't be set through the API yet (M40); tests set it directly.
+- Booking before the groups exist, and choosing the slot (M38). The page says "Booking starts once they are."
+- "Recorded learners" means personal enrolments only. Company learners are reached through their admins.
+- The privacy link is `/privacy`: the brief named `/legal/privacy`, which doesn't exist; `/privacy` is the
+  privacy policy route.
+
+## M36 Clean-up and polish (2026-12-02, in progress; tests and E2E to run later, per the user)
+
+**Done**
+- **Dead code removed.**
+  - Frontend:
+    - hooks `useUpdateBonusCampaign`, `useCnUpdateCohort`, `useCnUpdateSession`, `useMeetingsStatus`,
+      `usePayoutAccount`, `useSetPayoutAccount`;
+    - helpers `pct` and `findLecture`, and the `MenuGroup` export;
+    - eight unused `Cn*` types.
+  - Backend console endpoints nothing called: `GET /console/activity`, `POST /console/courses/{id}/unpublish` and
+    `/delete` (the screens use `/status` and the bulk action), `DELETE /console/coupons/{id}`,
+    `GET /console/subscription-payments`.
+  - Kept, as features without a screen yet: `POST /console/corporate/cancellations/{id}/postpone` and
+    `POST /console/corporate/allocations`.
+  - Only tests still use: `/console/overview`, `/review/courses`, `platform-fee`, `/users*` and the `/payouts` list.
+- **Staff alerts go to the right people.** `notify_staff(..., perms=(...))` tells only the staff whose roles hold
+  the code, plus superusers; if nobody holds it, everyone hears, so an alert is never lost.
+  - Tickets and reports go to `support.manage`, payouts to `payouts.manage`, refunds and exchange rates to finance,
+    course and template submissions to `courses.manage`, instructor applications to `people.manage`, and health to
+    `settings.manage`.
+  - Their links now point to the area routes; old `/console/...` links still redirect.
+  - Test: `apps/engagement/tests/test_notify_staff.py` (not run).
+- **No side panels (user, 2026-12-02).**
+  - `DialogContent` is always a centred modal (`size="sm|md|lg|xl"`): the title bar stays put and the body scrolls
+    inside it.
+  - The 17 side sheets and the console `DetailSheet` are now modals.
+  - Both phone navigation drawers are now a pop-up menu (`MenuPanel`).
+  - The slide animations are removed from `index.css`.
+- **Frontend polish (code review of every page).** The standard is in `frontend/README.md` ("Spacing, type and
+  layering", "Modals and menus"); six reviewers applied it area by area. Mainly:
+  - section rhythm `grid gap-6`;
+  - off-scale sizes removed (12.5, 12, 10 px);
+  - tracked capitals that no mockup shows removed;
+  - card radius and shadow made consistent; hover lifts only on link cards;
+  - every fill takes 300 ms with a reduce-motion opt-out;
+  - dialog footers made the same;
+  - focus rings on custom clickable rows;
+  - 40 px tap targets on phones;
+  - numbers right-aligned and tabular;
+  - z-index fixed on the compliance matrix's sticky header.
+  - Shared components:
+    - `PageHeader` no longer doubles the gap inside a grid;
+    - `CardHeader level={2}`;
+    - `Th`/`Td numeric`;
+    - inputs are 16 px on phones (no iPhone zoom);
+    - the tab underline respects reduce motion.
+  - No visible text, labels or roles changed (the E2E scripts select by them).
+- **Two company actions now have screens** (the endpoints existed with nothing using them):
+  - **Give a seat** (Company packages → a package → "Give a seat"): staff pick from the company's own people.
+    - New `GET /console/companies/{id}/members?q=&seat_purchase_id=`; whoever already holds a seat from that
+      package shows "Has a seat".
+    - The seat "Move" picker uses the same list. Before, it searched every learner on the platform, so it could
+      offer people the server then refused.
+  - **Move places to another date** (Refunds and departures → a postponement request → "Move places").
+    - Each request now carries its `booking`: the cohort, course, start date, places paid and places with
+      nobody named yet.
+    - Staff pick another open date of the same course with room, and the number of places; the request becomes
+      processed.
+    - "Approve" is no longer offered on postponements, because approving alone never moved a booking and then
+      left the request stuck.
+  - Tests: `apps/platform/tests/test_m36_company_actions.py` (not run). Smoke-tested read-only on dev: 200,
+    8–9 queries.
+- **E2E scripts: no longer a constraint (user, 2026-12-02).** The UI is restructured and reworded freely; the
+  scripts will be rewritten later. Flows whose labels or structure changed are listed under "E2E rewrite list" below.
+- **e2e branch:** every migration it was missing has been applied (13, all add-only).
+- **UI restructure pass (user, 2026-12-02: "a better restructure even if it will spoil the e2e scripts").** Six
+  parallel passes, code only, with no screenshots yet. No API, route or data-hook logic changed.
+  - **Staff area homes** (`features/staff/hub.tsx`): every area home has the same shape:
+    - the header and the main action;
+    - a row of figures;
+    - "Needs attention" in the main column and "Go to" on the right.
+    The People, Support, Finance, Admin, Teaching and Curriculum homes now follow it, and `HubCards` is shared.
+  - **Console:**
+    - `DetailSection`, `DetailActions` (risky actions set apart) and `BulkBar` are new in `features/console/ui.tsx`.
+    - The course, student, instructor, promotion and plan modals are grouped into sections.
+    - Payouts Overview follows mockup 33, and the schedule is read-only there (it is edited under Settings).
+    - In a sales order, each item is refunded on its own.
+    - Programme cohorts set a module's start date through a small dialog, not a form under every module.
+    - "Remove employee and release seats" ran with no confirmation. It is now "Record departure" and asks first.
+  - **Studio:**
+    - The dashboard follows mockup 19, with two columns.
+    - The builder has a "Review and submit" header button that counts what is left to fix.
+    - The Pricing tab has a save row per card.
+    - Payouts follow mockup 31.
+    - Students has four stats and keeps its filters in the address.
+    - Marking has a kind filter.
+  - **Business:**
+    - Pages renamed to plain names ("Course seats", "Order history", "Training overview").
+    - The dashboard's "Overdue and expired" section.
+  - **Public and learner:**
+    - Clearer headings and empty states on the catalogue, course, cart, checkout, help, verify, invite, plan, wallet and token pages.
+    - The quiz and assignment buttons name their action.
+  - **Everywhere:**
+    - Buttons name their action, and middle-dot meta strings became plain sentences.
+    - UI text uses "programme" and "log in".
+    - The product name comes from the platform settings, never the literal "LearnHub" (the product is sold to other providers).
+  - **Follow-ups done after the pass:**
+    - `components/ui/filter-chips.tsx` (`FilterChips`) replaces the four hand-written pill groups (studio courses,
+      dashboard and marking, console approvals). Pills are 40 px tall on a phone.
+    - `StatCard` takes `to`: the whole card links to the list behind the number. The Teaching figures link again.
+    - The console people page is called "Learners" everywhere (it was "Student management" beside a "Learners" switch).
+    - **Attention lines open exactly what they count** (small, additive API):
+      - `GET /console/tickets?unassigned=true` lists tickets nobody holds, and the ticket list has an "Assigned"
+        filter (Anyone, Assigned to me, Nobody assigned).
+      - The Support home's "unassigned" and "urgent" counts now cover every unresolved ticket, including those
+        waiting on the customer, the same as the list's default filter.
+      - `GET /console/people/staff?no_role=true` lists active, non-super staff with no role. The role filter has a
+        "No role" option, and the People home links to it.
+      - Test: `apps/platform/tests/test_m36_list_filters.py` (not run).
+  - **Not yet acted on (suggestions):** `CardHeader` with an `icon`; a hint `tone` on `StatCard`.
+- **The missing data APIs (user, 2026-12-02: "build the missing data APIs too").** All additive; no migration.
+  Tests are written but not run.
+  - **Studio** (reads in the new `apps/catalog/studio_selectors.py` and `apps/payouts/selectors.py`; schemas in
+    `studio_schemas.py`):
+    - `GET /studio/courses` rows add the thumbnail, category, section and lesson counts (live version, or the
+      newest for a draft) and `sales` (paid minus refunded, from the instructor's own earnings). Fixed 4 queries.
+    - `GET /studio/dashboard` adds this month against the same days of last month: earnings, new students and sales.
+    - `GET /studio/revenue?days=7|30|90|365` adds `period`: earned, gross, sales and refunds for the range and
+      the range before it. Any other value answers 400.
+    - New `GET /studio/transactions` (keyset): the instructor's own sales and refunds. Buyers show by first name
+      or initial only, never email.
+    - New `GET /studio/activity?limit=` (at most 20): enrolments, reviews, questions and hand-ins on their courses,
+      first names only.
+    - `GET /studio/courses/{id}/students` adds the email (as mockup 24), quizzes passed, assignments done and the
+      certificate state. Fixed 5 queries.
+    - New `GET /studio/courses/{id}/students/{enrollment_id}`: one learner's progress by section, quiz and
+      assignment results, certificate and recent activity. 404 unless they are a personal learner on that course
+      and the caller can edit it.
+    - Payout requests and `/studio/payouts` add `earnings_from`/`earnings_to`, worked out from the earnings each
+      one settles.
+    - Screens:
+      - the dashboard has trends, a Sales card, course covers and counts, and a Recent activity card;
+      - My courses has a Sales column;
+      - Sales and earnings has a period picker, trends and a Recent transactions table;
+      - Students has a Certificates card, new columns and a centred learner modal (`?learner=`);
+      - Payouts has an "Earnings period" column.
+    - Tests: `apps/catalog/tests/test_studio_insights.py`, `apps/payouts/tests/test_payout_periods.py`.
+    - Not built:
+      - a rating trend (a month of reviews is too few to compare fairly);
+      - mockup 24's Message and Export buttons and its two extra tabs (no backend);
+      - mockup 19's students donut;
+      - company learners on the studio students list (their progress belongs to the company, as before).
+  - **Console and learner:**
+    - `GET /console/orders` and its CSV take the overview's `range` (or `custom` with `start`/`end`). The Sales
+      Overview's order list follows the range, and the Orders tab has its own range ("All dates" by default).
+    - `GET /console/subscription-events` and `GET /console/invoices` take `plan`. The plan modal's links pass it,
+      and both tabs have a Plan select.
+    - `GET /console/companies?billing=awaiting_payment|payment_failed` uses one helper, `billing_filter`, that the
+      People home counts with as well. The People home adds "failed subscription payment" and "learners
+      suspended" lines that open exactly those lists.
+    - `SubscriptionOut` and the token `ActiveSubOut` add the price (`subscription_prices` in
+      `commerce/selectors.py`): the plan price for the currency times the seats. The learner subscription card
+      shows it as "Price" (mockup 06).
+      - **Rule:** if the plan's price was changed after the subscription started, the price is left out. Stripe
+        keeps billing the old price, so showing the new one would be wrong. A 2-minute margin allows for clock
+        skew.
+      - Storing each subscription's own price would need a new column (a migration); not done.
+    - Test: `apps/platform/tests/test_m36_more_filters.py`.
+- **Checks run:** `tsc -b`, oxlint (no errors), `vite build`, ruff and `makemigrations --check` all pass. Entry chunk
+  222.67 kB.
+
+**E2E rewrite list** (labels or structure changed; every script needs checking anyway):
+- Company packages → package detail: the "Give a seat" panel is new; "Move" now asks "Why is the seat moving?"
+  then searches the company's people ("Move here").
+- Refunds and departures: postponements show "Move places" instead of "Approve".
+- Every side panel is now a centred modal, and the phone navigation is a pop-up menu (the dialog roles are
+  unchanged).
+- **Business:**
+  - Dashboard "Needs attention" → "Overdue and expired"; "Export CSV" → "Download CSV".
+  - Requirements:
+    - "New requirement" → "Add requirement";
+    - "Matrix" → "See who";
+    - "Extend" → "Extend due date".
+  - Page names:
+    - Seats → "Course seats";
+    - "Buy more seats";
+    - Orders → "Order history";
+    - "Company training" → "Training overview";
+    - "Program seats" → "Programme seats".
+  - Locations and teams renamed.
+  - People filters "Filter by location or team" and "Filter by access"; the Assign step is now "People".
+- **Public and learner:**
+  - Cart and checkout: "Pay £X"; checkout fields are labelled.
+  - Support: "Contact support" and "Send request"; Certificates: "Download".
+  - Player: "Previous lecture"/"Next lecture" and "Programme content"; My learning: "Start course".
+  - Help:
+    - "Everything" → "All topics";
+    - "Show more" → "Show more articles";
+    - "Still stuck?" → "Didn't find your answer?";
+    - the "Categories" label → "Topics".
+  - Verify: "Check" → "Check code", with a new title "Check a certificate".
+  - Invite:
+    - "Create an account to accept";
+    - "Log in to accept";
+    - "Log out and use another account";
+    - "Go to {platform}".
+  - Plan:
+    - "Unlimited personal plan" → "Unlimited plan";
+    - "Manage / resume" → "Manage or restart";
+    - "Choose monthly/yearly billing".
+  - Wallet:
+    - "Your token wallet" → "Token wallet";
+    - tabs "Grants"/"History" → "Your tokens"/"Activity";
+    - "Go to wallet" → "Open my wallet".
+  - Buy tokens: "Or choose your own amount", "How much to spend (GBP)".
+  - Bundles: the disabled "Already yours" button → a link to My learning.
+  - Quiz: "Previous question"/"Next question"; assignment: "Submit assignment".
+  - Login: "Stay logged in as …"; maintenance: "Staff log in".
+  - The home, catalogue, course and thank-you pages have restructured headings.
+- **Studio:**
+  - Builder:
+    - the tab "Publish" → "Review and submit" (or "Review and publish"), plus a header button with the same name;
+    - the locked-curriculum banner → "Create new draft" or "See review status".
+  - Dashboard: the "To mark" and "Unanswered" stats are gone (use Needs attention).
+  - Revenue:
+    - "Sales & earnings" → "Sales and earnings";
+    - "Pending" → "Your share";
+    - "Earnings by course" → "Top courses".
+  - Payouts: "Add" → "Add method".
+  - Pricing: "Save company sales".
+  - Coupons: "Create coupon"; "Off" → "Turned off".
+  - Details: "Undo" → "Discard".
+  - Marking:
+    - "To mark, oldest first";
+    - "Return to try again";
+    - "Back to the list";
+    - "Previous/Next piece of work".
+  - Certificate: "Design a certificate".
+  - Students: "Enrolled"; the "Average progress" stat removed.
+- **Staff areas:**
+  - The People and Support homes lost their hub cards (use "Go to" or the attention lines), and Curriculum's "Quick links" → "Go to".
+  - Finance:
+    - "Finance overview" → "Finance";
+    - "See orders";
+    - card titles are `h2`.
+  - Teaching:
+    - "Next 7 days";
+    - "See all";
+    - "Open timetable";
+    - the four figures link to My groups, Timetable, Registers and Marking;
+    - "You have no groups yet".
+  - Admin:
+    - "Platform health" is an aria-label;
+    - "Open audit log";
+    - "Details" → the Integrations link.
+  - The sub-hub cards lost their "Open" text.
+  - "Holiday calendars and closures" → "Closures and holidays".
+  - Staff: "Reactivate" → "Restore access".
+  - Registers: "Done" → "Taken".
+  - Quality checks: "See check forms" and "Start a check".
+  - Knowledge base: "View", "View the Help page".
+  - Area shell: "…part of your role".
+- **Console, top level:**
+  - Courses:
+    - "Edit course" → "Edit in course builder" or "Change pricing and access";
+    - the "Version history" button removed;
+    - "Limit to these days";
+    - "Clear selection";
+    - "Parent category";
+    - "Save category".
+  - Approvals: "Approve changes"/"Reject changes" for course changes.
+  - Students:
+    - title "Student management" → "Learners";
+    - "Search learners";
+    - "Learner details";
+    - "Suspend account", "Delete account", "Reactivate account".
+  - Tickets: a new "Assigned" filter; the Support home's unassigned line opens `?assigned=none`.
+  - Staff: a "No role" option in the role filter; the People home's no-role line opens `?role=none`.
+  - Instructors:
+    - "Edit public profile";
+    - "Suspend instructor"/"Reactivate instructor";
+    - "Open details";
+    - "Approve application";
+    - "Cancel invitation"/"Yes, cancel it".
+  - Sales:
+    - "Refund order" or a "Refund" button per item;
+    - the confirm button says "Refund £X";
+    - "All their orders (n)";
+    - "Show all customers";
+    - "Export all orders"/"Export this list".
+  - Payouts:
+    - title "Payout management";
+    - the schedule form moved to Settings;
+    - "See all requests";
+    - "Pay now";
+    - "Send payment"/"Mark as paid".
+  - Subscriptions:
+    - the plan "Settings" tab removed;
+    - "Prices";
+    - "Stop selling"/"Start selling again";
+    - "End at renewal".
+  - Promotions:
+    - tabs "All promotions"/"Subscription discounts";
+    - "Edit promotion";
+    - "Switch off";
+    - modal tabs "Who and what"/"Orders".
+  - Settings: plural tab names.
+  - Certificates: "Open full-size PDF".
+  - `LoadMore` end text "That's all" → "End of the list".
+- **Console subfolders:**
+  - Programme: "Open builder"; tab "Structure" → "Modules".
+  - Cohort:
+    - "Edit details";
+    - "Set/Change start date", then a dialog with "Save start date";
+    - "Follow the previous module".
+  - Roles: "Edit role".
+  - KSBs: "Fetch standard", "Create set", "Use this"; "Change standard" now confirms.
+  - Offers: "Save offer".
+  - Workshops:
+    - "Edit workshop";
+    - "Mark attendance";
+    - "Save workshop"/"Save session";
+    - "Update from timetable";
+    - "Join meeting".
+  - Company packages:
+    - "Seat inventory";
+    - "Packages on offer";
+    - "Save package"/"Create package";
+    - "Move seat"/"End seat";
+    - "Search courses";
+    - "Send quote"/"Withdraw quote";
+    - "Seats given".
+  - Cases:
+    - "Approve request"/"Decline request";
+    - "Send refund";
+    - "Record departure" plus a confirm step;
+    - "Search companies".
+  - Live training:
+    - "Mark as reviewing";
+    - "Place in group";
+    - "Add company";
+    - "Assign tutor";
+    - "Confirm dates";
+    - "Approve tutor".
+  - Reports: "Confirm match", "Reject attendance".
+  - Messages: "Publish announcement"/"Send notification".
+  - Tickets: "Attach file".
+  - Seat swaps: "Waiting for you", "Approve swap"/"Reject swap".
+  - OTJ: "Show more logs".
+  - B2C: "Unlock for N tokens".
+- **New data (later the same day):**
+  - Studio dashboard:
+    - the "Average rating" card → the rating sits on the Courses card;
+    - a new "Sales this month" card;
+    - course rows show "N sections, M lessons";
+    - a new "Recent activity" card.
+  - Studio Sales and earnings:
+    - the "Earned, all time"/"Available"/"Paid out" cards → "Sales"/"Earnings"/"Courses sold";
+    - a "Period" select;
+    - "Recent transactions" with "Show more transactions".
+  - Studio Students:
+    - the placeholder "Search by name or email";
+    - Status and Enrolled columns → Quizzes passed, Assignments and Certificate;
+    - rows open a learner modal.
+  - Studio Payouts: an "Earnings period" column.
+  - Console Sales:
+    - the overview list "All orders" → "Orders in this period";
+    - the Orders tab has a "Date range" select.
+  - Console Subscriptions:
+    - "All plan changes"/"All subscription payments" → "Changes to this plan"/"Payments for this plan";
+    - a Plan select on both tabs.
+  - Companies: a "Filter by payment" select.
+  - People home: the payment line opens `?billing=awaiting_payment`, and there are new failed-payment and suspended lines.
+  - Learner subscription card: a "Price" fact.
+
+**Still to do:**
+- the backend suite and the E2E scripts e2e_m24 to e2e_m35 (when the user says);
+- the screenshot review (on hold);
+- the production migrations (with the user's OK).
+
+## M35 Finance and Support areas, Admin › Integrations (2026-12-02, built; tests written, run at the end of the day per R15)
+
+Brief: `docs/milestones/M35-finance-support.md`. Plan: `docs/features/role-areas-v1/plan.md` §2, §4 M35.
+Decisions from the user (2026-12-02): **Q3 no** (refunds keep today's finance permissions; no role rows change);
+**Q6 a simple article list** (Support starts a knowledge base, public on `/help`).
+
+**Built** (endpoints `backend/apps/platform/console/finance.py`, `support.py`, `integrations.py`; services
+`backend/apps/engagement/help.py`; pages in `frontend/src/pages/staff/{finance,support,admin}/` and
+`frontend/src/pages/help/`)
+- **Finance overview** `/finance` (replaces the old platform dashboard there): revenue from every stream against
+  the period before (learner orders, subscriptions, company packages, programme seats), refunds, payouts waiting,
+  what companies still owe, revenue per day, revenue by stream and a "Needs attention" list.
+  - Company money is counted once: packages paid in full at their GBP value, packages by instalments per paid
+    instalment, programme seat orders when paid.
+- **Company billing** `/finance/company-billing`: KPIs, then Orders (packages and programme seats merged on one
+  keyset), Instalments (by due date; upcoming, overdue, failed, paid) and Refunds (no postponements). Read only;
+  links to Company packages and Refunds and departures. Open to `finance.view` or `companies.manage`.
+- **Monthly plans** `/finance/monthly-plans`: learners paying a programme monthly; overdue plans with when access
+  pauses.
+- **Support home** `/support-desk`: cards for Tickets, Reviews and reports, Messages and announcements, Knowledge
+  base. The old Communications page is split into **Tickets** and **Messages and announcements** (announcements and
+  wording still Admin's); `/support-desk/communications?tab=…` redirects.
+- **Knowledge base** `/support-desk/help`: write, edit, publish, unpublish, archive help articles (rich text
+  cleaned with nh3; the address stays fixed after the first publish). **Public help centre** `/help` and
+  `/help/:slug`: search, categories, related articles, a friendly page for a missing article; the footer and the
+  learner's Help & support page link to it, and a new request suggests matching articles.
+- **Admin console home** `/console`: platform health grid (moved from the old dashboard; `/health` now opens to
+  `settings.manage` too), integrations to check, recent audit entries, cards. **Integrations**
+  `/console/integrations`: Teams (new check), Email, Stripe, Bunny video, file storage, Breathe HR (new summary),
+  live checks cached a minute, background work; never a key.
+- Retired: `pages/console/DashboardPage.tsx` and `pages/console/CommunicationsPage.tsx` (their parts live on above);
+  the unused `/console/overview` and `/console/activity` endpoints stay for now (M36 clean-up).
+
+**Migrations for the user to run (add only, new table):** `engagement 0016_m35_help_articles` (table
+`engagement.help_articles`) and `engagement 0017_m35_help_security` (reference RLS). Not run anywhere yet: the
+Support home and knowledge base fail until they are. The Finance and Admin pages need no migration (smoke-tested on
+dev: every new endpoint 200, 8 to 37 queries).
+
+**Tests written (not run yet, R15)**
+- `apps/platform/tests/test_m35_finance_support.py`: each company stream counted once (full, instalments, programme
+  seats); waiting figures and attention; orders merged across two tables with a keyset (no repeats); instalment
+  states; refunds without postponements; a bad cursor is a 400; permissions (Finance, Company accounts, Support);
+  articles cleaned, drafts not public, the address kept after publish, search, categories, duplicate titles, archive;
+  Support home figures and the announcements figure only for Admin; integrations without secrets (mocked checks);
+  `/health` for Admin and Finance only.
+- `core/tests/test_staff_areas.py`: probes for the Finance overview, monthly plans, company billing and
+  instalments, Support home and articles.
+- `tools/harness/e2e_m35.js`: Finance's three pages; Support's home, tickets, messages and the old link; an article
+  written, published, found on `/help`, opened and suggested to a learner; Admin home and Integrations; each area
+  closed to the others; dark and phone screenshots with an overflow check.
+
+**Run on dev 2026-12-02:** `engagement 0016_m35_help_articles` and `0017_m35_help_security` applied (owner
+connection). Smoke test (rolled back): an article was written (script removed), published, listed in Support, found
+on the public list, the article page and categories, and suggested for "I can't reset my password". Every call was 200.
+Still owed on the e2e and production branches.
+
+**Reviewer findings (2026-12-02), all fixed unless said**
+1. `test_permissions` would have failed: it created the Finance user twice (same email). Fixed.
+2. "Still owed", overdue and failed counted the unpaid instalments of refunded, voided or expired packages
+   (nothing voids them when a package ends). They are now left out of every figure and filter (`DEAD_UNPAID`);
+   new test `test_ended_package_owes_nothing`.
+3. Needs attention sent Finance-only staff to Refunds and departures (`companies.manage`). Without that permission
+   the row now opens Company billing's refunds to decide. Tested.
+4. Suggestions on a new support request needed every word ("I can't reset my password" found nothing). New
+   public `GET /engagement/help/suggestions`: any word of 3+ letters except filler words, title hits first, top 3.
+   Tested.
+5. Health alerts for outside services now link to `/console/integrations`. **Not changed:** `notify_staff` still
+   tells every staff member, so non-Admin staff get a link they can't open (true before M35 for most staff
+   alerts). Routing staff notifications by permission is left for M36.
+6. The Teams tile now drops the cached Graph token before checking, so it really signs in (at most once a minute).
+7. `/help` paging: the cursor held the whole title and could pass the 512-character limit. It now holds only the
+   id. Tested.
+8. **Not changed:** public search also matches words inside the body's HTML tags (for example "strong"). Rare in
+   practice; a plain-text search column would need another migration. Noted for M36.
+9. Two articles saved at the same moment with the same title gave a 500. Now retried with a suffix.
+10. to 14.:
+    - The monthly-plans docstring is corrected.
+    - "Failed payments" counts failed orders only, matching the page it links to.
+    - The health tile type is the generated API type.
+    - The Integrations page no longer shows a setting name or guesses the mail mode.
+    - Company billing's tabs have real tab panels (`TabsContent`).
+
+**Checks run**
+- ruff clean, `manage.py check` and `makemigrations --check` clean, `tsc -b` and `vite build` pass (again after the
+  review fixes; the types were regenerated for `/help/suggestions`). Entry chunk
+  222.32 kB (+2.9 kB: the new Finance, Support and Admin menu entries and their icons, and the `/help` routes;
+  every page is its own chunk).
+
+## M34 Curriculum Quality hub (2026-12-02, built; tests written, run at the end of the day per R15)
+
+Brief: `docs/milestones/M34-curriculum-quality.md`. Plan: `docs/features/role-areas-v1/plan.md` §3, §4 M34.
+
+**Built** (new app `backend/apps/quality/`, endpoints `backend/apps/platform/console/quality.py`, pages in
+`frontend/src/pages/staff/curriculum/quality/`)
+- **Menu group "Quality":** Overview · Quality checks · Check forms · KSB coverage · Published content · Curriculum
+  reports, plus Course approvals and Marketplace catalogue (unchanged). Overview cards follow their pages' permissions.
+- **Check forms** `/curriculum/quality/forms`: the provider's own checklists (run on a programme, a module or a
+  group; ordered items with guidance); edit, archive, restore. Items keep their keys across edits.
+- **Quality checks** `/curriculum/quality/checks` and `/curriculum/quality/checks/:id`: start from a form on a
+  target; judge each item met / not met / not applicable with a note; summary; complete (every item judged, an
+  action for anything not met); sign off. Actions: what, who, by when, close and reopen (also after sign-off).
+  A check copies its form; the target's name is kept on the check.
+- **KSB coverage** `/curriculum/quality/ksb-coverage`: per programme, KSBs mapped and the gaps (shared
+  `ksb_coverage()` in `console/curriculum.py`, also used by the Curriculum home).
+- **Published content** `/curriculum/quality/content`: the provider's programmes and courses with their published
+  version, changes or review state, and a version history sheet.
+- **Curriculum reports** `/curriculum/quality/reports`: per cohort, progress, completion, OTJ RAG and attendance.
+  `learning.records.otj_summary` takes the cohort's weeks so the report doesn't rebuild each learner's schedule.
+
+**Migrations for the user to run (add only):** `core 0006_quality_schema` (CREATE SCHEMA `quality` + grants),
+`quality 0001_initial` (tables `quality.check_templates`, `quality.checks`, `quality.actions`) and
+`quality 0002_security` (staff-only FORCE RLS). **Run on dev 2026-12-02**; still owed on the e2e and production
+branches.
+
+**Tests written (not run yet, R15)**
+- `apps/quality/tests/test_quality.py`: KSB coverage and gaps; content list and versions; the cohort report;
+  forms keep item keys and archived forms can't start checks; the check flow (start, save, complete refused until
+  judged and until an action exists, sign off, locked after); saving a completed check reopens it; module and group
+  targets and their errors; permissions per role.
+- `core/tests/test_staff_areas.py`: probes for overview, KSB coverage, content, reports and checks;
+  `core/tests/test_rls.py`: `quality` added to the domain schemas.
+- `tools/harness/e2e_m34.js`: a designer writes a form, starts, judges, adds an action, completes and signs off a
+  check, then closes the action; opens KSB coverage, content history and reports; a cohort manager runs checks but
+  can't write forms or see approvals; dark and phone screenshots with an overflow check.
+
+**Checks run**
+- ruff clean, `manage.py check` and `makemigrations --check` clean, `tsc -b` and `vite build` pass (after the
+  review fixes too). Entry chunk 219.45 kB (+2.3 kB: the Quality menu entries, icons and route titles; each page is its own chunk).
+- Smoke-tested on dev (rolled back): every Quality endpoint answers 200 (7–20 queries); form, start, save,
+  complete refused without an action, complete, last action refused, sign off, close the action. It caught one bug:
+  `FOR UPDATE OF` can't name a schema-qualified table, so the check row is now locked by a join-free query first.
+
+**Reviewer findings** (fixed unless said)
+- Deleting the last action of a completed "not met" check let it be signed off with nothing to do. The server now
+  refuses (`last_action`), sign-off checks again, and the bin is hidden in that case (tested).
+- No row locks: a save racing a sign-off (or completing racing an action delete) could leave a signed-off check
+  editable or with no outcome. Every write now locks the check row (`select_for_update`) for its transaction.
+- Complete with unsaved answers lost its messages (the save remounted the page) and went on after a failed save.
+  Save and complete are now one mutation; messages come from the promise.
+- Ticking an action waited for the round trip (and would have failed the E2E): it now updates at once and rolls
+  back on an error.
+- The programme pickers only offered the first 25 programmes, and a reports-only user lost the filter (403). New
+  `GET /console/quality/programmes` (all programmes by title, up to 500; read or `reports.view`).
+- Cohort report: program settings in one query instead of one per programme; attendance counts only the learner's
+  current group's sessions (it could pass 100% after a move). A query-budget test now covers checks, content,
+  report and forms.
+- A key sent twice in a form gave two items one answer slot: repeats get a new key (tested).
+- The Approvals card now counts pending certificates too, like the sidebar badge.
+- The OTJ bar used 700 ms with no reduced-motion handling and never animated: now `useFill`, 300 ms,
+  `motion-reduce`. The report row's fixed minimum widths could overflow at `lg`: removed.
+- Saving a completed check now says it goes back in progress. A test now checks the quality tables keep FORCE RLS.
+- Not changed: actions belong to the check, not to an item, so "an action for anything not met" means at least one
+  action per check. Linking actions to items would be a model change; ask if wanted.
+
+**Client question 56** (added): a separate Quality permission, and whether sign-off must be by someone other than
+the person who ran the check. Built with defaults: run with Build programs or Manage cohorts; forms and sign-off with
+Build programs; anyone with that permission may sign off their own check.
+
+## M33 Curriculum Library hub (2026-12-02, built; tests written, run at the end of the day per R15)
+
+Brief: `docs/milestones/M33-curriculum-library.md`. Plan: `docs/features/role-areas-v1/plan.md` §3, §4 M33.
+
+**Built** (services `backend/apps/catalog/library.py`, endpoints `backend/apps/platform/console/library.py`, pages in
+`frontend/src/pages/staff/curriculum/library/`)
+- **Menu group "Library":** Overview · KSB standards · Week templates · Question bank · Free courses. The Overview's
+  cards follow the same permissions as their pages.
+- **KSB standards** `/curriculum/library/ksbs`: the standards library outside any programme (the programme's chooser,
+  now shared). Open a standard to see its KSBs by kind; builders fetch, upload, write their own and add KSBs; cohort
+  managers read only.
+- **Week templates** `/curriculum/library/weeks`: saved weeks (components, OTJ and CPD hours, source, times used);
+  rename, describe, archive, restore. Builder: a week's menu **Save as week template** (a small button on a
+  published programme); a module's menu **Insert a week template** (new week last in the module).
+- **Question bank** `/curriculum/library/questions`: questions with tags, filtered by words, tag and type; the
+  builder's question form (now a shared `QuestionEditor`) plus tags; archive and restore. Builder quiz editor:
+  **Add from bank** (copies in the order ticked) and **Save to the question bank** on each question.
+- **Free courses** `/curriculum/library/free-courses`: the catalogue list filtered to the provider's free short
+  courses (new `price=free` filter on `/console/curriculum/catalogue`).
+- **Copy, never link:** bank questions become new quiz questions; a template becomes a new week with new lecture
+  keys, its quiz questions and assignment settings. Only drafts receive copies. Templates are snapshots; live-session
+  dates and links, prerequisites, token prices and KSB mapping are not copied; deleted files are left out.
+- Every change is audited. Copying into or saving from a course also needs the right to edit that course.
+- Deviation from the plan: the bank lives in `catalog` (no `assess` app exists) and is one provider-wide bank with
+  tags instead of several banks.
+
+**Migrations for the user to run (add only, new tables):** `catalog 0017_m33_library` (tables
+`catalog.bank_questions`, `catalog.week_templates`) and `catalog 0018_m33_library_security` (staff-only FORCE
+RLS). Not run anywhere yet: the Library's endpoints fail until they are.
+
+**Tests written (not run yet, R15)**
+- `apps/catalog/tests/test_library.py`: bank create, tag cleaning, filters and tag counts; answers checked (no right
+  answer, one option, two right on single choice, unknown type, blank without an answer); edit, archive, keyset
+  paging and a bad cursor; add to a draft quiz copies in order without repeats (and editing the bank leaves the
+  quiz alone); a published quiz refuses; save a quiz question to the bank; save and insert a week (3 components,
+  new keys, quiz questions and assignment copied, use count; a later source edit doesn't change it); empty week,
+  rename, archive, published programme refuses; permissions per role (designer, cohort manager, tutor,
+  instructor); the free filter never returns a programme.
+- `core/tests/test_staff_areas.py`: probes for the overview, the bank and week templates.
+- `tools/harness/e2e_m33.js`: a designer writes a tagged bank question, creates a programme, adds it to a quiz
+  from the bank, saves a quiz question back, saves a week as a template and inserts it into another module,
+  archives and restores the template, opens KSB standards and Free courses; a cohort manager sees KSB standards
+  only and read-only; dark and phone screenshots with an overflow check.
+
+**Checks run**
+- ruff clean, `makemigrations --check` clean, `tsc -b` and `vite build` pass. Entry chunk 217.2 kB (+2.0 kB: the
+  Library menu entries, icons and route titles; each page is its own chunk).
+- Not smoke-tested on dev: the new tables need the migrations above first.
+
+**Reviewer findings** (all fixed)
+- The tag queries used the table name unquoted (`catalog"."bank_questions`): the overview and tag filter would
+  have answered 500. Now quoted, and the overview counts distinct tags instead of the 200-row list.
+- Copy endpoints only checked "may edit this course", which also lets a staff member who co-teaches an instructor's
+  course or runs a company through. Now the provider's own courses only (404 otherwise; tested).
+- The bank dropped case sensitivity and the question's picture: both are now columns, kept both ways (tested).
+  Migration 0017 was regenerated for this; it had not been run anywhere.
+- An archived template could still be inserted (now refused, tested); half-filled matching pairs passed the server
+  (now refused, tested); 13+ tags gave a validation error (the first 12 are kept, the form says so).
+- The template list loaded every full snapshot: a `summary` column now holds kinds and hours, and the list defers
+  the content.
+- Teams details of live sessions aren't copied: now written in the brief.
+- Frontend: the save-week dialog kept the last name; a "save to bank" error never cleared; closing the bank editor
+  lost changes without asking; the KSB page told read-only staff to add standards; the hub used the privacy art
+  (now `curriculum`); a builder edit refetched the Library's lists (now left alone).
+- E2E: the template restore is now awaited and checked.
+
+## M32 Teaching area (2026-12-02, built; tests written, run at the end of the day per R15)
+
+Brief: `docs/milestones/M32-teaching-area.md`. Plan: `docs/features/role-areas-v1/plan.md` §4 M32.
+
+**Built** (`backend/apps/platform/console/teaching.py`, pages in `frontend/src/pages/staff/teaching/`)
+- **Menu:** Today · My groups · Timetable · Registers · Recordings · Marking · Hours to approve · Workshops. A tutor
+  lands on Today.
+- **Today** `/teaching`: figures (groups and learners, registers to take, work to mark, hours waiting in my groups),
+  today's sessions with join link and register, registers to take (finished sessions of the last 30 days with
+  nobody marked), the next 7 days.
+- **My groups** `/teaching/groups` → **the group** `/teaching/groups/:id`: learners with progress, attendance
+  (attended of held) and OTJ (RAG, counted, expected, waiting); the existing session list; **Message the group**
+  (a `group_message` notification and email to every learner holding a place, sent once per dialog key).
+- **Timetable** `/teaching/timetable`: the Delivery calendar (now `TimetableCalendar`, shared) for my groups'
+  sessions and their cohorts' workshops.
+- **Registers** `/teaching/registers` (To take / Done) and **Recordings** `/teaching/recordings` (All / No
+  recording yet; upload or replace) over my groups' finished sessions, using the existing attendance form and
+  upload.
+- **Marking** `/teaching/marking`: the studio's marking screen (now `MarkingQueue` + a `MarkingProvider`) saving
+  through Teaching's endpoints, for hand-ins and essays from learners in my groups. The studio queue now comes from a
+  shared `grading_rows(scope)`; its results are unchanged.
+- **Scope:** every endpoint needs `groups.teach` and reads only groups whose tutor is the caller; anything else is
+  404. The shared session endpoints (`program_live._group`) now also answer 404, not 403, when a tutor asks for
+  another tutor's group or session, so nothing confirms it exists (the M20 test now expects 404).
+- The Delivery tutor picker shows each tutor's email (two people can share a name).
+
+**Migration (insert only):** `engagement 0015_group_message_template` (the message wording). Run on **dev**
+(2026-12-02, user's OK); still owed on the e2e and production branches. Group messages can't be sent without it.
+
+**Tests written (not run yet, R15)**
+- `apps/delivery/tests/test_teaching.py`: Today's figures and registers; another tutor's group, learners, message,
+  sessions, attendance (read and write) are 404; registers move to Done once marked and attendance counts; marking
+  is scoped (another group's hand-in and file 404, mine passes), and the learner is told; the message reaches only
+  my group's learners, and the same key never sends twice; the calendar shows only my sessions and limits the
+  range.
+- `core/tests/test_staff_areas.py`: probes for Today and Marking.
+- `tools/harness/e2e_m32.js`: the Super admin makes a new Tutor a group's tutor (Curriculum › Groups), the tutor
+  walks Today, the group (learners, sessions, message), Timetable, Registers (opens the register), Recordings and
+  Marking, a group that isn't theirs is not found, then the old tutor is put back (in a `finally`); dark and phone
+  screenshots with an overflow check.
+
+**Checks run**
+- ruff clean, `makemigrations --check` clean (the data migration is written), `tsc -b` and `vite build` pass. Entry
+  chunk 215.2 kB (+2.0 kB: the Teaching menu entries, their icons and route titles; each page is its own chunk).
+- Every endpoint answered on dev as a real tutor (16 groups, 48 learners, 4 registers to take, 72 done, 76 past
+  sessions for recordings).
+
+**Reviewer findings**
+- Fixed: the E2E tracked one page twice (a 404 would fail the run); another tutor's session gave 403 (now 404,
+  tested); the file-scope test used a submission id (now real files); "the learner is told" was untested; marking
+  from Teaching left the group page's progress stale (all of Teaching, the studio queue and vice versa now
+  refresh; approving hours refreshes the group's OTJ); the marking hooks were joined with a cast (now one structural
+  type both satisfy); a session still running counted as a register to take (now only finished ones); a retried
+  message could send twice (the dialog's key dedupes it); the E2E could leave a group with the wrong tutor.
+- Explained: Today's "Hours to approve" counts my groups only ("in your groups"); the Hours page itself also lists
+  every learner for someone who is a cohort manager too. Grading another group's essay attempt has no test of its
+  own (a quiz with an essay needs a full builder setup); it uses the same scope as hand-ins, which is tested.
+
+## M31 Curriculum Delivery hub (2026-12-02, built; tests written, run at the end of the day per R15)
+
+Brief: `docs/milestones/M31-curriculum-delivery-hub.md`. Plan: `docs/features/role-areas-v1/plan.md` §4 M31.
+
+**Built** (`backend/apps/platform/console/delivery.py`, pages in `frontend/src/pages/staff/curriculum/delivery/`)
+- **Delivery** `/curriculum/delivery` (`GET /console/delivery/overview`): cards with live figures for Cohorts, Groups
+  (active, needing a tutor, full), Timetables (sessions in 7 days), Holiday calendars and closures (next bank
+  holiday), Teams meetings, Workshops, Learner placement (learners with no group), Hours, Seat swaps and Live
+  training. A card shows only when the person can open its page (the server sends null otherwise).
+- **Cohorts** `/curriculum/delivery/cohorts`: every cohort with programme, dates, status, groups, learners,
+  "without a tutor", "no sessions planned"; status and programme filters, search, keyset pages.
+- **Groups** `/curriculum/delivery/groups`: a board of every active group of the current cohorts, by cohort; tutor,
+  timetable, size bar, "Needs a tutor" and "Full" flags and tabs; cohort, tutor and search filters; **Assign tutor**
+  (the existing group update) and **Move learners** for cohort managers.
+- **Timetables** `/curriculum/delivery/calendar`: month and week views of live sessions and workshops across
+  cohorts, with bank holidays and closures shaded; cohort and tutor filters; a list of days on a phone. Days are
+  the provider's (`general.time_zone`); at most 42 days per request.
+- **Learner placement** `/curriculum/delivery/placement`: "Not in a group" (tick learners of one programme, pick a
+  group, Place) and "Move between groups". `POST /console/delivery/placement` goes through
+  `learning.placement.place` per personal or company enrolment, in one transaction, so capacity and company seats
+  hold.
+- **Closures** `/curriculum/delivery/closures`: moved here from Curriculum Home. Home's quick links now include
+  Delivery and Timetables.
+- **Menu:** Delivery now reads Overview · Cohorts · Groups · Timetables · Learner placement · Closures and holidays ·
+  Workshops · Hours · Seat swaps · Short-course live training.
+- Fixed on the way: Curriculum Home's attention icons and three M29 notes used a colour class that doesn't exist
+  (`text-*-soft-text`); they now use the real tokens.
+
+**No migrations.**
+
+**Tests written (not run yet, R15)**
+- `apps/delivery/tests/test_delivery_hub.py`: cards per role (Cohort manager, Curriculum designer, Finance 403),
+  board flags, filters, keyset pages, bad cursor 400, assigning a tutor (designer 403), cohorts list, calendar with
+  workshops, the cohort filter keeping programme-wide workshops, the range limit, a designer's workshop has no link,
+  placement (full group refused, place, move, other programme refused, designer 403).
+- `core/tests/test_staff_areas.py`: probes for overview, groups, cohorts and placement.
+- `tools/harness/e2e_m31.js`: hub cards, cohorts, board tabs and tutor change (put back), month and week calendar,
+  place and move (and move back), designer read-only, dark and phone screenshots with an overflow check.
+
+**Checks run**
+- ruff (check and format) clean; `tsc -b` and `vite build` pass. Entry chunk 213.2 kB (+2.2 kB: the new menu
+  entries, their icons and route titles; the pages are their own chunks of 6 to 9 kB).
+- Every endpoint answered on dev with real data (8 cohorts, 16 groups, 38 events in five weeks; a 60-day range
+  gets 400).
+
+**Reviewer findings, all fixed**
+- The test and the E2E expected no Seat swaps card for a Cohort manager, but the default role holds
+  `seats.approve_swap`. Both now expect it; a designer is checked for null.
+- The Teams card and calendar workshops linked a Curriculum designer to Workshops (cohort managers only). Teams is
+  now for cohort managers; a workshop's link is null for readers and shows as plain text.
+- Move between groups offered people whose place had ended, so the whole move failed; they are no longer offered.
+- The calendar and "today" used UTC; they now use the provider's time zone.
+- Ticked learners hidden by a search were still sent; a search now clears the ticks.
+- The E2E place step could pass without placing, and "move back" could pick someone else or wait for a toast that
+  had gone. It now waits for the group list, checks the POST response and moves the same person back by name.
+- A cohort filter dropped programme-wide workshops; duplicate React keys in the calendar; the closures figure
+  counted cohort-only closures (the page lists provider-wide ones); with no cohorts the next bank holiday came from
+  any division (now the provider's default calendar); the same learner listed twice (own place and a company seat)
+  is refused in one request; the board had no cohort filter; the month grid used invalid grid roles (now a list);
+  a tampered cursor gave 500 (now 400).
+
+## M30 Curriculum Home and Programmes and courses (2026-12-02, built; tests written, run at the end of the day per R15)
+
+Brief: `docs/milestones/M30-curriculum-home-and-catalogue.md`. Plan: `docs/features/role-areas-v1/plan.md` §4 M30.
+
+**Built**
+- **Curriculum Home** `/curriculum` (`GET /console/curriculum/home`):
+  - figures: programmes, short courses, cohorts running, learners on programmes (null for what the person can't open);
+  - **Needs attention**, from existing data, each line opening the page that fixes it: groups with no tutor, cohorts
+    starting within 28 days (or running) with no session planned, programmes and short courses with unpublished
+    changes, programmes with KSBs no component covers, and the waiting queues (hours, seat swaps, course approvals,
+    live-training requests);
+  - quick links, New programme and New short course;
+  - Closures and bank holidays (moved from the old programme list until the Delivery hub, M31).
+- **Programmes and courses** `/curriculum/catalogue` (`GET /console/curriculum/catalogue`): programmes and the
+  provider's own short courses in one list, with kind tabs, status filter (incl. in review), search, unpublished
+  changes, cohorts running, learners and last change. A programme opens its page, a course the builder.
+- The old programme list (`/curriculum/programs`, `/console/programs`) redirects to the hub's Programmes tab.
+- **Menu:** Home · Programmes and courses (with Certificates) · Delivery · Quality (Course approvals and the
+  **Marketplace catalogue**, the old Courses page with every course and the categories).
+- The builder's trail goes back to Programmes and courses. Curriculum pages say "programme" (British English).
+- Builder, programme, cohort and session changes refresh the Home and the hub.
+
+**No migrations.**
+
+**Tests written (not run yet, R15)**
+- `apps/delivery/tests/test_curriculum_home.py`: each role sees only its lines; null figures; Finance and learners
+  refused; KSB gaps; the hub lists programmes and our courses only, follows permissions and pages by keyset.
+- `core/tests/test_staff_areas.py`: probes for both endpoints.
+- `tools/harness/e2e_m30.js`: Home, the hub and its tabs, old links, New short course, narrower roles, dark and
+  phone screenshots with an overflow check.
+
+**Checks run**
+- `tsc -b` and `vite build` pass. Entry chunk 211.0 kB (+1.1 kB since M29: the new route titles and the area
+  `homeFor` lists; the menus stay in the staff chunk).
+- ruff is clean. Both endpoints answered 200 on dev with real data (Home: 5 programmes, 13 short courses, 4 cohorts
+  running, 32 learners).
+
+**Reviewer findings, all fixed**
+- The "Programmes and courses" quick link showed for people who can enter Curriculum but not open the hub (seat
+  swaps or companies only). Home now sends `links.catalogue`.
+- Home's queue lines went stale after a decision: the global mutation refresh now covers Curriculum Home as well
+  as the badges. Changing a programme's KSB standard, its KSB map, or a standard refreshes Home's KSB line.
+- The KSB gap count now matches the KSB tab: only components of each programme's newest version count, and
+  every programme is checked (not the first 50 by title).
+- "Published" no longer lists rows shown as "In review"; a sent-back version counts as unpublished changes.
+- The hub's learner count uses the same rule as Home's (`holds_place`).
+- Home counts only the four queues it shows (it used to run every badge count).
+- The old `/curriculum/programs?q=…` keeps its search; "Clear filters" also clears the kind; empty-state wording
+  follows what the person can create; "1 cohort" and "1 learner" read right on a phone.
+- `CompanyCourseDialog` moved to `programme-parts.tsx`, so Home and the hub no longer load the Courses page; unused
+  `ProgramRow` removed. Entry chunk unchanged at 211.0 kB.
+- Test added: a Company accounts person gets no hub link and a 403 from the hub.
+
+## M29 People area and staff invites (2026-12-02, built; tests written, run at the end of the day per R15)
+
+Brief: `docs/milestones/M29-people-and-staff-invites.md`. Plan: `docs/features/role-areas-v1/plan.md` (R2, R3, R6, R9,
+R13, R14).
+
+**Built**
+- **People home** `/people`: one card per section the person may open (Staff, Roles and permissions, Learners,
+  Instructors, Companies and employers), each with its figures. `GET /console/people/overview` returns null for a
+  card the caller can't open.
+- **People › Staff** `/people/staff`:
+  - a list of everyone on the staff (search, status, role filters, keyset pages) with roles, main area, status and
+    last sign-in;
+  - **Invite staff**: up to 20 emails at once, roles, main area and job title;
+  - **Invitations**: resend (a fresh 7 days) or withdraw;
+  - a side sheet per person to change roles, main area and job title, and to suspend or reactivate.
+- **Accept page** `/staff/invite/:token`: who invited you, the roles and the area; Accept lands in the main area.
+- **Roles and permissions** (renamed from "Staff roles") shows the areas each role opens.
+- **Main area (R6)**: `/me` has `staff_main_area`, sent only while the person's roles still open it. Sign-in lands
+  there, otherwise in their first area.
+- **Rules** (`apps/identity/staff_invites.py`):
+  - nobody gives or takes a role holding access they don't have themselves (superusers exempt), and nobody suspends
+    someone whose roles they couldn't give;
+  - accepting needs the signed-in account to own the invited, verified address (when verification is required);
+  - accepting adds the roles and never removes any;
+  - suspending switches `is_staff` off and keeps the roles; nobody suspends themselves; the last role manager can't
+    be suspended or lose the role.
+- **Permissions:** new `people.invite` (invite, edit and suspend staff) and `inclusion.view` (the inclusion pages, was
+  `roles.manage`).
+- **Roles:** built-in Admin is renamed **Super admin**. New built-in **People manager**.
+- Every change is in the audit log (`staff.invite`, `staff.update`, `staff.suspend`, …).
+
+**Migrations** (0010 and 0011 applied on the `dev` branch on 2026-12-02 at the user's request; `e2e` and production still need them)
+- `identity 0010_staff_invites`: three new tables (`staff_invites`, `staff_invite_roles` staff only;
+  `staff_profiles` read by its own user). Additive.
+- `identity 0011_people_manager_role`: data. It adds `people.invite` and `inclusion.view` to every role holding
+  `roles.manage`, inserts "People manager", and renames the built-in "Admin" role to "Super admin" (the one rename
+  the user approved on 2026-12-02). Nothing is removed.
+- Also still waiting from earlier today: `delivery 0008_min_one_seat` on the `e2e` and production branches.
+- On a branch without 0010, the People home and Staff pages fail, and `/me` fails for staff because it reads
+  `staff_profiles`.
+
+**Tests written (not run yet, R15)**
+- `apps/identity/tests/test_staff_invites.py`: accept and land with exactly the invited roles; several emails; no
+  invite without `people.invite`; a People manager can't give Super admin; the main area must be opened by the
+  roles; revoked, expired, tampered and someone else's links refused; unverified address refused; suspend and
+  reactivate; no self-suspend; last manager; edit roles and area; overview cards follow permissions; the data
+  migration.
+- `core/tests/test_staff_areas.py`: new probes for People › Staff, the People home and the inclusion pages.
+- `tools/harness/e2e_m29.js` (with `e2e_staff_invite_token.py` standing in for the email): home cards, invite, accept
+  and land in Teaching, suspend and reactivate, People manager can't tick Super admin, role area chips, dark and
+  phone screenshots with an overflow check.
+- Renamed "Admin" → "Super admin" in the test factory, `test_programs.py`, `e2e_staff.py` and `e2e_m27_setup.py`.
+
+**Checks run**
+- `tsc -b` and `vite build` pass. Entry chunk 209.9 kB (+1.1 kB: the accept route and the main-area landing).
+- ruff check and format are clean; `makemigrations --check` is clean.
+
+**Reviewer findings, all fixed**
+- **Critical, escalation through Roles and permissions.** People manager holds `roles.manage`, and the roles
+  endpoints didn't check "no more than you hold": they could widen their own role, build an all-powerful role, join
+  Super admin or strip a Super admin. Now creating, editing or deleting a role, and giving or taking one, is refused
+  (403) when the role has access the caller lacks (superusers exempt).
+- **High, suspended staff looked like learners.** A suspended Super admin (is_staff off) lost the staff-account guards:
+  someone with `people.manage` could change their sign-in email. `identity.services.is_staff_account` (staff, or has a
+  staff profile) now guards account edits, account suspend, anonymise and `can_delete`, and the Learners list and its
+  figures leave staff out. Editing a staff account also needs the editor to hold all of the person's access.
+- Revoke, resend and the refresh of a pending invitation lock the row, so none can interleave with an accept.
+- Two invitations to one email at the same moment queue on a per-email lock (no new migration needed).
+- Only a superuser edits, suspends or reactivates a superuser; a superuser can be given any main area.
+- `LoginPage` reads `/me` with the generated `MeOut` type, not a hand-written one.
+- Accepting checks the expiry again under the lock, and checks the sender still holds the access (an invitation from
+  someone since suspended stops working).
+- The staff sheet sends a main area only when it was changed, and stays open on the person after a change that a
+  filter would hide.
+- Tests for each are in `test_staff_invites.py` (written, not run).
+
+**Landing without a main area (user request, same day)**
+- Each area now has "home" permissions: the ones that make it someone's real job (`homeFor` in
+  `lib/area-entry.ts`, `AREA_HOME` in `core/staff_perms.py`). Staff with no main area land in the first area whose
+  home permissions they hold, else their first area. A side door no longer decides: `companies.manage` opening
+  Curriculum's live training, or `people.view` opening People.
+- Result per default role: Super admin, Curriculum designer, Cohort manager → Curriculum; Tutor → Teaching;
+  People manager and Company accounts → People; Finance → Finance; Support → Support. This also fixes the M28 notes
+  "Support staff land in People" and "Company accounts lands in Curriculum".
+- The invite dialog and the staff panel suggest the same area (`home_areas` on each role option).
+- Test: `DefaultAreaTest` in `test_staff_invites.py` (written, not run).
+
+## M28 Areas foundation (2026-12-02, built; tests written, run at the end of the day per R15)
+
+Brief: `docs/milestones/M28-areas-foundation.md`. Plan: `docs/features/role-areas-v1/plan.md` (R1–R15).
+
+**Built**
+- **Six staff areas**, each with its own sidebar, artwork and tab titles:
+  - Curriculum `/curriculum`, Teaching `/teaching`, People `/people`, Finance `/finance`, Support `/support-desk`;
+  - the Admin console `/console`, now only settings, the audit log and inclusion.
+- **One shell** for all of them: `pages/staff/StaffAreaShell.tsx`.
+  - It keeps the 2-step sign-in gate, the badges and one search across every area the person works in.
+  - Someone outside an area sees "This area isn't part of your job", with links to their own areas.
+  - A page they can't open says so. An area home they can't open (the Finance overview without `finance.view`)
+    sends them to their first page instead.
+- **Registry:**
+  - `lib/area-entry.ts` (small, main bundle) says who may enter each area, and is used by Switch to and sign-in.
+  - `lib/areas.ts` (staff chunk) holds the menus and artwork. In development it checks that the two lists agree.
+- **Menus:** `features/staff/nav.ts`. `features/console/nav.ts` keeps only the admin list.
+- **Routes:** `app/staff-routes.tsx`. Every page is moved, not rebuilt; the table is in the brief.
+  - Old `/console/...` addresses redirect to the new ones, keeping the query and hash.
+  - `/console?…` and `/console#health` (the old dashboard, and the health alert's link) open the Finance overview.
+  - Old `/console/otj` links open Teaching for a tutor and Curriculum for a cohort manager.
+- **Hard-coded links** in 15 console pages point at the new addresses.
+- **Instructor studio** is for marketplace instructors only (R4).
+  - Staff build provider courses and programmes in Curriculum at `/curriculum/build/:id/…`. This differs from the
+    brief's `/curriculum/courses/:id`, which would clash with the Courses list.
+  - Old studio builder links forward there, keeping the query and hash.
+  - The builder's trail and Back go to the programme or to Courses. The Pricing tab on a provider course needs
+    `finance.manage`.
+- **Switch to** lists each staff area the person may enter. Staff land in their first area after sign-in (order:
+  Curriculum, Teaching, People, Finance, Support, Admin console) until M29 stores a main area. `?next=` wins.
+- People: the Students tab is renamed "Learners".
+- `named()` (`lib/preload.ts`) now passes props through, for the area shells.
+
+**Bug fixed (found by the reviewer; it existed before M28 on the server)**
+- Any staff account could open a provider course in the builder and change its price.
+- `studio.editable()` now needs `courses.manage` for a provider course and `programs.build` for a programme.
+- `PUT /studio/courses/{id}/price` on a provider course needs `finance.manage`.
+
+**Tests written (not run yet, R15)**
+- `core/tests/test_staff_areas.py`:
+  - 11 probes across the six areas, for every default role, plus a staff account with no role and a learner;
+  - the builder and pricing rules above.
+- `tools/harness/e2e_m28.js`: landing per role, Switch to, closed areas, old links, the studio, and dark and phone
+  screenshots with an overflow check.
+
+**Checks run**
+- `tsc -b` and `vite build` pass. The entry chunk is 208.8 kB (+1 kB): Switch to reads only `area-entry.ts`.
+- ruff is clean. No migrations.
+
+**Reviewer findings left for later (with reasons)**
+- **Cohort managers don't see Teaching.** They lose "My groups", but that page only lists groups they tutor.
+  Their Hours and Workshops are in Curriculum.
+- **Some cross-area links open "no access" for people without that area.** Examples: Courses › "Course reports"
+  (Finance), and Finance overview › "Pending approvals" and "View all" activity. These are reviewed in M30 and M35,
+  when those pages are rebuilt.
+- **Sign-in from the Organisation tab:** staff who also run a company land in their staff area, not `/business`.
+- **Odd landings until M29 adds a main area:** Support staff land in People › Learners. The "Company accounts"
+  role lands in Curriculum › Short-course live training.
+- **Staff who run a company but aren't instructors** can no longer open their company's courses through the studio.
+  This was already the case for company admins without the instructor flag.
+
+## Everyone can learn and buy for themselves; "Buy seats for your team"; one seat minimum (2026-12-02, user decision)
+
+- **Learning for yourself is the default (replaces M25 V1 and V6).** Company accounts (organisation sign-up) now have the
+  full marketplace, like every account. `account_kind` still decides where they land after signing in (workspace first).
+  - Backend: every `require_personal` refusal is removed (commerce cart, checkout, wishlist, plans, tokens; studio
+    "apply to teach").
+  - Frontend: `useVisibility().shop` and `useNavWho().shop` are always true. Removed: the "Also learn for yourself" menu
+    item and dialog (`LearnForYourself.tsx`), `CompanyShopNotice`, `CompanyAccountGate` (which sent company accounts away
+    from shop pages and forced them into their company), and the hidden Marketplace entry in Switch to.
+  - Left in place: the `POST /identity/me/personal` endpoint and `make_personal` (nothing calls them now). Some
+    `shop ? … : …` branches in the layouts are now always true, and `companyBottomNav` is unused.
+- **Course page:** company owners and admins see **Buy seats for your team** under the buy buttons, as well as Add to
+  cart. A course opens `/business/marketplace?tab=courses&q=<title>`; the Marketplace now reads `?q=` into its search.
+  A programme opens the Programmes tab.
+- **One seat minimum for programmes and modules** (courses already allowed one):
+  - `ProgramSetting.min_seats_per_line` default 2 → 1. Migration `delivery 0008_min_one_seat` changes the column
+    default and moves saved programme settings above 1 down to 1 (no rows added or removed).
+  - **Applied on dev** with the user's OK: the 4 programme settings are now 1. e2e and production still need it.
+  - **The Team plan keeps its minimum of 5** (user decision). The Billing page still says "At least 5 seats"; it now
+    writes "seat" or "seats" correctly.
+  - Not changed: `corporate.LiveCohort.min_learners` (how many people a live cohort needs to run; default already 1).
+- Checks: ruff, the format check, `makemigrations --check` and `tsc -b` pass. No tests run (user decision for today).
+  `identity.tests.test_account_kind` and the M25 E2E script still expect the old shop refusals; update them in the
+  next test round.
+
+## Company sign-up: false "Leave without saving?" fixed, billing details required (2026-12-02, user request)
+
+- **Bug:** after **Create company** succeeded, the "Leave without saving?" prompt still appeared.
+  - Cause: the form turned off the unsaved check only while saving. After the save, `isPending` went false and the
+    form reported the name field as unsaved again, just before the move to `/business`, so the move was blocked.
+  - Fix (`CompanyStartPage.tsx`): the check also stays off once the save has succeeded (`!signup.isSuccess`).
+- **Leave warning:** it now covers every field. Before, it only watched the company name.
+- **Required (user decision):** legal name, address line 1, town or city, postcode and country. VAT and address line 2
+  stay optional.
+  - Billing details is no longer a folding section, so the required fields can't be hidden.
+  - The button stays disabled until all of them are filled.
+  - Only the form checks them; the server still accepts a name alone. No format checks (user decision).
+- Checks: `tsc -b` passes. No tests were run (user decision for today).
+- **Follow-up:** `e2e_m24.js` and `e2e_m25.js` fill only the company name, so they need the billing fields added
+  before the next test round.
+
 ## Merge of main (navigation upgrade) into company-signup (2026-11-30)
 
 Every conflict was resolved by keeping both sides:

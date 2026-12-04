@@ -52,7 +52,7 @@ function ProgrammeLength({ p }: { p: CnPurchase }) {
   return (
     <div className="grid gap-2 rounded-lg border border-border p-3">
       <p className="flex items-center gap-1.5 text-sm font-semibold">
-        <CalendarClock className="size-4" /> Programme length
+        <CalendarClock className="size-4 shrink-0 text-muted" aria-hidden /> Programme length
       </p>
       <p className="text-xs text-muted">
         In force: {months(p.programme_months)}
@@ -63,7 +63,7 @@ function ProgrammeLength({ p }: { p: CnPurchase }) {
           {(f) => <Input {...f} inputMode="numeric" className="w-40" value={value} onChange={(e) => setValue(e.target.value)} placeholder="Package default" />}
         </Field>
         <Button size="sm" variant="secondary" disabled={!ok} loading={save.isPending} onClick={() => save.mutate({ purchaseId: p.id, months: n }, { onSuccess: () => toast.success('Programme length saved'), onError: err })}>
-          Save
+          Save length
         </Button>
       </div>
     </div>
@@ -78,7 +78,7 @@ function CoverDialog({ inst, plan, onClose }: { inst: CnInstalment; plan: CnPlan
   const choosable = plan.seats.filter((s) => !s.left_at && !covered.has(s.allocation_id))
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent title={`Who instalment ${inst.sequence} covers`} description="Only the people you choose get this payment's paid period. Everyone else is unchanged.">
+      <DialogContent size="sm" title={`Who instalment ${inst.sequence} covers`} description="Only the people you choose get this payment's paid period. Everyone else is unchanged.">
         <div className="grid gap-4">
           {plan.seats.length === 0 ? <p className="text-sm text-muted">No seats have been given on this purchase yet.</p> : null}
           {plan.seats.filter((s) => covered.has(s.allocation_id)).length ? (
@@ -87,7 +87,7 @@ function CoverDialog({ inst, plan, onClose }: { inst: CnInstalment; plan: CnPlan
               {plan.seats
                 .filter((s) => covered.has(s.allocation_id))
                 .map((s) => (
-                  <div key={s.allocation_id} className="flex items-center justify-between gap-2 text-sm">
+                  <div key={s.allocation_id} className="flex min-h-10 items-center justify-between gap-2 text-sm">
                     <span className="min-w-0 truncate">{s.user_name}</span>
                     {inst.status !== 'paid' ? (
                       <Button size="sm" variant="ghost" aria-label={`Take ${s.user_name} off this instalment`} loading={uncover.isPending} onClick={() => uncover.mutate({ id: inst.id, allocationId: s.allocation_id }, { onError: err })}>
@@ -102,17 +102,17 @@ function CoverDialog({ inst, plan, onClose }: { inst: CnInstalment; plan: CnPlan
             <fieldset className="grid gap-2">
               <legend className="mb-1 text-xs font-medium text-muted">Add people</legend>
               {choosable.map((s) => (
-                <label key={s.allocation_id} className="flex items-center gap-2 text-sm">
+                <label key={s.allocation_id} className="flex min-h-10 cursor-pointer items-center gap-2 text-sm">
                   <input type="checkbox" checked={picked.includes(s.allocation_id)} onChange={(e) => setPicked(e.target.checked ? [...picked, s.allocation_id] : picked.filter((x) => x !== s.allocation_id))} />
                   <span className="min-w-0 truncate">
-                    {s.user_name} <span className="text-muted">· {s.user_email}</span>
+                    {s.user_name} <span className="text-muted">({s.user_email})</span>
                   </span>
                 </label>
               ))}
             </fieldset>
           ) : null}
           {plan.seats.some((s) => s.left_at) ? <p className="text-xs text-muted">People who have left the company cannot be added.</p> : null}
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button variant="secondary" onClick={onClose}>
               Close
             </Button>
@@ -149,9 +149,9 @@ function PlanPanel({ purchaseId }: { purchaseId: string }) {
               ['Paid', plan.paid_minor],
               ['Still to pay', plan.outstanding_minor],
             ].map(([label, v]) => (
-              <div key={label} className="rounded-lg bg-surface-2 p-2">
+              <div key={label} className="min-w-0 rounded-lg bg-surface-2 px-2 py-3">
                 <p className="text-xs text-muted">{label}</p>
-                <p className="font-semibold tabular-nums">{money(v as number, plan.currency)}</p>
+                <p className="font-semibold break-words tabular-nums">{money(v as number, plan.currency)}</p>
               </div>
             ))}
           </div>
@@ -162,19 +162,19 @@ function PlanPanel({ purchaseId }: { purchaseId: string }) {
                   <li key={i.id} className="grid gap-2 rounded-lg border border-border p-3 text-sm">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-medium">
-                        Instalment {i.sequence} · {money(i.amount_minor, plan.currency)}
+                        Instalment {i.sequence}: <span className="tabular-nums">{money(i.amount_minor, plan.currency)}</span>
                       </span>
                       <StatusBadge map={INSTALMENT} status={i.status} />
                     </div>
                     <p className="text-xs text-muted">
-                      Due {day(i.due_at)} · covers {months(i.covers_months)} from payment
-                      {i.paid_at ? ` · paid ${day(i.paid_at)}, access to ${day(i.paid_through ?? i.paid_at)}` : ''}
+                      Due {day(i.due_at)}. Covers {months(i.covers_months)} from payment.
+                      {i.paid_at ? ` Paid ${day(i.paid_at)}, access to ${day(i.paid_through ?? i.paid_at)}.` : ''}
                     </p>
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge tone="outline">
-                        <Users className="size-3" /> {i.covered_allocation_ids.length} covered
+                        <Users className="size-3" aria-hidden /> {i.covered_allocation_ids.length} covered
                       </Badge>
-                      <Button size="sm" variant="ghost" onClick={() => setChoosing(i.id)}>
+                      <Button size="sm" variant="ghost" onClick={() => setChoosing(i.id)} aria-label={`Choose who instalment ${i.sequence} covers`}>
                         Choose people
                       </Button>
                       {(i.status === 'pending' || i.status === 'overdue') && !i.stripe_invoice_id ? (
@@ -187,14 +187,14 @@ function PlanPanel({ purchaseId }: { purchaseId: string }) {
                 ))}
               </ul>
               <div className="grid gap-2">
-                <p className="text-sm font-semibold">What each person has paid for</p>
+                <h4 className="text-sm font-semibold">What each person has paid for</h4>
                 {plan.seats.length ? (
                   <ul className="grid gap-1 text-sm">
                     {plan.seats.map((s) => (
                       <li key={s.allocation_id} className="flex flex-wrap items-center justify-between gap-2">
                         <span className="min-w-0 truncate">
                           {s.user_name}
-                          {s.left_at ? <span className="text-xs text-muted"> · left {day(s.left_at)}</span> : null}
+                          {s.left_at ? <span className="text-xs text-muted"> (left {day(s.left_at)})</span> : null}
                         </span>
                         <span className="flex items-center gap-2 text-xs text-muted">
                           {s.entitlement_paid_through ? `to ${day(s.entitlement_paid_through)}` : null}
@@ -224,14 +224,19 @@ export function AgreementSection({ p }: { p: CnPurchase }) {
   const upload = useCnUpload(p.id)
   const remove = useCnDeleteFile(p.id)
   return (
-    <div className="grid gap-4">
-      <p className="flex items-center gap-1.5 text-sm">
-        <Wallet className="size-4" /> {PLAN_LABEL[p.payment_plan] ?? p.payment_plan}
-      </p>
-      <ProgrammeLength p={p} />
+    <section className="grid gap-4" aria-labelledby={`agreement-${p.id}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 id={`agreement-${p.id}`} className="text-base font-semibold">
+          Agreement and payments
+        </h3>
+        <Badge tone="outline">
+          <Wallet className="size-3" aria-hidden /> {PLAN_LABEL[p.payment_plan] ?? p.payment_plan}
+        </Badge>
+      </div>
       <PlanPanel purchaseId={p.id} />
+      <ProgrammeLength p={p} />
       <FilesPanel query={files} upload={upload} remove={remove} download={cnDownload} />
-    </div>
+    </section>
   )
 }
 
@@ -289,7 +294,7 @@ export function InstalmentPlanForm({ onClose }: { onClose: () => void }) {
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent title="New instalment plan" description="The company commits to the full price and pays it in parts. Each payment covers only the people you choose." className="sm:max-w-2xl">
+      <DialogContent title="New instalment plan" description="The company commits to the full price and pays it in parts. Each payment covers only the people you choose." size="lg">
         <form onSubmit={save} className="grid gap-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Find a company">{(f) => <Input {...f} value={cq} onChange={(e) => setCq(e.target.value)} />}</Field>
@@ -347,7 +352,7 @@ export function InstalmentPlanForm({ onClose }: { onClose: () => void }) {
               </Button>
             </legend>
             {rows.map((r, n) => (
-              <div key={n} className="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_1fr_110px_auto]">
+              <div key={n} className="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_1fr_7rem_auto]">
                 <Input aria-label={`Instalment ${n + 1} amount in pounds`} inputMode="decimal" placeholder="£ amount" value={r.amount} onChange={(e) => set(n, { amount: e.target.value })} />
                 <Input aria-label={`Instalment ${n + 1} due date`} type="date" value={r.due} onChange={(e) => set(n, { due: e.target.value })} />
                 <Input aria-label={`Instalment ${n + 1} months covered`} inputMode="numeric" value={r.months} onChange={(e) => set(n, { months: e.target.value })} />
@@ -362,11 +367,11 @@ export function InstalmentPlanForm({ onClose }: { onClose: () => void }) {
             </Button>
           </fieldset>
           <p className={`text-sm ${sum === total ? 'text-muted' : 'text-danger'}`} role="status">
-            Instalments £{toMajor(sum)} of £{toMajor(total)}
-            {sum !== total ? ' — they must add up exactly to the total.' : '.'}
+            Instalments add up to £{toMajor(sum)} of £{toMajor(total)}.
+            {sum !== total ? ' Change the amounts so they match the total exactly.' : ''}
             {!datesOk ? ' Due dates must be in order.' : ''}
           </p>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="secondary" onClick={onClose}>
               Cancel
             </Button>
@@ -407,11 +412,11 @@ export function InventoryTab() {
         </Toolbar>
         <QueryBlock query={{ ...inv, data: inv.data?.groups }} empty={{ icon: <Armchair />, title: 'No seats bought yet', body: 'Paid company purchases will show here.' }}>
           {(groups) => (
-            <div className="stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="stagger grid gap-4 px-5 pb-5 sm:grid-cols-2 xl:grid-cols-3">
               {groups.map((g) => (
-                <div key={g.offering_id} className="grid gap-2 rounded-lg border border-border p-4">
+                <div key={g.offering_id} className="grid min-w-0 gap-2 rounded-lg border border-border p-4">
                   <div className="flex items-start justify-between gap-2">
-                    <p className="min-w-0 font-medium">{g.course_title}</p>
+                    <p className="min-w-0 font-medium break-words">{g.course_title}</p>
                     <Badge tone="outline">{DELIVERY_LABEL[g.delivery_type] ?? g.delivery_type}</Badge>
                   </div>
                   <Progress value={g.purchased ? Math.round((g.allocated / g.purchased) * 100) : 0} label={`${g.allocated} of ${g.purchased} seats given`} />
@@ -449,7 +454,7 @@ export function InventoryTab() {
               ))}
             </NativeSelect>
           </Toolbar>
-          <QueryBlock query={{ ...inv, data: inv.data?.seats }} empty={{ icon: <Users />, title: 'Nobody here', body: q || status ? 'Try another search or filter.' : 'No seats have been given yet.' }}>
+          <QueryBlock query={{ ...inv, data: inv.data?.seats }} empty={{ icon: <Users />, title: q || status ? 'Nobody matches' : 'No seats given yet', body: q || status ? 'Try another search or filter.' : 'People show here once this company gives its seats.' }}>
             {(seats) => (
               <Table>
                 <thead>
@@ -476,7 +481,7 @@ export function InventoryTab() {
                       <Td className="hidden max-w-[14rem] md:table-cell">
                         <span className="block truncate">{s.course_title}</span>
                         <span className="text-xs text-muted">
-                          {DELIVERY_LABEL[s.kind] ?? s.kind} · {PLAN_LABEL[s.payment_plan] ?? s.payment_plan}
+                          {DELIVERY_LABEL[s.kind] ?? s.kind}, {(PLAN_LABEL[s.payment_plan] ?? s.payment_plan).toLowerCase()}
                         </span>
                       </Td>
                       <Td className="hidden text-muted lg:table-cell">{day(s.allocated_at)}</Td>

@@ -59,6 +59,7 @@ class ConsoleNavCountsOut(Schema):
     otj_pending: int = 0
     seat_swaps_open: int = 0
     company_requests_open: int = 0
+    intake_requests_open: int = 0  # M40
     company_cancellations_open: int = 0
     instructor_applications: int = 0
 
@@ -137,6 +138,7 @@ def search(request, q: str = "", limit: int = 5):
 @router.get("/nav-counts", response=ConsoleNavCountsOut)
 def nav_counts(request):
     """Badges in the console sidebar (polled once a minute)."""
+    from apps.corporate import private_intakes
     from apps.corporate.models import CancellationRequest, SeatSwapRequest, TrainingRequest
 
     staff(request)
@@ -159,6 +161,7 @@ def nav_counts(request):
         "company_requests_open": TrainingRequest.objects.filter(
             status__in=[TrainingRequest.Status.SUBMITTED, TrainingRequest.Status.UNDER_REVIEW]
         ).count() if can("companies.manage") else 0,
+        "intake_requests_open": private_intakes.open_count() if can("companies.manage") else 0,
         "company_cancellations_open": CancellationRequest.objects.filter(
             status__in=[CancellationRequest.Status.SUBMITTED, CancellationRequest.Status.UNDER_REVIEW]
         ).count() if can("companies.manage") else 0,

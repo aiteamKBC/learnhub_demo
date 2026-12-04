@@ -15,12 +15,6 @@ import { RichText } from './RichText'
 import { KIND_META, errText, fromLocalInput, kindMeta, splitSeconds, timeZoneName, toLocalInput, type LectureKind } from './shared'
 import { VideoSource } from './VideoSource'
 
-export function findLecture(course: StudioCourse, id: string | null) {
-  if (!id) return undefined
-  for (const s of course.working_version?.sections ?? []) for (const l of s.lectures) if (l.id === id) return l
-  return undefined
-}
-
 const INTRO: Record<LectureKind, string> = {
   video: 'Add or edit a video lesson, manage its media and set how it is completed.',
   article: 'Write the reading and choose how it counts towards the course.',
@@ -229,7 +223,7 @@ export function LessonEditor({ course, lecture, number, readOnly, onDirty, onSav
         <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-soft-text"><meta.Icon className="size-5" aria-hidden /></span>
         <div className="min-w-0">
           <h2 className="text-xl font-semibold tracking-tight">{meta.label} lesson editor</h2>
-          <p className="text-sm text-muted">{readOnly ? 'Read only. Create a new draft in Publish to make changes.' : INTRO[kind as LectureKind] ?? INTRO.article}</p>
+          <p className="text-sm text-muted">{readOnly ? 'Read only. Create a new draft to make changes.' : INTRO[kind as LectureKind] ?? INTRO.article}</p>
         </div>
       </div>
 
@@ -304,14 +298,14 @@ export function LessonEditor({ course, lecture, number, readOnly, onDirty, onSav
                   <span className="flex size-9 items-center justify-center rounded-md bg-primary-soft text-primary-soft-text"><Video className="size-4" /></span>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium">Microsoft Teams</p>
-                    <p className="text-xs text-muted">{lecture.live_provider === 'teams' ? `Meeting created by ${lecture.teams_organizer || 'the training organiser'}.` : 'Save the session time first, then create the meeting from LearnHub.'}</p>
+                    <p className="text-xs text-muted">{lecture.live_provider === 'teams' ? `Meeting created by ${lecture.teams_organizer || 'the training organiser'}.` : 'Save the session time first, then create the meeting here.'}</p>
                   </div>
                   {lecture.live_provider === 'teams' ? <span className="text-xs font-medium text-success">Connected</span> : (
                     <Button type="button" variant="secondary" size="sm" disabled={readOnly || saving || createTeamsMeeting.isPending || !lec.live_at || !lec.live_duration_min || dirty} onClick={() => void createTeamsMeeting.mutateAsync(lecture.id).then(() => onSaved()).catch((e) => setError(errText(e)))}>
                       <Video /> {createTeamsMeeting.isPending ? 'Creating…' : 'Create Teams meeting'}
                     </Button>
                   )}
-                  {dirty && !readOnly ? <p className="basis-full text-xs text-amber-700">Save your session changes before creating the Teams meeting.</p> : null}
+                  {dirty && !readOnly ? <p className="basis-full text-xs text-warning">Save your session changes before creating the Teams meeting.</p> : null}
                 </div>
               </div>
             ) : null}
@@ -452,7 +446,7 @@ export function LessonEditor({ course, lecture, number, readOnly, onDirty, onSav
                 <Field label="Off-the-job minutes" hint="Counted for the learner when they finish it." error={show('otj_min')}>
                   {(p) => <Input {...p} inputMode="numeric" value={lec.otj_min} disabled={readOnly} onChange={(e) => set({ otj_min: e.target.value.replace(/\D/g, '') })} />}
                 </Field>
-                <Field label="CPD minutes" hint="Added to the module and program CPD." error={show('cpd_min')}>
+                <Field label="CPD minutes" hint="Added to the module and programme CPD." error={show('cpd_min')}>
                   {(p) => <Input {...p} inputMode="numeric" value={lec.cpd_min} disabled={readOnly} onChange={(e) => set({ cpd_min: e.target.value.replace(/\D/g, '') })} />}
                 </Field>
               </div>

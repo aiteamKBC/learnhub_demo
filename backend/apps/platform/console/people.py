@@ -16,7 +16,7 @@ from apps.catalog.permissions import for_user as instructor_permissions
 from apps.engagement.notify import notify
 from apps.identity import invites
 from apps.identity import services as identity
-from apps.identity.models import InstructorInvite, InstructorProfile, User
+from apps.identity.models import InstructorInvite, InstructorProfile, StaffProfile, User
 from apps.payouts import selectors as ledger
 from apps.payouts import services as payouts
 from apps.payouts.models import Payout, PayoutRequest
@@ -235,10 +235,14 @@ def edit_account(request, user_id: UUID, body: ConsoleAccountPatch):
     user = get_object_or_404(User, pk=user_id)
     if user.anonymized_at:
         raise ServiceError("deleted", "This account was deleted.")
-    if user.is_staff and not has_perm(request, "roles.manage"):  # else people.manage could take over an admin
-        raise ServiceError(
-            "staff_account", "Only someone who manages staff roles can edit a staff account.", status=403
-        )
+    if identity.is_staff_account(user):  # else people.manage could take over an admin (suspended ones too)
+        if not has_perm(request, "roles.manage"):
+            raise ServiceError(
+                "staff_account", "Only someone who manages staff roles can edit a staff account.", status=403
+            )
+        from apps.identity.staff_invites import check_can_touch
+
+        check_can_touch(request.user, user)  # nobody edits someone with more access than they have
     changes = {}
     if body.full_name is not None:
         name = html.plain(body.full_name, 200).strip()
@@ -267,7 +271,7 @@ def suspend_account(request, user_id: UUID, body: ConsoleReasonIn):
     staff(request, "people")
     user = get_object_or_404(User, pk=user_id)
     _not_self(request, user, "suspend")
-    if user.is_staff:
+    if identity.is_staff_account(user):
         raise ServiceError("staff", "Remove staff rights before suspending this account.")
     notify([user.id], "account_suspended", {}, url="/")  # before: inactive accounts get no messages
     identity.set_active(user=user, active=False)
@@ -323,7 +327,7 @@ def _status(u) -> str:
 def _students(q: str, status: str, enrolment: str):
     from apps.learning.models import Enrollment
 
-    qs = User.objects.filter(is_staff=False)
+    qs = User.objects.filter(is_staff=False).exclude(Exists(StaffProfile.objects.filter(user=OuterRef("pk"))))
     q = q.strip()[:100]
     if q:
         qs = qs.filter(Q(email__icontains=q) | Q(full_name__icontains=q))
@@ -366,12 +370,16 @@ def student_kpis(request):
     staff(request, "people")
     now = timezone.now()
     d30, d60 = now - timezone.timedelta(days=30), now - timezone.timedelta(days=60)
-    agg = User.objects.filter(is_staff=False, anonymized_at__isnull=True).aggregate(
-        total=Count("id"),
-        active=Count("id", filter=Q(is_active=True)),
-        suspended=Count("id", filter=Q(is_active=False)),
-        new=Count("id", filter=Q(created_at__gte=d30)),
-        before=Count("id", filter=Q(created_at__gte=d60, created_at__lt=d30)),
+    agg = (
+        User.objects.filter(is_staff=False, anonymized_at__isnull=True)
+        .exclude(Exists(StaffProfile.objects.filter(user=OuterRef("pk"))))
+        .aggregate(
+            total=Count("id"),
+            active=Count("id", filter=Q(is_active=True)),
+            suspended=Count("id", filter=Q(is_active=False)),
+            new=Count("id", filter=Q(created_at__gte=d30)),
+            before=Count("id", filter=Q(created_at__gte=d60, created_at__lt=d30)),
+        )
     )
     return {"total": agg["total"], "active": agg["active"], "suspended": agg["suspended"],
             "new_30d": kpi(agg["new"], agg["before"])}  # fmt: skip
@@ -491,7 +499,7 @@ def student_detail(request, user_id: UUID):
         "certificates": Certificate.objects.filter(user=u, revoked_at__isnull=True).count(),
         "orders": Order.objects.filter(user=u).count(),
         "spent_gbp_minor": spent if has_perm(request, "finance.view") else 0,
-        "can_delete": not (u.is_staff or u.anonymized_at or u.pk == request.user.pk or _is_seeded_demo(u)),
+        "can_delete": not (identity.is_staff_account(u) or u.anonymized_at or u.pk == request.user.pk or _is_seeded_demo(u)),
         "companies": list(OrgMember.objects.filter(user=u, removed_at__isnull=True).values_list("org__name", flat=True)),
         "enrolment_list": [{
             "id": e.id, "course_id": e.course_id, "course": e.course.title, "company": e.org.name if e.org else None,

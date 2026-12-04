@@ -52,7 +52,7 @@ export function CreateCourseDialog({ trigger, defaultOpen = false, onClosed }: {
       }}
     >
       {trigger(() => setOpen(true))}
-      <DialogContent title="Create a course" description="Start with a working title. You can change everything later in the builder.">
+      <DialogContent size="sm" title="Create a course" description="Start with a working title. You can change everything later in the builder.">
         <form onSubmit={submit} className="grid gap-4" noValidate>
           <Field label="Course title" error={touched ? error : undefined} hint="For example: Fire safety for small offices">
             {(p) => <Input {...p} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={160} autoFocus required />}
@@ -73,7 +73,7 @@ export function CreateCourseDialog({ trigger, defaultOpen = false, onClosed }: {
               </NativeSelect>
             )}
           </Field>
-          <div className="mt-2 flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <DialogClose asChild>
               <Button type="button" variant="secondary">
                 Cancel

@@ -28,8 +28,8 @@ export function VideoMarks({ lecture }: { lecture: Lecture }) {
     <div className="border-b border-border bg-surface px-4 py-3 sm:px-6">
       {parts.length ? (
         <section aria-label="Parts of this video">
-          <h2 className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted uppercase">
-            <ListVideo className="size-3.5" /> Parts
+          <h2 className="flex items-center gap-1.5 text-sm font-semibold">
+            <ListVideo className="size-4 shrink-0 text-primary" /> Parts
           </h2>
           <ol className="stagger mt-2 grid gap-1 sm:grid-cols-2">
             {shown.map((p, i) => (
@@ -62,8 +62,8 @@ export function VideoMarks({ lecture }: { lecture: Lecture }) {
 
       {moments.length ? (
         <section aria-label="Key moments" className={cn(parts.length && 'mt-3')}>
-          <h2 className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted uppercase">
-            <Flag className="size-3.5" /> Key moments
+          <h2 className="flex items-center gap-1.5 text-sm font-semibold">
+            <Flag className="size-4 shrink-0 text-primary" /> Key moments
           </h2>
           <ul className="stagger mt-2 flex flex-wrap gap-1.5">
             {moments.map((m, i) => (

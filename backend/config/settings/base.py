@@ -35,6 +35,7 @@ DOMAIN_APPS = [
     "apps.corporate",
     "apps.integrations",  # M17: HR system (Breathe HR)
     "apps.inclusion",  # inclusion test (learner self-report, admins see results)
+    "apps.quality",  # M34: quality checks (provider staff only)
 ]
 
 INSTALLED_APPS = [
@@ -360,6 +361,18 @@ REFUND_WINDOW_DAYS = 30
 CELERY_BEAT_SCHEDULE["bank-holidays-monthly"] = {  # GOV.UK adds new years well ahead
     "task": "delivery.sync_bank_holidays",
     "schedule": crontab(day_of_month=2, hour=4, minute=17),
+}
+CELERY_BEAT_SCHEDULE["prune-intake-interest"] = {  # M37 (Q-L3): kept 24 months after the last email
+    "task": "delivery.prune_intake_interest",
+    "schedule": crontab(hour=4, minute=23),
+}
+CELERY_BEAT_SCHEDULE["place-due-slots"] = {  # M38 (L2): no slot by the deadline -> the group with most room
+    "task": "corporate.place_due_slots",
+    "schedule": crontab(hour=6, minute=11),
+}
+CELERY_BEAT_SCHEDULE["intake-minimum-due"] = {  # M38 (L6): booking closed below the minimum -> tell staff
+    "task": "corporate.intake_minimum_due",
+    "schedule": crontab(hour=7, minute=13),
 }
 CELERY_BEAT_SCHEDULE["live-followup"] = {  # M20: Teams attendance and recordings after events end
     "task": "delivery.live_followup",

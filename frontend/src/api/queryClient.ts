@@ -15,6 +15,7 @@ export const queryClient: QueryClient = new QueryClient({
   // can move them (marking, deciding a swap, sending an invite…), so after every successful
   // change the badges on screen load again at once instead of waiting for the next minute.
   mutationCache: new MutationCache({
-    onSuccess: () => void queryClient.invalidateQueries({ predicate: (q) => q.queryKey[1] === 'nav-counts' }),
+    // Curriculum Home (M30) and Teaching's Today (M32) show the same waiting queues as the badges
+    onSuccess: () => void queryClient.invalidateQueries({ predicate: (q) => q.queryKey[1] === 'nav-counts' || (q.queryKey[1] === 'curriculum' && q.queryKey[2] === 'home') || (q.queryKey[1] === 'teaching' && q.queryKey[2] === 'today') }),
   }),
 })

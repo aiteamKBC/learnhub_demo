@@ -30,7 +30,7 @@ export function CheckoutSuccessPage() {
  * says so, with a button to check again (instead of spinning for ever). */
 function Waiting({ text = 'Confirming your payment…', slow, onRetry, retrying }: { text?: string; slow?: boolean; onRetry?: () => void; retrying?: boolean }) {
   return (
-    <Card className="animate-reveal p-8 text-center" role="status">
+    <Card className="animate-reveal p-6 text-center sm:p-8" role="status">
       <span className={`mx-auto flex size-14 items-center justify-center rounded-full bg-primary-soft text-primary-soft-text ${slow ? '' : 'animate-pulse'}`}>
         <Clock className="size-7" />
       </span>
@@ -44,7 +44,7 @@ function Waiting({ text = 'Confirming your payment…', slow, onRetry, retrying 
             {retrying ? 'Checking…' : 'Check again'}
           </Button>
           <Button variant="secondary" asChild>
-            <Link to="/account/orders">My purchases</Link>
+            <Link to="/account/orders">My orders</Link>
           </Button>
         </div>
       ) : null}
@@ -54,7 +54,7 @@ function Waiting({ text = 'Confirming your payment…', slow, onRetry, retrying 
 
 function Done({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <Card className="animate-reveal overflow-hidden p-8 text-center shadow-lg">
+    <Card className="animate-reveal overflow-hidden p-6 text-center sm:p-8">
       <span className="mx-auto flex size-16 animate-pop items-center justify-center rounded-full bg-success-soft text-success">
         <CheckCircle2 className="size-9" />
       </span>
@@ -91,27 +91,38 @@ function OrderResult({ id }: { id: string }) {
   if (o.status === 'pending') return <Waiting slow={slow} onRetry={() => void refetch()} retrying={isFetching} />
   if (['failed', 'expired'].includes(o.status)) return <Problem text="The payment didn't go through, so you weren't charged." />
   return (
-    <Done title={o.total_minor ? 'Payment complete' : "You're enrolled"}>
-      <p className="mt-2 text-sm text-muted">
-        {o.total_minor ? `${money(o.total_minor, o.currency, o.exponent)} paid · ` : ''}
-        {o.paid_at ? shortDate(o.paid_at) : ''} · a receipt is on its way to your inbox
-      </p>
-      <ul className="stagger mt-6 grid gap-2 text-left">
+    <Done title={o.total_minor ? 'Thank you, your order is complete' : "You're enrolled"}>
+      <p className="mt-2 text-sm text-muted">{o.total_minor ? 'A receipt is on its way to your inbox. ' : ''}Your courses are ready in My learning.</p>
+      <dl className="mt-6 grid gap-3 rounded-lg border border-border p-4 text-left text-sm sm:grid-cols-3">
+        <div className="min-w-0">
+          <dt className="text-xs text-muted">Order number</dt>
+          <dd className="mt-0.5 font-mono font-medium">{o.id.slice(0, 8).toUpperCase()}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted">Order date</dt>
+          <dd className="mt-0.5 font-medium">{shortDate(o.paid_at ?? o.created_at)}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted">Total paid</dt>
+          <dd className="mt-0.5 font-medium tabular">{o.total_minor ? money(o.total_minor, o.currency, o.exponent) : 'Free'}</dd>
+        </div>
+      </dl>
+      <ul className="stagger mt-4 grid gap-2 text-left">
         {o.items.map((i) => (
           <li key={i.id} className="flex items-center gap-3 rounded-lg border border-border bg-surface-2/50 p-3">
             <Sparkles className="size-4 shrink-0 text-primary" />
-            <span className="flex-1 text-sm font-medium">{i.course_title}</span>
+            <span className="min-w-0 flex-1 text-sm font-medium break-words">{i.course_title}</span>
           </li>
         ))}
       </ul>
       <div className="mt-6 flex flex-wrap justify-center gap-2">
         <Button size="lg" asChild>
           <Link to={o.items.length === 1 && o.items[0]!.course_slug ? `/learn/${o.items[0]!.course_slug}` : '/learn'}>
-            <PlayCircle /> Start learning
+            <PlayCircle /> {o.items.length === 1 ? 'Start the course' : 'Go to My learning'}
           </Link>
         </Button>
         <Button size="lg" variant="secondary" asChild>
-          <Link to="/account/orders">View receipt</Link>
+          <Link to="/account/orders">See my orders</Link>
         </Button>
       </div>
     </Done>
@@ -138,14 +149,20 @@ function SubscriptionResult({ id }: { id: string }) {
 
 function Problem({ text }: { text: string }) {
   return (
-    <Card className="animate-reveal p-8 text-center">
+    <Card className="animate-reveal p-6 text-center sm:p-8">
       <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-danger-soft text-danger">
         <AlertTriangle className="size-7" />
       </span>
       <p className="mt-4 text-lg font-semibold">{text}</p>
-      <Button className="mt-5" variant="secondary" asChild>
-        <Link to="/cart">Back to cart</Link>
-      </Button>
+      <p className="mt-1 text-sm text-muted">Your cart is saved. Try again, or ask us if it keeps happening.</p>
+      <div className="mt-5 flex flex-wrap justify-center gap-2">
+        <Button asChild>
+          <Link to="/cart">Back to cart</Link>
+        </Button>
+        <Button variant="secondary" asChild>
+          <Link to="/support">Contact support</Link>
+        </Button>
+      </div>
     </Card>
   )
 }

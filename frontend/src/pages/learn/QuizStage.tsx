@@ -106,7 +106,7 @@ export function QuizStage({ lecture, enrollmentId, slug }: Props) {
               .reverse()
               .map((a) => (
                 <li key={a.id}>
-                  <button type="button" onClick={() => setAttemptId(a.id)} className="group flex w-full items-center gap-3 rounded-lg border border-border bg-surface p-3 text-left shadow-sm transition-all hover:-translate-y-px hover:shadow">
+                  <button type="button" onClick={() => setAttemptId(a.id)} className="group flex w-full items-center gap-3 rounded-lg border border-border bg-surface p-3 text-left shadow-sm transition-[translate,box-shadow] duration-150 hover:-translate-y-px hover:shadow motion-reduce:transition-none motion-reduce:hover:translate-y-0">
                     <span className={cn('flex size-9 items-center justify-center rounded-full', a.passed ? 'bg-success-soft text-success' : a.status === 'needs_grading' ? 'bg-warning-soft text-warning' : 'bg-surface-2 text-muted')}>
                       {a.passed ? <Check className="size-4" /> : a.status === 'needs_grading' ? <Hourglass className="size-4" /> : <X className="size-4" />}
                     </span>
@@ -222,7 +222,7 @@ function TakeQuiz({ attempt, enrollmentId, title }: { attempt: Attempt; enrollme
           ) : null}
         </div>
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-surface-2">
-          <div className="h-full rounded-full bg-primary transition-[width] duration-300 ease-out" style={{ width: `${(count / questions.length) * 100}%` }} />
+          <div className="h-full rounded-full bg-primary transition-[width] duration-300 ease-out motion-reduce:transition-none" style={{ width: `${(count / questions.length) * 100}%` }} />
         </div>
       </div>
 
@@ -245,7 +245,7 @@ function TakeQuiz({ attempt, enrollmentId, title }: { attempt: Attempt; enrollme
       </nav>
 
       <section key={q.id} className="animate-reveal" aria-labelledby={`q-${q.id}`}>
-        <p className="text-xs font-medium tracking-wide text-primary uppercase">
+        <p className="text-sm font-medium text-primary">
           Question {i + 1} of {questions.length} · {q.points} point{q.points === 1 ? '' : 's'}
         </p>
         <div id={`q-${q.id}`} className="prose-lesson mt-2 text-[17px] font-medium" dangerouslySetInnerHTML={{ __html: q.prompt }} />
@@ -256,11 +256,11 @@ function TakeQuiz({ attempt, enrollmentId, title }: { attempt: Attempt; enrollme
 
       <div className="mt-8 flex items-center justify-between gap-3 border-t border-border pt-5">
         <Button variant="ghost" disabled={i === 0} onClick={() => setI(i - 1)}>
-          <ArrowLeft /> Previous
+          <ArrowLeft /> <span className="hidden sm:inline">Previous question</span><span className="sm:hidden">Previous</span>
         </Button>
         {i < questions.length - 1 ? (
           <Button onClick={() => setI(i + 1)}>
-            Next <ArrowRight />
+            <span className="hidden sm:inline">Next question</span><span className="sm:hidden">Next</span> <ArrowRight />
           </Button>
         ) : (
           <Button onClick={() => (count < questions.length ? setConfirm(true) : send())} loading={submit.isPending}>
@@ -297,7 +297,7 @@ function Choice({ checked, multi, onSelect, children }: { checked: boolean; mult
         checked ? 'border-primary bg-primary-soft/60 ring-3 ring-primary/15' : 'border-border hover:border-border-strong hover:bg-surface-2/50',
       )}
     >
-      <span className={cn('mt-0.5 flex size-5 shrink-0 items-center justify-center border-2 transition-colors', multi ? 'rounded-[5px]' : 'rounded-full', checked ? 'border-primary bg-primary text-on-primary' : 'border-border-strong')}>
+      <span className={cn('mt-0.5 flex size-5 shrink-0 items-center justify-center border-2 transition-colors duration-150', multi ? 'rounded-[5px]' : 'rounded-full', checked ? 'border-primary bg-primary text-on-primary' : 'border-border-strong')}>
         {checked ? multi ? <Check className="size-3.5" strokeWidth={3} /> : <span className="size-2 rounded-full bg-on-primary" /> : null}
       </span>
       <span className="min-w-0 flex-1">{children}</span>
@@ -378,7 +378,7 @@ function QuizResult({ attempt, lecture, slug, passMark, canRetry, onRetry, retry
   const score = attempt.score_pct ?? 0
   return (
     <Sheet lecture={lecture} meta={`Attempt ${attempt.attempt_no}`}>
-      <div className="flex flex-col items-center gap-6 rounded-xl border border-border bg-surface p-6 text-center shadow-sm sm:flex-row sm:text-left">
+      <div className="flex flex-col items-center gap-6 rounded-lg border border-border bg-surface p-6 text-center shadow-sm sm:flex-row sm:text-left">
         {waiting ? (
           <span className="flex size-[132px] items-center justify-center rounded-full bg-warning-soft text-warning">
             <Hourglass className="size-12" />
@@ -453,7 +453,7 @@ function Review({ items }: { items: ReviewItem[] }) {
           const pending = item.points == null
           const correct = new Set(item.correct_option_ids ?? [])
           return (
-            <li key={item.question_id} className={cn('rounded-xl border bg-surface p-4 shadow-sm', pending ? 'border-border' : full ? 'border-success/40' : 'border-danger/30')}>
+            <li key={item.question_id} className={cn('rounded-lg border bg-surface p-4 shadow-sm', pending ? 'border-border' : full ? 'border-success/40' : 'border-danger/30')}>
               <div className="flex items-start justify-between gap-3">
                 <p className="text-xs font-medium text-muted">Question {n + 1}</p>
                 <Badge tone={pending ? 'warning' : full ? 'success' : item.points ? 'warning' : 'danger'}>{pending ? 'Being marked' : `${item.points} / ${item.max}`}</Badge>

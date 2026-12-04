@@ -1,13 +1,13 @@
-import { ReceiptText, RotateCcw } from 'lucide-react'
+import { Info, LifeBuoy, ReceiptText, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
+import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Dialog, DialogClose, DialogContent } from '@/components/ui/dialog'
 import { Field, Textarea } from '@/components/ui/input'
-import { EmptyState, ErrorState } from '@/components/ui/misc'
+import { EmptyState, ErrorState, PageHeader } from '@/components/ui/misc'
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useBillingPortal, useOrders, useRefund } from '@/features/commerce/api'
@@ -66,28 +66,29 @@ export function OrdersPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight sm:text-[26px]">Purchase history</h1>
-      <p className="mt-1 text-sm text-muted">Receipts for courses you bought. Refunds are possible within {refundDays} days.</p>
+      <PageHeader title="Orders" description="Your course purchases, what you paid and any refunds." />
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="min-w-0">
       {error ? (
         <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
       ) : isLoading ? (
-        <div className="mt-6 grid gap-3">
+        <div className="grid gap-3">
           <Skeleton className="h-40 rounded-lg" />
           <Skeleton className="h-40 rounded-lg" />
         </div>
       ) : !orders.length ? (
-        <Card className="mt-6 animate-reveal">
+        <Card className="animate-reveal">
           <EmptyState icon={<ReceiptText />} title="No purchases yet" body="Courses you buy will show up here with their receipts." action={<Button asChild><Link to="/courses">Browse courses</Link></Button>} />
         </Card>
       ) : (
-        <ul className="stagger mt-6 grid gap-4">
+        <ul className="stagger grid gap-4">
           {orders.map((o) => {
             const s = STATUS[o.status] ?? { label: o.status, tone: 'neutral' as const }
             return (
               <li key={o.id}>
                 <Card>
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-sm font-semibold">{o.paid_at ? shortDate(o.paid_at) : shortDate(o.created_at)}</p>
                       <p className="font-mono text-xs text-muted">Order {o.id.slice(0, 8).toUpperCase()}</p>
                     </div>
@@ -102,7 +103,7 @@ export function OrdersPage() {
                     {o.items.map((i) => (
                       <li key={i.id} className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
                         <span className="min-w-0 flex-1">
-                          <Link to={`/learn`} className="font-medium break-words hover:text-primary">
+                          <Link to={`/learn`} className="font-medium break-words transition-colors duration-150 hover:text-primary">
                             {i.course_title}
                           </Link>
                           {i.offer_label ? <span className="block text-xs text-muted">{i.offer_label}</span> : null}
@@ -130,13 +131,31 @@ export function OrdersPage() {
           Show older orders
         </Button>
       ) : null}
+      </div>
+      {/* the refund rule, next to the orders it applies to (mockup 06: "Need a refund?") */}
+      <Card className="xl:sticky xl:top-24">
+        <CardHeader title="Need a refund?" level={2} />
+        <CardBody className="grid gap-3 text-sm">
+          <p className="flex items-start gap-2 text-muted">
+            <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+            <span>You can refund a course yourself within {refundDays} days of buying it. Choose “Refund” next to the course.</span>
+          </p>
+          <p className="text-muted">Past that, or for a plan or bundle, ask the support team.</p>
+          <Button variant="secondary" asChild className="justify-self-start">
+            <Link to="/support">
+              <LifeBuoy /> Contact support
+            </Link>
+          </Button>
+        </CardBody>
+      </Card>
+      </div>
 
       <Dialog open={!!target} onOpenChange={(o) => !o && setTarget(null)}>
-        <DialogContent title={`Refund “${target?.title ?? ''}”?`} description="The money goes back to the card you paid with (usually 5–10 days) and the course is removed from your learning.">
+        <DialogContent title={`Refund “${target?.title ?? ''}”?`} description="The money goes back to the card you paid with, usually within 5 to 10 days. The course leaves My learning straight away.">
           <Field label="Reason (optional)" hint="Helps the instructor improve the course.">
             {(p) => <Textarea {...p} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />}
           </Field>
-          <div className="mt-5 flex justify-end gap-2">
+          <div className="mt-4 flex flex-wrap justify-end gap-2">
             <DialogClose asChild>
               <Button variant="secondary">Keep the course</Button>
             </DialogClose>
@@ -147,11 +166,11 @@ export function OrdersPage() {
                 target &&
                 refund.mutate(
                   { itemId: target.id, reason },
-                  { onSuccess: () => (toast.success('Refund issued'), setTarget(null)), onError: (e) => toast.error((e as Error).message) },
+                  { onSuccess: () => (toast.success('Course refunded'), setTarget(null)), onError: (e) => toast.error((e as Error).message) },
                 )
               }
             >
-              Refund
+              Refund the course
             </Button>
           </div>
         </DialogContent>

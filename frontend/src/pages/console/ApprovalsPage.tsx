@@ -1,4 +1,4 @@
-import { Award, BookOpen, CheckCircle2, ChevronRight, CircleAlert, ClipboardCheck, Clock, Coins, ExternalLink, FileText, History, Inbox, ListChecks, MessageSquareText, Pencil, PlayCircle, Search, ShieldCheck, Star, User, X } from 'lucide-react'
+import { Award, BookOpen, CheckCircle2, ChevronRight, CircleAlert, ClipboardCheck, Clock, Coins, ExternalLink, FileText, History, Inbox, ListChecks, MessageSquareText, Pencil, PlayCircle, Search, ShieldCheck, User, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -11,10 +11,11 @@ import { Input, Textarea } from '@/components/ui/input'
 import { EmptyState, ErrorState, PageHeader, Rating } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { FilterChips } from '@/components/ui/filter-chips'
 import { type CourseDecision, type QueueItem, type QueueTab, type ReviewVersion, useApprovalQueue, useCourseDecision, useReviewPlayback, useReviewVersion, useTemplateDecision } from '@/features/console/approvals'
 import { CertificatePreview } from '@/features/console/certificate-preview'
 import { templatePreviewPath, useCertTemplates } from '@/features/console/certificates'
-import { ConfirmDialog, gbp, StatusPill, useParam, usePatchParams, useTabParam } from '@/features/console/ui'
+import { ConfirmDialog, gbp, InfoRow, StatusPill, useParam, usePatchParams, useTabParam } from '@/features/console/ui'
 import { useDebounced } from '@/features/org/ui'
 import { API_BASE_URL } from '@/lib/env'
 import { cn } from '@/lib/cn'
@@ -35,20 +36,8 @@ function Queue({ tab, setTab, selected, onPick }: { tab: QueueTab; setTab: (t: Q
   return (
     <Card className="flex min-h-0 flex-col">
       <CardHeader title={<span className="flex items-center gap-2"><Inbox className="size-4 text-primary" aria-hidden /> Approval queue {counts ? <span className="text-muted tabular">({counts.all})</span> : null}</span>} />
-      <div className="flex flex-wrap gap-1.5 px-5 pt-3" role="group" aria-label="Filter the queue">
-        {QUEUE_TABS.map((t) => (
-          <button
-            key={t}
-            type="button"
-            aria-pressed={tab === t}
-            onClick={() => setTab(t)}
-            className={cn('rounded-full border px-2.5 py-1 text-[12.5px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none', tab === t ? 'border-primary bg-primary text-on-primary' : 'border-border bg-surface text-muted hover:text-text')}
-          >
-            {QUEUE_LABEL[t]} <span className="tabular opacity-80">({counts ? counts[t] : '…'})</span>
-          </button>
-        ))}
-      </div>
-      {counts && counts.major ? <p className="px-5 pt-2 text-[12px] text-warning">{counts.major} of the course changes are marked as major.</p> : null}
+      <FilterChips label="Filter the queue" className="px-5 pt-3" options={QUEUE_TABS.map((t) => ({ key: t, label: QUEUE_LABEL[t], count: counts ? counts[t] : '…' }))} value={tab} onChange={setTab} />
+      {counts && counts.major ? <p className="px-5 pt-2 text-xs text-warning">{counts.major} of the course changes are marked as major.</p> : null}
       <div className="px-5 pt-3 pb-3">
         <Input icon={<Search />} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search in queue" aria-label="Search in the approval queue" />
       </div>
@@ -57,7 +46,7 @@ function Queue({ tab, setTab, selected, onPick }: { tab: QueueTab; setTab: (t: Q
       ) : isLoading || !data ? (
         <div className="grid gap-2 px-5 pb-5">{Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-16" />)}</div>
       ) : data.items.length === 0 ? (
-        <EmptyState icon={<CheckCircle2 />} title={term ? 'Nothing matches' : 'All caught up'} body={term ? 'Try another search.' : 'Nothing is waiting for a decision.'} />
+        <EmptyState icon={<CheckCircle2 />} title={term ? 'Nothing matches' : 'All caught up'} body={term ? 'Try another word, or clear the search.' : 'Nothing is waiting for a decision. New submissions appear here.'} />
       ) : (
         <ul className="stagger grid gap-1 overflow-y-auto px-3 pb-3 lg:max-h-[calc(100vh-22rem)]" aria-label="Waiting for a decision">
           {data.items.map((i) => (
@@ -66,7 +55,7 @@ function Queue({ tab, setTab, selected, onPick }: { tab: QueueTab; setTab: (t: Q
                 type="button"
                 onClick={() => onPick(i)}
                 aria-current={selected === i.id ? 'true' : undefined}
-                className={cn('flex w-full items-center gap-3 rounded-lg border p-2.5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none', selected === i.id ? 'border-primary/50 bg-primary-soft/50' : 'border-transparent hover:bg-surface-2')}
+                className={cn('flex w-full items-center gap-3 rounded-lg border p-3 text-left transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none', selected === i.id ? 'border-primary/50 bg-primary-soft/50' : 'border-transparent hover:bg-surface-2')}
               >
                 {i.kind === 'template' ? (
                   <span className="flex size-12 shrink-0 items-center justify-center rounded-md bg-info-soft text-info"><Award className="size-5" aria-hidden /></span>
@@ -76,7 +65,7 @@ function Queue({ tab, setTab, selected, onPick }: { tab: QueueTab; setTab: (t: Q
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{i.title}</span>
                   <Badge tone={LABEL_TONE[i.label] ?? 'neutral'} className="mt-1">{i.label}</Badge>
-                  <span className="mt-1 flex flex-wrap items-center gap-x-3 text-[12px] text-muted">
+                  <span className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-muted">
                     <span className="inline-flex items-center gap-1"><User className="size-3" aria-hidden /> {i.by_name ?? 'Unknown'}</span>
                     {i.submitted_at ? <span className="inline-flex items-center gap-1"><Clock className="size-3" aria-hidden /> {relativeDate(i.submitted_at)}</span> : null}
                   </span>
@@ -106,7 +95,7 @@ function Player({ v }: { v: ReviewVersion }) {
     return (
       <button type="button" onClick={() => setPlay(true)} className="group relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br from-[#1e1b4b] to-[#312e81] text-white focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
         <span className="absolute top-3 left-3 rounded bg-white/15 px-2 py-0.5 text-[11px]">Course intro</span>
-        <span className="flex size-14 items-center justify-center rounded-full bg-white/20 transition-transform duration-200 group-hover:scale-105"><PlayCircle className="size-8" aria-hidden /></span>
+        <span className="flex size-14 items-center justify-center rounded-full bg-white/20 transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none"><PlayCircle className="size-8" aria-hidden /></span>
         <span className="sr-only">Play the preview video</span>
       </button>
     )
@@ -194,7 +183,7 @@ function CourseReview({ id }: { id: string }) {
             </TabsContent>
             <TabsContent value="content" className="grid gap-4">
               <section className="rounded-lg border border-border p-4">
-                <h3 className="flex items-center gap-2 font-semibold"><Coins className="size-4 text-primary" aria-hidden /> Pricing &amp; access review</h3>
+                <h3 className="flex items-center gap-2 font-semibold"><Coins className="size-4 text-primary" aria-hidden /> Price and access</h3>
                 <dl className="mt-3 grid grid-cols-2 gap-3 text-[13px] sm:grid-cols-4">
                   <div><dt className="text-muted">Cash price</dt><dd className="font-semibold tabular">{c.is_free ? 'Free' : c.price_gbp_minor != null ? gbp(c.price_gbp_minor) : 'Not set'}</dd></div>
                   <div><dt className="text-muted">Full course</dt><dd className="font-semibold tabular">{c.full_course_token_price != null ? `${c.full_course_token_price.toLocaleString('en-GB')} tokens` : 'Per lesson'}</dd></div>
@@ -204,7 +193,7 @@ function CourseReview({ id }: { id: string }) {
               </section>
               {v.checklist.length ? (
                 <div role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-[13px] text-danger">
-                  <p className="font-medium">The builder checklist found problems:</p>
+                  <p className="font-medium">Fix these before the course can be approved:</p>
                   <ul className="mt-1 list-disc pl-5">{v.checklist.map((p) => <li key={p}>{p}</li>)}</ul>
                 </div>
               ) : <p className="flex items-center gap-2 rounded-md bg-success-soft px-3 py-2 text-[13px] text-success"><CheckCircle2 className="size-4" aria-hidden /> Every lesson passes the builder checklist.</p>}
@@ -248,7 +237,7 @@ function CourseReview({ id }: { id: string }) {
                     <div><dt className="text-muted">Students</dt><dd className="font-semibold tabular">{i.student_count.toLocaleString('en-GB')}</dd></div>
                     <div><dt className="text-muted">Rejected before</dt><dd className="font-semibold tabular">{i.rejected_versions}</dd></div>
                   </dl>
-                  {i.approved_at ? <p className="mt-2 text-[12px] text-muted">Teaching since {shortDate(i.approved_at)}</p> : null}
+                  {i.approved_at ? <p className="mt-2 text-xs text-muted">Teaching since {shortDate(i.approved_at)}</p> : null}
                   {i.bio ? <p className="mt-2 line-clamp-4 text-[13px] text-muted">{i.bio}</p> : null}
                 </div>
               ))}
@@ -276,7 +265,7 @@ function CourseReview({ id }: { id: string }) {
                       <StatusPill status={h.status} />
                       {h.is_major_change ? <Badge tone="warning">Major change</Badge> : null}
                     </div>
-                    <p className="mt-1 text-[12.5px] text-muted">
+                    <p className="mt-1 text-[13px] text-muted">
                       {h.submitted_at ? `Submitted ${shortDate(h.submitted_at)}${h.submitted_by ? ` by ${h.submitted_by}` : ''}` : 'Not submitted'}
                       {h.reviewed_at ? ` · Decided ${shortDate(h.reviewed_at)}${h.reviewed_by ? ` by ${h.reviewed_by}` : ''}` : ''}
                     </p>
@@ -300,6 +289,7 @@ function Decision({ v }: { v: ReviewVersion }) {
   const [noteError, setNoteError] = useState('')
   const decide = useCourseDecision()
   useEffect(() => (setNotes(''), setNoteError('')), [v.version_id])
+  const what = v.first_release ? 'course' : 'changes'
   const open = v.status === 'in_review'
   const ready = v.checklist.length === 0
   const run = (decision: CourseDecision, text: string) =>
@@ -307,7 +297,7 @@ function Decision({ v }: { v: ReviewVersion }) {
       { versionId: v.version_id, decision, text },
       {
         onSuccess: () => {
-          toast.success(decision === 'approve' ? 'Approved: the course is live' : decision === 'reject' ? 'Course rejected. The instructor has been told.' : 'Changes requested. The instructor has been told.')
+          toast.success(decision === 'approve' ? (v.first_release ? 'Course approved and live' : 'Changes approved and live') : decision === 'reject' ? 'Course rejected. The instructor has been told.' : 'Changes requested. The instructor has been told.')
           setNotes('')
           setReject(false)
         },
@@ -318,23 +308,23 @@ function Decision({ v }: { v: ReviewVersion }) {
     <div className="grid content-start gap-4 animate-reveal">
       <Card className="p-4 sm:p-5">
         <h3 className="flex items-center gap-2 font-semibold"><ClipboardCheck className="size-4 text-primary" aria-hidden /> Review decision</h3>
-        {!open ? <p className="mt-2 text-[13px] text-muted">This version has been decided already ({v.status.replace('_', ' ')}).</p> : null}
+        {!open ? <p className="mt-2 text-[13px] text-muted">This version has already been decided. Its status is shown above.</p> : null}
         <div className="mt-3 grid gap-2">
           <Button className="bg-success text-white hover:bg-success/90" disabled={!open || !ready} loading={decide.isPending && decide.variables?.decision === 'approve'} onClick={() => run('approve', notes.trim())}>
-            <CheckCircle2 /> Approve course
+            <CheckCircle2 /> Approve {what}
           </Button>
-          <Button variant="soft" disabled={!open} loading={decide.isPending && decide.variables?.decision === 'request-changes'} onClick={() => (notes.trim() ? run('request-changes', notes.trim()) : setNoteError('Write what the instructor should change.'))}>
+          <Button variant="soft" disabled={!open} loading={decide.isPending && decide.variables?.decision === 'request-changes'} onClick={() => (notes.trim() ? run('request-changes', notes.trim()) : (setNoteError('Write in the review notes what the instructor should change.'), document.getElementById('review-notes')?.focus()))}>
             <Pencil /> Request changes
           </Button>
           <Button variant="secondary" className="border-danger/40 text-danger hover:bg-danger-soft" disabled={!open} onClick={() => setReject(true)}>
-            <X /> Reject course
+            <X /> Reject {what}
           </Button>
         </div>
-        {open && !ready ? <p className="mt-2 text-xs text-warning">Approval is blocked until the instructor fixes the checklist, including price and token pricing.</p> : null}
+        {open && !ready ? <p className="mt-2 text-xs text-warning">You can approve once the instructor fixes the problems listed in Content and checklist. You can still request changes.</p> : null}
       </Card>
       <Card className="p-4 sm:p-5">
         <label htmlFor="review-notes" className="flex items-center gap-2 font-semibold"><MessageSquareText className="size-4 text-primary" aria-hidden /> Review notes <span className="font-normal text-muted">(needed to request changes)</span></label>
-        <Textarea id="review-notes" className="mt-3" rows={5} maxLength={1000} value={notes} disabled={!open} onChange={(e) => (setNotes(e.target.value), setNoteError(''))} placeholder="Add your feedback or notes for the instructor…" aria-invalid={noteError ? true : undefined} aria-describedby="review-notes-hint" />
+        <Textarea id="review-notes" className="mt-3" rows={5} maxLength={1000} value={notes} disabled={!open} onChange={(e) => (setNotes(e.target.value), setNoteError(''))} placeholder="What should the instructor know or change?" aria-invalid={noteError ? true : undefined} aria-describedby="review-notes-hint" />
         <p id="review-notes-hint" className={cn('mt-1 flex justify-between text-xs', noteError ? 'text-danger' : 'text-muted')}>
           <span>{noteError}</span>
           <span className="tabular">{notes.length} / 1,000</span>
@@ -349,15 +339,15 @@ function Decision({ v }: { v: ReviewVersion }) {
               <span>{q.label}<span className="sr-only">{q.ok ? ': yes' : ': not yet'}</span></span>
             </li>
           ))}
-          <li className="flex items-start gap-2 rounded-md bg-info-soft px-2 py-1.5 text-info"><FileText className="mt-0.5 size-4 shrink-0" aria-hidden /> Watch the preview and read the content before deciding.</li>
+          <li className="flex items-start gap-2 rounded-md bg-info-soft px-2 py-1.5 text-info"><FileText className="mt-0.5 size-4 shrink-0" aria-hidden /> Checks can't judge quality: watch the preview and read the content too.</li>
         </ul>
       </Card>
       <ConfirmDialog
         open={reject}
         onOpenChange={setReject}
         title={`Reject "${v.course.title}"?`}
-        body="The submission is closed and never goes live. The instructor sees your reason and can start a new version later."
-        confirmLabel="Reject course"
+        body="This version is closed and never goes live. The instructor sees your reason and can send a new version later."
+        confirmLabel={`Reject ${what}`}
         reason="required"
         reasonLabel="Reason for the instructor"
         loading={decide.isPending}
@@ -385,16 +375,16 @@ function TemplateReview({ id }: { id: string }) {
           <Badge tone="info">Certificate template</Badge>
           <StatusPill status={t.status} />
         </div>
-        <p className="mb-3 text-[13px] text-muted">Made by {t.created_by} · updated {relativeDate(t.updated_at)}</p>
+        <p className="mb-3 text-[13px] text-muted">Updated {relativeDate(t.updated_at)}</p>
         <CertificatePreview data={t} />
         <Button asChild variant="secondary" className="mt-4 w-full">
-          <a href={`${API_BASE_URL}${templatePreviewPath(t.id)}`} target="_blank" rel="noreferrer"><ExternalLink /> View full size (PDF)</a>
+          <a href={`${API_BASE_URL}${templatePreviewPath(t.id)}`} target="_blank" rel="noreferrer"><ExternalLink /> Open full-size PDF</a>
         </Button>
       </Card>
       <div className="grid content-start gap-4 animate-reveal">
         <Card className="p-4 sm:p-5">
           <h3 className="flex items-center gap-2 font-semibold"><ClipboardCheck className="size-4 text-primary" aria-hidden /> Review decision</h3>
-          {!pending ? <p className="mt-2 text-[13px] text-muted">This template has been decided already.</p> : null}
+          {pending ? <p className="mt-2 text-[13px] text-muted">Approved templates can be chosen for any course.</p> : <p className="mt-2 text-[13px] text-muted">This template has already been decided.</p>}
           <div className="mt-3 grid gap-2">
             <Button className="bg-success text-white hover:bg-success/90" disabled={!pending} loading={decide.isPending && decide.variables?.approve} onClick={() => decide.mutate({ templateId: t.id, approve: true }, { onSuccess: () => toast.success('Template approved'), onError: (e) => toast.error((e as Error).message) })}>
               <CheckCircle2 /> Approve template
@@ -404,11 +394,12 @@ function TemplateReview({ id }: { id: string }) {
             </Button>
           </div>
         </Card>
-        <Card className="p-4 text-[13px] sm:p-5">
-          <h3 className="mb-2 font-semibold">Details</h3>
-          <p>Style: <span className="font-medium capitalize">{t.layout.style}</span></p>
-          <p>Signatory: <span className="font-medium">{t.signatory_name || 'None'}</span>{t.signatory_title ? `, ${t.signatory_title}` : ''}</p>
-          <p>QR code: <span className="font-medium">{t.show_qr_code ? 'Shown' : 'Hidden'}</span></p>
+        <Card className="p-4 sm:p-5">
+          <h3 className="mb-1 font-semibold">Template details</h3>
+          <InfoRow label="Style"><span className="capitalize">{t.layout.style}</span></InfoRow>
+          <InfoRow label="Signed by">{t.signatory_name ? `${t.signatory_name}${t.signatory_title ? `, ${t.signatory_title}` : ''}` : 'No one'}</InfoRow>
+          <InfoRow label="QR code">{t.show_qr_code ? 'Shown' : 'Hidden'}</InfoRow>
+          <InfoRow label="Made by">{t.created_by}</InfoRow>
         </Card>
       </div>
       <ConfirmDialog
@@ -443,13 +434,13 @@ export function ConsoleApprovalsPage() {
   const isTemplate = kind === 'template' || (tab === 'templates' && !!item && kind !== 'course')
   return (
     <>
-      <PageHeader title="Course approval & moderation" description="Review new courses, major changes and certificate templates." actions={<Badge tone="primary" className="gap-1.5"><Star className="size-3.5" aria-hidden /> Decisions tell the instructor straight away</Badge>} />
+      <PageHeader title="Course approval & moderation" description="Review new courses, course changes and certificate templates. The instructor hears about each decision straight away." />
       <div className="grid gap-4 lg:grid-cols-[minmax(280px,340px)_1fr] xl:grid-cols-[minmax(280px,340px)_1fr_300px]">
         <Queue tab={tab} setTab={setTab} selected={item} onPick={pick} />
         <div ref={detail} className="min-w-0 scroll-mt-20 xl:col-span-2">
           {!item ? (
             <Card>
-              <EmptyState icon={<BookOpen />} title="Choose something to review" body="Pick a course or certificate template from the queue." />
+              <EmptyState icon={<BookOpen />} title="Choose something to review" body="Pick a course or certificate template from the queue to see it here." />
             </Card>
           ) : (
             <div className="grid min-w-0 gap-4 xl:grid-cols-[1fr_300px]">{isTemplate ? <TemplateReview id={item} /> : <CourseReview id={item} />}</div>

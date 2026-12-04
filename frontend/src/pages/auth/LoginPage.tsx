@@ -2,11 +2,13 @@ import { useQueryClient } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
+import type { components } from '@/api/schema'
 import { Button } from '@/components/ui/button'
 import { Field, Input } from '@/components/ui/input'
 import { PasswordInput } from '@/components/ui/password'
 import { AuthError, SignedInAsOther, useLogin, useMfaAuthenticate, useSwitchAccount } from '@/features/identity/auth'
 import { usePublicSettings } from '@/features/platform/api'
+import { staffHome } from '@/lib/area-entry'
 
 import { AudienceSwitch, orgSignupNext, useAudience } from './AudienceSwitch'
 import { AuthShell } from './AuthShell'
@@ -23,7 +25,10 @@ export function LoginPage() {
   // someone who runs a company opens its workspace; someone who runs none is offered to set one
   // up (the workspace guard would otherwise send them to their own learning)
   const land = () => {
-    const me = qc.getQueryData<{ account_kind?: string; memberships?: { role: string }[] } | null>(['me'])
+    const me = qc.getQueryData<components['schemas']['MeOut'] | null>(['me'])
+    // M29 (R6): staff start in their main area (or the first staff area they can enter)
+    const staff = !nextParam && me?.is_staff ? staffHome({ perms: new Set(me.staff_permissions ?? []) }, me.staff_main_area) : null
+    if (staff) return navigate(staff, { replace: true })
     // M25 (V7): a company account works in its company, whichever side of the page it used
     const company = me?.account_kind === 'company'
     if ((!org && !company) || nextParam) return navigate(next, { replace: true })
@@ -89,7 +94,7 @@ export function LoginPage() {
         ) : org ? (
           'Log in to manage your team’s training.'
         ) : (
-          'Sign in to continue.'
+          'Log in to continue.'
         )
       }
     >
@@ -115,7 +120,7 @@ export function LoginPage() {
         {other ? (
           <div role="alert" className="grid animate-reveal gap-3 rounded-md border border-warning/40 bg-warning-soft px-3 py-3 text-sm">
             <p>
-              You're signed in as <strong className="break-all">{other.email}</strong> on this browser. Log out of that account to sign in as {email.trim() || 'someone else'}?
+              You're logged in as <strong className="break-all">{other.email}</strong> on this browser. Log out of it to log in as {email.trim() || 'someone else'}?
             </p>
             <div className="flex flex-wrap gap-2">
               <Button
@@ -127,7 +132,7 @@ export function LoginPage() {
                 Log out and continue
               </Button>
               <Button type="button" size="sm" variant="secondary" onClick={() => navigate('/', { replace: true })}>
-                Stay signed in as {other.email.split('@')[0]}
+                Stay logged in as {other.email.split('@')[0]}
               </Button>
             </div>
           </div>

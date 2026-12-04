@@ -31,7 +31,7 @@ function Overview({ range }: { range: string }) {
     return (
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {Array.from({ length: 6 }, (_, i) => (
-          <Skeleton key={i} className="h-24" />
+          <Skeleton key={i} className="h-[118px] rounded-lg" />
         ))}
       </div>
     )
@@ -52,7 +52,7 @@ function Revenue({ range }: { range: string }) {
   const q = useCnRevenueSeries(range)
   return (
     <Card>
-      <CardHeader title="Company revenue" description="Paid seat purchases by day" />
+      <CardHeader title="Company revenue" description="Paid seat purchases by day, in the chosen period." />
       <CardBody>
         <QueryBlock query={q} rows={3}>
           {(rows) => (rows.length ? <AreaChart points={rows.map((r) => ({ day: r.day, value: r.revenue }))} format={gbpShort} label="Company revenue by day" /> : <p className="py-10 text-center text-sm text-muted">No sales in this period.</p>)}
@@ -66,7 +66,7 @@ function Rankings() {
   const q = useCnRankings()
   return (
     <Card>
-      <CardHeader title="Top companies" description="By total spend" />
+      <CardHeader title="Top companies" description="By total spend, all time." />
       <CardBody>
         <QueryBlock query={q} rows={4}>
           {(rows) =>
@@ -90,7 +90,7 @@ function AttendanceReview() {
   const [rejecting, setRejecting] = useState<{ id: string; name: string } | null>(null)
   return (
     <Card>
-      <CardHeader title="Attendance" description="Check sessions where we could not be sure who joined." />
+      <CardHeader title="Attendance to check" description="Zoom joins we could not match to a person by email. Confirm or reject each one." />
       <Toolbar>
         <NativeSelect aria-label="Match" value={status} onChange={(e) => setStatus(e.target.value)} className="w-48">
           <option value="unresolved">Needs checking</option>
@@ -127,14 +127,14 @@ function AttendanceReview() {
                   <Td className="text-right tabular-nums">{Math.round(a.duration_seconds / 60)} min</Td>
                   <Td className="whitespace-nowrap text-right">
                     {a.match_status === 'unresolved' ? (
-                      <>
+                      <div className="flex justify-end gap-2">
                         <Button size="sm" variant="soft" onClick={() => act.mutate({ id: a.id, action: 'verify' }, { onSuccess: () => toast.success('Attendance confirmed'), onError: err })}>
-                          Confirm
+                          Confirm match
                         </Button>
                         <Button size="sm" variant="ghost" onClick={() => setRejecting({ id: a.id, name: a.user_name || a.user_email })}>
                           Reject
                         </Button>
-                      </>
+                      </div>
                     ) : (
                       <Badge tone={a.match_status === 'verified' ? 'success' : 'neutral'}>{a.match_status === 'verified' ? 'Matched' : 'Rejected'}</Badge>
                     )}
@@ -150,7 +150,7 @@ function AttendanceReview() {
         onOpenChange={(o) => !o && setRejecting(null)}
         title="Reject this attendance?"
         body={<>The time is not counted for {rejecting?.name ?? 'this person'}.</>}
-        confirmLabel="Reject"
+        confirmLabel="Reject attendance"
         loading={act.isPending}
         onConfirm={() => rejecting && act.mutate({ id: rejecting.id, action: 'reject' }, { onSuccess: () => (toast.success('Attendance rejected'), setRejecting(null)), onError: err })}
       />
@@ -164,7 +164,7 @@ export function ConsoleCorporateReportsPage() {
     <>
       <PageHeader
         title="Company reports"
-        description="Company sales, seats, live groups and attendance."
+        description="Company sales, seats and live groups for the chosen period, and attendance to check."
         actions={
           <NativeSelect aria-label="Period" value={range} onChange={(e) => setRange(e.target.value)} className="w-44">
             {RANGES.map(([v, l]) => (

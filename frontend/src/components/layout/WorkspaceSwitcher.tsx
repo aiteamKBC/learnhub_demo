@@ -1,11 +1,13 @@
-import { Building2, Check, ChevronsUpDown, GraduationCap, LayoutDashboard, PenTool, Shield, Store, type LucideIcon } from 'lucide-react'
+import { Building2, Check, ChevronsUpDown, GraduationCap, LayoutDashboard, PenTool, Store, type LucideIcon } from 'lucide-react'
 import { Fragment, type ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from '@/components/ui/menu'
 import { useMe } from '@/features/identity/auth'
+import { useNavWho } from '@/features/identity/nav-access'
 import { useWorkspace } from '@/features/identity/workspace'
+import { STAFF_AREA_META, staffAreasFor } from '@/lib/area-entry'
 import { cn } from '@/lib/cn'
 import { useNavigate } from '@/lib/router'
 
@@ -14,29 +16,33 @@ type Target = { key: string; label: string; detail?: string; Icon: LucideIcon; c
 const ROLE: Record<string, string> = { owner: 'Owner', admin: 'Admin', manager: 'Manager' }
 
 /** Every area this person can work in: the marketplace, their learning, each company they
- * manage (picking one also makes it the company in use), the studio and the console.
+ * manage (picking one also makes it the company in use), the studio and each staff area (M28).
  * Replaces the old "Learning as" list and the separate header buttons.
  *
  * The company in use also decides whether a studio course is company-private, which company
  * enrolments a course page counts and how support tickets are tagged. So (user decision
- * 2026-11-28) the Marketplace, My learning, "Train your team" and the console go back to the
+ * 2026-11-28) the Marketplace, My learning, "Train your team" and the staff areas go back to the
  * personal space; the studio keeps the company, so company admins can build its courses. */
 export function useWorkspaceTargets(): Target[] {
   const { data: me } = useMe()
   const { org, memberships, switchTo } = useWorkspace()
   const navigate = useNavigate()
   const { pathname } = useLocation()
+  const who = useNavWho()
   if (!me) return []
-  const area = pathname.startsWith('/console') ? 'console' : pathname.startsWith('/studio') ? 'studio' : pathname.startsWith('/business') && pathname !== '/business/start' ? 'business' : pathname.startsWith('/learn') || pathname.startsWith('/account') ? 'learn' : 'market'
+  // M28: each staff area the person may enter is its own target (lib/areas.ts)
+  const staffAreas = me.is_staff ? staffAreasFor(who) : []
+  const inStaff = STAFF_AREA_META.find((a) => pathname === a.home || pathname.startsWith(`${a.home}/`))
+  const area = inStaff ? inStaff.key : pathname.startsWith('/studio') ? 'studio' : pathname.startsWith('/business') && pathname !== '/business/start' ? 'business' : pathname.startsWith('/learn') || pathname.startsWith('/account') ? 'learn' : 'market'
   const manages = memberships.filter((m) => m.role in ROLE)
-  // M25: a company account has no shop and no personal space (until "Also learn for yourself")
+  // a company account (organisation sign-up) can learn and shop for itself too (2026-12-02)
   const company = me.account_kind === 'company'
   const personal = (to: string) => () => {
-    if (org && !company) switchTo(null)
+    if (org) switchTo(null)
     navigate(to)
   }
   const targets: Target[] = [
-    ...(company ? [] : [{ key: 'market', label: 'Marketplace', detail: 'Browse and buy courses', Icon: Store, current: area === 'market', go: personal('/') }]),
+    { key: 'market', label: 'Marketplace', detail: 'Browse and buy courses', Icon: Store, current: area === 'market', go: personal('/') },
     { key: 'learn', label: 'My learning', detail: 'Your courses and progress', Icon: GraduationCap, current: area === 'learn', go: personal('/learn') },
   ]
   for (const m of manages) {
@@ -56,7 +62,7 @@ export function useWorkspaceTargets(): Target[] {
   if (!manages.length) targets.push({ key: 'start', label: company ? 'Set up your company' : 'Train your team', detail: 'Set up a company workspace', Icon: Building2, current: pathname === '/business/start', go: personal('/business/start') })
   if (me.is_instructor)
     targets.push({ key: 'studio', label: 'Instructor studio', detail: org ? `Your courses · ${org.name} in use` : 'Your courses and earnings', Icon: PenTool, current: area === 'studio', go: () => navigate('/studio') })
-  if (me.is_staff) targets.push({ key: 'console', label: 'Admin console', detail: 'Run the platform', Icon: Shield, current: area === 'console', go: personal('/console') })
+  for (const a of staffAreas) targets.push({ key: `staff:${a.key}`, label: a.label, detail: a.detail, Icon: a.Icon, current: area === a.key, go: personal(a.home) })
   return targets
 }
 
@@ -89,7 +95,7 @@ export function SidebarSwitcher({ label, detail, mark, rail }: { label: string; 
     <Menu>
       <MenuTrigger
         className={cn(
-          'group flex w-full min-w-0 items-center gap-2.5 rounded-lg bg-white/8 text-left text-nav-text transition-colors hover:bg-nav-hover hover:text-white focus-visible:outline-2 focus-visible:outline-white/60',
+          'group flex w-full min-w-0 items-center gap-2.5 rounded-lg bg-white/8 text-left text-nav-text transition-colors duration-150 hover:bg-nav-hover hover:text-white focus-visible:outline-2 focus-visible:outline-white/60',
           rail ? 'size-11 justify-center' : 'px-2.5 py-2',
         )}
         aria-label={`${label}: switch area`}
@@ -99,7 +105,7 @@ export function SidebarSwitcher({ label, detail, mark, rail }: { label: string; 
           <>
             <span className="min-w-0 flex-1 leading-tight">
               <span className="block truncate text-sm font-semibold text-white">{label}</span>
-              {detail ? <span className="block truncate text-[11px] text-nav-text/80">{detail}</span> : null}
+              {detail ? <span className="block truncate text-xs text-nav-text/80">{detail}</span> : null}
             </span>
             <ChevronsUpDown className="size-4 shrink-0 opacity-70 group-hover:opacity-100" aria-hidden />
           </>
@@ -131,7 +137,7 @@ export function HeaderSwitcher() {
   )
 }
 
-/** The same choices as a plain list, for phone drawers. */
+/** The same choices as a plain list, for the phone menus. */
 export function SwitcherList({ onNavigate, dark }: { onNavigate?: () => void; dark?: boolean }) {
   const targets = useWorkspaceTargets()
   if (!targets.length) return null
@@ -144,7 +150,7 @@ export function SwitcherList({ onNavigate, dark }: { onNavigate?: () => void; da
             onClick={() => (t.go(), onNavigate?.())}
             aria-current={t.current ? 'page' : undefined}
             className={cn(
-              'flex min-h-10 w-full items-center gap-3 rounded-md px-3 py-1.5 text-left text-sm font-medium transition-colors',
+              'flex min-h-10 w-full items-center gap-3 rounded-md px-3 py-1.5 text-left text-sm font-medium transition-colors duration-150',
               dark ? (t.current ? 'bg-nav-active text-nav-text-active' : 'hover:bg-nav-hover hover:text-white') : t.current ? 'bg-primary-soft text-primary-soft-text' : 'text-muted hover:bg-surface-2 hover:text-text',
             )}
           >

@@ -33,7 +33,7 @@ export function TokenBuyPage() {
       <div className="relative mx-auto max-w-5xl px-4 py-8 sm:px-6">
         <PageHeader
           title="Buy tokens"
-          description="Top up your wallet, then spend tokens to unlock exactly what you want."
+          description="Add tokens to your wallet, then spend them to unlock exactly what you want."
           back={<BackLink fallback={{ to: '/wallet', label: 'your wallet' }} />}
           actions={
             balance.data ? (
@@ -43,8 +43,10 @@ export function TokenBuyPage() {
             ) : null
           }
         />
-        <Packs onReview={goReview} />
-        <CustomTopUp onReview={goReview} />
+        <div className="grid gap-8">
+          <Packs onReview={goReview} />
+          <CustomTopUp onReview={goReview} />
+        </div>
       </div>
     </div>
   )
@@ -56,7 +58,7 @@ function Packs({ onReview }: { onReview: (item: ReviewItem) => void }) {
 
   if (isLoading)
     return (
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {[0, 1, 2].map((i) => (
           <Skeleton key={i} className="h-40 rounded-lg" />
         ))}
@@ -64,23 +66,24 @@ function Packs({ onReview }: { onReview: (item: ReviewItem) => void }) {
     )
   if (error) return <ErrorState message="We couldn't load token packs." onRetry={() => void refetch()} />
   if (!data?.length)
-    return <EmptyState className="mt-6" icon={<Coins />} title="No token packs available" body="Packs haven't been set up yet. You can still top up a custom amount below." />
+    return <EmptyState icon={<Coins />} title="No token packs available" body="Packs haven't been set up yet. You can still top up a custom amount below." />
 
   return (
-    <section className="mt-4">
-      <h2 className="text-sm font-semibold text-muted">Token packs</h2>
+    <section>
+      <h2 className="text-base font-semibold">Token packs</h2>
+      <p className="mt-0.5 text-[13px] text-muted">A set number of tokens for a fixed price.</p>
       <div className="stagger mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {data.map((p) => (
-          <Card key={p.id} className="flex flex-col p-5 transition-shadow hover:shadow-md">
+          <Card key={p.id} className="flex flex-col p-5">
             <div className="flex items-center gap-2 text-primary">
-              <Coins className="size-5" />
+              <Coins className="size-5 shrink-0" />
               <span className="text-lg font-bold tabular-nums">{count(p.token_amount)}</span>
               <span className="text-sm text-muted">tokens</span>
             </div>
             <p className="mt-1 text-sm font-medium">{p.name}</p>
-            <p className="mt-4 text-2xl font-bold tracking-tight">{fmt(p.amount_minor, p.currency)}</p>
+            <p className="mt-4 mb-4 text-2xl font-bold tracking-tight">{fmt(p.amount_minor, p.currency)}</p>
             <Button
-              className="mt-4"
+              className="mt-auto"
               onClick={() =>
                 onReview({
                   kind: 'pack',
@@ -139,11 +142,11 @@ function CustomTopUp({ onReview }: { onReview: (item: ReviewItem) => void }) {
   }
 
   return (
-    <section className="mt-10">
-      <h2 className="text-sm font-semibold text-muted">Custom amount</h2>
-      {rate.data ? <p className="mt-1 text-xs text-muted">Current value: 1 token ≈ £{Number(rate.data.token_price_gbp).toFixed(4)}. Choose a payment currency above; conversion uses the configured rates.</p> : null}
+    <section>
+      <h2 className="text-base font-semibold">Or choose your own amount</h2>
+      {rate.data ? <p className="mt-0.5 text-[13px] text-muted">1 token is worth about £{Number(rate.data.token_price_gbp).toFixed(4)}. Other currencies are converted at today's rate.</p> : null}
       <Card className="mt-3 max-w-xl">
-        <CardBody className="space-y-4">
+        <CardBody className="grid gap-4">
           {rate.isLoading ? (
             <Skeleton className="h-10 rounded-md" />
           ) : rate.error ? (
@@ -152,12 +155,12 @@ function CustomTopUp({ onReview }: { onReview: (item: ReviewItem) => void }) {
             // Truthful not-configured state: no token exchange rate set by an admin.
             <div className="flex items-start gap-2 rounded-md bg-surface-2 p-3 text-sm text-muted">
               <Info className="mt-0.5 size-4 shrink-0" />
-              <p>Custom top-ups aren't available right now — LearnHub hasn't set a token exchange rate yet. You can still buy a token pack above.</p>
+              <p>Custom amounts aren't available yet because no token price has been set. You can still buy a token pack above.</p>
             </div>
           ) : (
             <>
               <label className="block">
-                <span className="text-sm font-medium">Amount ({currency})</span>
+                <span className="text-sm font-medium">How much to spend ({currency})</span>
                 <Input
                   type="number"
                   inputMode="decimal"
@@ -178,14 +181,17 @@ function CustomTopUp({ onReview }: { onReview: (item: ReviewItem) => void }) {
                     {max != null ? `Maximum ${money(max, currency, exponent)}` : ''}
                   </>
                 ) : (
-                  'Enter any amount to top up.'
+                  'Enter any amount.'
                 )}
               </p>
               {belowMin ? <p className="text-sm text-danger">That's below the minimum of {money(min!, currency, exponent)}.</p> : null}
               {aboveMax ? <p className="text-sm text-danger">That's above the maximum of {money(max!, currency, exponent)}.</p> : null}
               {estTokens != null && amountMinor > 0 ? (
-                <div className="flex items-center gap-2 rounded-md bg-primary-soft px-3 py-2 text-sm text-primary-soft-text">
-                  <Coins className="size-4" /> About <strong>{count(estTokens)}</strong> tokens (the exact amount is confirmed by LearnHub at payment)
+                <div className="flex items-start gap-2 rounded-md bg-primary-soft px-3 py-2 text-sm text-primary-soft-text">
+                  <Coins className="mt-0.5 size-4 shrink-0" />
+                  <span className="min-w-0">
+                    About <strong>{count(estTokens)}</strong> tokens. The exact number is confirmed when you pay.
+                  </span>
                 </div>
               ) : null}
               <Button className="w-full" disabled={!canSubmit} onClick={submit}>

@@ -33,6 +33,8 @@ def fake_session(**kw):
 
 
 class SeatBase(ProgramBase):
+    announce_spring = True  # M37: announced means bookable; the M37 tests start unannounced
+
     def setUp(self):
         super().setUp()
         pid, v, _ = self.build_program((1, 1))
@@ -49,6 +51,8 @@ class SeatBase(ProgramBase):
                           {"name": "G1", "weekday": 2, "capacity": 2})["id"]  # fmt: skip
         self.g2 = self.ok("post", f"/console/program-cohorts/{self.cohort}/groups",
                           {"name": "G2", "weekday": 3, "capacity": 5})["id"]  # fmt: skip
+        if self.announce_spring:
+            self.ok("post", f"/console/program-cohorts/{self.cohort}/announce")
         self.live = self.ok("post", f"/console/programs/{pid}/offers",
                             {"mode": "live", "tier_id": str(self.tier.id)})["id"]  # fmt: skip
         self.rec_m1 = self.ok("post", f"/console/programs/{pid}/offers",

@@ -3,7 +3,8 @@ import type { KeyboardEvent } from 'react'
 /**
  * Keyboard for a custom `role="radiogroup"` of `role="radio"` buttons (roving tabindex):
  * only the checked option (or the first, when none is) sits in the Tab order, and the
- * arrow keys, Home and End move to another option and choose it.
+ * arrow keys, Home and End move to another option and choose it (disabled options are skipped:
+ * count only the enabled ones).
  *
  *   <button role="radio" aria-checked={on} tabIndex={radioTabIndex(i, checkedIndex)}
  *     onKeyDown={(e) => radioKeyDown(e, i, options.length, (j) => choose(options[j]))} />
@@ -24,6 +25,6 @@ export function radioKeyDown(e: KeyboardEvent<HTMLElement>, index: number, count
   if (next === null) return
   e.preventDefault()
   select(next)
-  const radios = e.currentTarget.closest('[role="radiogroup"]')?.querySelectorAll<HTMLElement>('[role="radio"]')
+  const radios = e.currentTarget.closest('[role="radiogroup"]')?.querySelectorAll<HTMLElement>('[role="radio"]:not(:disabled)')
   radios?.[next]?.focus()
 }

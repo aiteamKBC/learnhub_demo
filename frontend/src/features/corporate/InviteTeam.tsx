@@ -75,7 +75,7 @@ export function TopUpDialog({ line, wanted, exponent, onClose, back = 'seats' }:
   }
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent title="You're out of seats" description={lineLabel(line)}>
+      <DialogContent size="sm" title="You're out of seats" description={lineLabel(line)}>
         <div className="grid gap-4">
           <Field label="Seats to add" hint="You pay once, by card. The seats are yours to give straight away.">
             {(p) => <Input {...p} type="number" inputMode="numeric" min={1} max={500} value={seats} onChange={(e) => setSeats(e.target.value)} />}
@@ -88,7 +88,7 @@ export function TopUpDialog({ line, wanted, exponent, onClose, back = 'seats' }:
               <span className="font-semibold tabular-nums">{currency && valid ? money(unit * n, currency, exponent) : '–'}</span>
             </div>
           )}
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <DialogClose asChild>
               <Button variant="secondary">Cancel</Button>
             </DialogClose>
@@ -186,7 +186,7 @@ export function InviteTeam({ onDone, doneLabel = 'Continue' }: { onDone?: () => 
   }
 
   if (orders.error) return <ErrorState message={(orders.error as Error).message} onRetry={() => void orders.refetch()} />
-  if (orders.isLoading || !orders.data) return <Skeleton className="h-72 rounded-xl" />
+  if (orders.isLoading || !orders.data) return <Skeleton className="h-72 rounded-lg" />
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] animate-reveal">
@@ -236,7 +236,7 @@ export function InviteTeam({ onDone, doneLabel = 'Continue' }: { onDone?: () => 
           ) : (
             <ul className="stagger grid gap-2" aria-label="People to invite">
               {rows.map((r, i) => (
-                <li key={r.email} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 rounded-lg border border-border p-2.5">
+                <li key={r.email} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 rounded-lg border border-border p-3">
                   <span className="col-span-2 min-w-0 truncate text-sm font-medium" title={r.email}>
                     {r.email}
                   </span>

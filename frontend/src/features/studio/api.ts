@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 
 import { api, unwrap } from '@/api/client'
 import type { components } from '@/api/schema'
@@ -13,7 +13,12 @@ const fetchCourse = (id: string) => unwrap(api.GET('/api/v1/studio/courses/{cour
 const fetchGrading = () => unwrap(api.GET('/api/v1/studio/grading'))
 const fetchQuestions = (unanswered: boolean) => unwrap(api.GET('/api/v1/studio/questions', { params: { query: { unanswered } } }))
 const fetchReviews = (unreplied: boolean) => unwrap(api.GET('/api/v1/studio/reviews', { params: { query: { unreplied } } }))
-const fetchRevenue = () => unwrap(api.GET('/api/v1/studio/revenue'))
+const fetchRevenue = (days = 30) => unwrap(api.GET('/api/v1/studio/revenue', { params: { query: { days } } }))
+const fetchActivity = (limit: number) => unwrap(api.GET('/api/v1/studio/activity', { params: { query: { limit } } }))
+const fetchTransactions = (cursor: string | null, limit: number) => unwrap(api.GET('/api/v1/studio/transactions', { params: { query: { cursor, limit } } }))
+const fetchStudents = (courseId: string) => unwrap(api.GET('/api/v1/studio/courses/{course_id}/students', { params: { path: { course_id: courseId }, query: { limit: 500 } } }))
+const fetchStudent = (courseId: string, enrollmentId: string) =>
+  unwrap(api.GET('/api/v1/studio/courses/{course_id}/students/{enrollment_id}', { params: { path: { course_id: courseId, enrollment_id: enrollmentId } } }))
 
 export type StudioCourseRow = Awaited<ReturnType<typeof fetchCourses>>[number]
 export type StudioCourse = Awaited<ReturnType<typeof fetchCourse>>
@@ -31,6 +36,10 @@ export type GradingAttempt = GradingQueue['attempts'][number]
 export type InboxQuestion = Awaited<ReturnType<typeof fetchQuestions>>[number]
 export type InboxReview = Awaited<ReturnType<typeof fetchReviews>>[number]
 export type StudioRevenue = Awaited<ReturnType<typeof fetchRevenue>>
+export type StudioActivity = Awaited<ReturnType<typeof fetchActivity>>[number]
+export type StudioTransaction = Awaited<ReturnType<typeof fetchTransactions>>['items'][number]
+export type CourseStudent = Awaited<ReturnType<typeof fetchStudents>>[number]
+export type StudentDetail = Awaited<ReturnType<typeof fetchStudent>>
 
 export type CoursePatch = S['CoursePatch']
 export type LecturePatch = S['LecturePatch']
@@ -47,7 +56,10 @@ export type PayoutAccountIn = S['PayoutAccountIn']
 export const LECTURE_KINDS = ['video', 'article', 'external_link', 'live_session', 'download', 'quiz', 'assignment'] as const
 
 const courseKey = (id: string) => ['studio', 'course', id]
-const courseChanged = (qc: QueryClient, id: string) => qc.invalidateQueries({ queryKey: courseKey(id) })
+// a course or programme changed: its builder data, and Curriculum's Home and list (status, unpublished changes; M30)
+// (not the Library's lists: a builder edit never changes the bank or the week templates)
+const courseChanged = (qc: QueryClient, id: string) =>
+  Promise.all([qc.invalidateQueries({ queryKey: courseKey(id) }), qc.invalidateQueries({ queryKey: ['console', 'curriculum'], predicate: (q) => q.queryKey[2] !== 'library' })])
 
 // ---------------------------------------------------------------- reads
 export function useStudioDashboard() {
@@ -85,10 +97,26 @@ export function useCoupons(courseId: string) {
 }
 
 export function useCourseStudents(courseId: string | undefined) {
-  return useQuery({
-    queryKey: ['studio', 'students', courseId ?? ''],
-    queryFn: () => unwrap(api.GET('/api/v1/studio/courses/{course_id}/students', { params: { path: { course_id: courseId! }, query: { limit: 500 } } })),
-    enabled: !!courseId,
+  return useQuery({ queryKey: ['studio', 'students', courseId ?? ''], queryFn: () => fetchStudents(courseId!), enabled: !!courseId })
+}
+
+/** One learner on one course (mockup 24): progress by section, quizzes and assignments. */
+export function useStudentDetail(courseId: string, enrollmentId: string | null) {
+  return useQuery({ queryKey: ['studio', 'student', courseId, enrollmentId ?? ''], queryFn: () => fetchStudent(courseId, enrollmentId!), enabled: !!enrollmentId })
+}
+
+/** The latest enrolments, reviews, questions and hand-ins on my courses (dashboard). */
+export function useStudioActivity(limit = 6) {
+  return useQuery({ queryKey: ['studio', 'activity', limit], queryFn: () => fetchActivity(limit), staleTime: 30_000 })
+}
+
+/** My latest sales and refunds, a page at a time ("Show more"). */
+export function useStudioTransactions(limit = 8) {
+  return useInfiniteQuery({
+    queryKey: ['studio', 'transactions', limit],
+    queryFn: ({ pageParam }) => fetchTransactions(pageParam, limit),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.next_cursor ?? undefined,
   })
 }
 
@@ -121,16 +149,13 @@ export function useCourseAnnouncements(courseId: string | undefined) {
   })
 }
 
-export function useStudioRevenue() {
-  return useQuery({ queryKey: ['studio', 'revenue'], queryFn: fetchRevenue })
+/** Earnings by month and course, and the last `days` days against the days before. */
+export function useStudioRevenue(days = 30) {
+  return useQuery({ queryKey: ['studio', 'revenue', days], queryFn: () => fetchRevenue(days), placeholderData: keepPreviousData })
 }
 
 export function usePayouts() {
   return useQuery({ queryKey: ['studio', 'payouts'], queryFn: () => unwrap(api.GET('/api/v1/studio/payouts')) })
-}
-
-export function usePayoutAccount() {
-  return useQuery({ queryKey: ['studio', 'payout-account'], queryFn: () => unwrap(api.GET('/api/v1/studio/payout-account')) })
 }
 
 /** Video processing status: polls every 4 s until Bunny says it's playable (or failed). */
@@ -383,8 +408,15 @@ export function useDeactivateCoupon(courseId: string) {
 }
 
 // ---------------------------------------------------------------- marking
+// a mark changes the queue, the dashboard counts and the learner's results on Students
 const markingChanged = (qc: QueryClient) =>
-  Promise.all([qc.invalidateQueries({ queryKey: ['studio', 'grading'] }), qc.invalidateQueries({ queryKey: ['studio', 'dashboard'] })])
+  Promise.all([
+    qc.invalidateQueries({ queryKey: ['studio', 'grading'] }),
+    qc.invalidateQueries({ queryKey: ['studio', 'dashboard'] }),
+    qc.invalidateQueries({ queryKey: ['studio', 'students'] }),
+    qc.invalidateQueries({ queryKey: ['studio', 'student'] }),
+    qc.invalidateQueries({ queryKey: ['console', 'teaching'] }),
+  ])
 
 export function useGradeSubmission() {
   const qc = useQueryClient()
@@ -442,13 +474,6 @@ export function useAnnounce() {
 }
 
 // ---------------------------------------------------------------- payouts
-export function useSetPayoutAccount() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (body: PayoutAccountIn) => unwrap(api.PUT('/api/v1/studio/payout-account', { body })),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['studio', 'payout-account'] }),
-  })
-}
 
 // ---------------------------------------------------------------- video parts, key moments, thumbnail
 export type VideoDetails = Awaited<ReturnType<typeof fetchVideoDetails>>

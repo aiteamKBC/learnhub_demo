@@ -12,6 +12,7 @@ import { EmptyState, ErrorState, PageHeader, StatCard } from '@/components/ui/mi
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, Td, Th, Tr } from '@/components/ui/table'
 import {
+  COMPANY_BILLING,
   COMPANY_STATUSES,
   type ConsoleCompany,
   type ConsoleCompanyDetail,
@@ -290,9 +291,6 @@ function CompanyDetail({ id }: { id: string }) {
         <InfoRow label="Billing currency">{c.billing_currency}</InfoRow>
         <InfoRow label="Joined">{shortDate(c.created_at)}</InfoRow>
       </div>
-      <DetailsSection key={`${c.name}-${c.status}-${c.seat_limit}`} c={c} />
-      <AddonsSection c={c} />
-      <AdminsSection c={c} />
       <section className="grid gap-2">
         <h3 className="text-sm font-semibold">Subscriptions</h3>
         {subs.length ? (
@@ -307,9 +305,12 @@ function CompanyDetail({ id }: { id: string }) {
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-muted">No subscriptions. Plans are bought from the company's billing page.</p>
+          <p className="text-sm text-muted">No subscriptions yet. The company buys a plan from its own billing page.</p>
         )}
       </section>
+      <AdminsSection c={c} />
+      <AddonsSection c={c} />
+      <DetailsSection key={`${c.name}-${c.status}-${c.seat_limit}`} c={c} />
     </div>
   )
 }
@@ -333,12 +334,13 @@ function CompanyCard({ c, onOpen }: { c: ConsoleCompany; onOpen: () => void }) {
 export function ConsoleCompaniesPage() {
   const [selected, setSelected] = useParam('company')
   const [status, setStatus] = useParam('status')
+  const [billing, setBilling] = useParam('billing') // the People home links to ?billing=payment_failed
   const [q, setQ] = useUrlState('q')
   const debounced = useDebounced(q)
   const [creating, setCreating] = useState(false)
-  const list = useCompanies({ q: debounced.trim(), status })
+  const list = useCompanies({ q: debounced.trim(), status, billing })
   const rows = list.data ?? []
-  const filtered = !!(debounced.trim() || status)
+  const filtered = !!(debounced.trim() || status || billing)
   const current = rows.find((r) => r.id === selected)
   return (
     <>
@@ -354,11 +356,15 @@ export function ConsoleCompaniesPage() {
       <div className="grid gap-6">
         <Kpis />
         <Card className="min-w-0">
-          <div className="grid gap-2 border-b border-border p-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
+          <div className="grid gap-2 border-b border-border p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_12rem_14rem]">
             <Input icon={<Search />} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search companies" aria-label="Search companies" />
             <NativeSelect aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value)}>
               <option value="">All statuses</option>
               {Object.entries(COMPANY_STATUSES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </NativeSelect>
+            <NativeSelect aria-label="Filter by payment" value={billing} onChange={(e) => setBilling(e.target.value)}>
+              <option value="">Any payment state</option>
+              {Object.entries(COMPANY_BILLING).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </NativeSelect>
           </div>
           {list.error ? (
@@ -369,7 +375,7 @@ export function ConsoleCompaniesPage() {
             <EmptyState icon={<Building2 />} title={filtered ? 'No companies match' : 'No companies yet'} body={filtered ? 'Try other filters.' : 'Companies appear here when they sign up for a business plan, or when you add one.'} />
           ) : (
             <div className="animate-reveal">
-              <ul className="stagger grid gap-2.5 p-3 md:hidden">
+              <ul className="stagger grid gap-3 p-3 md:hidden">
                 {rows.map((c) => <li key={c.id}><CompanyCard c={c} onOpen={() => setSelected(c.id)} /></li>)}
               </ul>
               <div className="hidden md:block">

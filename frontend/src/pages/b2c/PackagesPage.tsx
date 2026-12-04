@@ -41,7 +41,7 @@ export function PackagesPage() {
   return (
     <div className="relative isolate min-h-[70vh]">
       <div className="relative mx-auto max-w-5xl px-4 py-8 sm:px-6">
-        <PageHeader title="Course bundles" description="Buy a themed set of courses together, in one payment." />
+        <PageHeader title="Course bundles" description="A set of courses on one theme, for one payment. The courses are yours to keep." />
         {bought ? <BoughtBanner pkg={data?.find((p) => p.id === bought)} loaded={!!data} checking={isFetching} recheck={() => void refetch()} /> : null}
 
         {isLoading ? (
@@ -55,7 +55,7 @@ export function PackagesPage() {
           <EmptyState
             icon={<Package />}
             title="No bundles available"
-            body="There aren't any course bundles right now. You can still unlock courses with tokens or subscribe."
+            body="There aren't any course bundles right now. You can still buy single courses, unlock them with tokens, or subscribe."
             action={
               <Button asChild>
                 <Link to="/courses">Browse courses</Link>
@@ -63,11 +63,11 @@ export function PackagesPage() {
             }
           />
         ) : (
-          <div className="stagger grid gap-5 md:grid-cols-2">
+          <div className="stagger grid gap-4 md:grid-cols-2">
             {data.map((pkg) => (
-              <Card key={pkg.id} className={cn('flex flex-col overflow-hidden transition-shadow hover:shadow-md', pkg.id === bought && 'ring-2 ring-primary')}>
+              <Card key={pkg.id} className={cn('flex flex-col overflow-hidden', pkg.id === bought && 'ring-2 ring-primary')}>
                 <div className="flex items-center gap-3 border-b border-border bg-primary-soft/30 px-5 py-4">
-                  <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-on-primary">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-on-primary">
                     <Package className="size-5" />
                   </span>
                   <div className="min-w-0 flex-1">
@@ -76,32 +76,32 @@ export function PackagesPage() {
                       {pkg.courses.length} {pkg.courses.length === 1 ? 'course' : 'courses'}
                     </p>
                   </div>
-                  <p className="text-xl font-bold">{fmt(pkg.amount_minor, pkg.currency)}</p>
+                  <p className="shrink-0 text-xl font-bold tabular">{fmt(pkg.amount_minor, pkg.currency)}</p>
                 </div>
                 <CardBody className="flex flex-1 flex-col">
                   {pkg.description ? <p className="text-sm text-muted">{pkg.description}</p> : null}
-                  <ul className="mt-3 space-y-1.5 text-sm">
+                  <ul className="mt-3 grid gap-1.5 text-sm">
                     {pkg.courses.map((c) => (
                       <li key={c.id} className="flex items-start gap-2">
                         <Check className="mt-0.5 size-4 shrink-0 text-success" />
-                        <Link to={`/courses/${c.slug}`} className="hover:text-primary hover:underline">
+                        <Link to={`/courses/${c.slug}`} className="min-w-0 break-words transition-colors duration-150 hover:text-primary hover:underline">
                           {c.title}
                         </Link>
                       </li>
                     ))}
                   </ul>
                   {pkg.owned_count > 0 ? (
-                    <p className="mt-3 flex items-center gap-2 rounded-md bg-primary-soft/40 px-3 py-2 text-xs text-primary-soft-text">
-                      <Info className="size-3.5 shrink-0" />
+                    <p className="mt-3 flex items-start gap-2 rounded-md bg-primary-soft/40 px-3 py-2 text-xs text-primary-soft-text">
+                      <Info className="mt-px size-3.5 shrink-0" />
                       {pkg.owned_count >= pkg.courses.length
-                        ? 'You already have access to all of these (e.g. via your subscription).'
+                        ? 'You already have all of these, for example through your Unlimited plan.'
                         : `You already have ${pkg.owned_count} of these ${pkg.courses.length} courses.`}
                     </p>
                   ) : null}
                   <div className="mt-auto flex gap-2 pt-5">
                     {pkg.owned_count >= pkg.courses.length ? (
-                      <Button className="flex-1" variant="secondary" disabled>
-                        Already yours
+                      <Button className="flex-1" variant="secondary" asChild>
+                        <Link to="/learn">Already yours: go to My learning</Link>
                       </Button>
                     ) : (
                       <Button className="flex-1" onClick={() => buy(pkg)}>
@@ -132,7 +132,7 @@ function BoughtBanner({ pkg, loaded, checking, recheck }: { pkg?: { name: string
       <Card className="mb-6 animate-reveal border-success/40">
         <CardBody className="flex items-start gap-3">
           <CheckCircle2 className="mt-0.5 size-5 shrink-0 animate-pop text-success" />
-          <div>
+          <div className="min-w-0">
             <p className="font-semibold">{pkg.name} is yours</p>
             <p className="text-sm text-muted">
               Payment confirmed and a receipt is on its way. The courses are in{' '}

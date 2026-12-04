@@ -163,3 +163,61 @@ class StaffRoleAssignment(BaseModel):
         db_table = table(SCHEMA, "staff_role_assignments")
         constraints = [models.UniqueConstraint(fields=["user", "role"], name="uq_staff_role_assignment")]
         indexes = [models.Index(fields=["role"], name="ix_staff_role_members")]
+
+
+# ---------------------------------------------------------------- M29: staff invites and profiles
+STAFF_AREAS = [
+    ("curriculum", "Curriculum"),
+    ("teaching", "Teaching"),
+    ("people", "People"),
+    ("finance", "Finance"),
+    ("support", "Support"),
+    ("admin", "Admin console"),
+]
+
+
+class StaffInvite(BaseModel):
+    """An invitation to join the provider's staff (People > Staff > Invite staff). The emailed
+    link is a signed token naming this row (identity.staff_invites); revoking the row stops
+    every link for it. Accepting gives these roles and this main area."""
+
+    email = models.EmailField(max_length=320)
+    name = models.CharField(max_length=200, blank=True)
+    job_title = models.CharField(max_length=120, blank=True)
+    main_area = models.CharField(max_length=16, choices=STAFF_AREAS)
+    roles = models.ManyToManyField(StaffRole, through="StaffInviteRole", related_name="+")
+    invited_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name="+")
+    sent_at = models.DateTimeField()
+    expires_at = models.DateTimeField()
+    send_count = models.PositiveSmallIntegerField(default=1)
+    accepted_at = models.DateTimeField(null=True, blank=True)
+    accepted_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = table(SCHEMA, "staff_invites")
+        indexes = [models.Index(fields=["email"], name="ix_staff_invite_email")]
+
+
+class StaffInviteRole(BaseModel):
+    invite = models.ForeignKey(StaffInvite, on_delete=models.CASCADE, related_name="role_links")
+    role = models.ForeignKey(StaffRole, on_delete=models.CASCADE, related_name="+")
+
+    class Meta:
+        db_table = table(SCHEMA, "staff_invite_roles")
+        constraints = [models.UniqueConstraint(fields=["invite", "role"], name="uq_staff_invite_role")]
+
+
+class StaffProfile(BaseModel):
+    """One per staff member (made when they accept an invite or are first edited): where they
+    land after signing in, their job title, and whether their staff access is suspended
+    (suspending switches is_staff off and keeps their roles for reactivation)."""
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="staff_profile")
+    main_area = models.CharField(max_length=16, choices=STAFF_AREAS, blank=True)
+    job_title = models.CharField(max_length=120, blank=True)
+    suspended_at = models.DateTimeField(null=True, blank=True)
+    suspended_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+
+    class Meta:
+        db_table = table(SCHEMA, "staff_profiles")

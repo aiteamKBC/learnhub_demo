@@ -4,10 +4,12 @@ import { AuthBand, AuthShowcase } from '@/components/art/auth-showcase'
 import { Logo } from '@/components/ui/logo'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { Link } from '@/lib/router'
+import { usePlatformName } from '@/features/platform/api'
 
 /** Sign-in pages: a calm, focused form on the left; the product showcase on the right
  * (desktop). On phones a slim strip of the same artwork sits above the form. */
 export function AuthShell({ title, subtitle, children }: { title: string; subtitle?: ReactNode; children: ReactNode }) {
+  const platform = usePlatformName()
   return (
     <div className="grid min-h-dvh bg-surface lg:grid-cols-[minmax(0,1fr)_minmax(0,620px)]">
       <div className="relative flex flex-col">
@@ -21,7 +23,7 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
           <div className="absolute -right-32 -bottom-48 size-[480px] rounded-full bg-[radial-gradient(closest-side,var(--primary-soft),transparent)] opacity-70" />
         </div>
         <div className="relative flex items-center justify-between px-5 pt-5 sm:px-10 sm:pt-8">
-          <Link to="/" aria-label="LearnHub home">
+          <Link to="/" aria-label={`${platform} home`}>
             <Logo />
           </Link>
           <ThemeToggle />

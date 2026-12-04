@@ -270,9 +270,11 @@ def ticket_kpis(request):
 
 @router.get("/tickets", response=ConsoleTicketPageOut)
 def tickets(request, status: str | None = None, category: str | None = None, priority: str | None = None,
-            q: str | None = None, mine: bool = False, cursor: str | None = None, limit: int = 25):  # fmt: skip
+            q: str | None = None, mine: bool = False, unassigned: bool = False, cursor: str | None = None,
+            limit: int = 25):  # fmt: skip
     """The queue, newest activity first (keyset). `status=active` is open + in progress +
-    waiting; search matches the reference, subject or the requester's name or email."""
+    waiting; `unassigned` keeps tickets nobody has picked up; search matches the reference,
+    subject or the requester's name or email."""
     staff(request, "support")
     qs = Ticket.objects.select_related("user", "assigned_to")
     if status == "active":
@@ -285,6 +287,8 @@ def tickets(request, status: str | None = None, category: str | None = None, pri
         qs = qs.filter(priority=priority)
     if mine:
         qs = qs.filter(assigned_to=request.user)
+    elif unassigned:
+        qs = qs.filter(assigned_to__isnull=True)
     if q and q.strip():
         term = q.strip()[:100]
         qs = qs.filter(Q(reference__iexact=term) | Q(subject__icontains=term) | Q(user__email__icontains=term)

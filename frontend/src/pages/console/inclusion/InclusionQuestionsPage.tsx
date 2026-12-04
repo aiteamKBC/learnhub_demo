@@ -47,7 +47,7 @@ export function ConsoleInclusionQuestionsPage() {
   const toggle = (id: string) => setOpen((s) => (s.has(id) ? new Set([...s].filter((x) => x !== id)) : new Set([...s, id])))
 
   if (q.error instanceof ApiError && q.error.status === 403)
-    return <EmptyState icon={<ShieldCheck />} title="Only admins can edit the inclusion test" body="The answers are private health information, so this area is limited to the Admin role." />
+    return <EmptyState icon={<ShieldCheck />} title="Only admins can edit the inclusion test" body="The answers are private health information, so this area is limited to the Super admin role." />
 
   const sections = q.data?.sections ?? []
   return (
@@ -74,7 +74,7 @@ export function ConsoleInclusionQuestionsPage() {
       ) : !q.data ? (
         <div className="grid gap-3" aria-busy="true">
           {Array.from({ length: 4 }, (_, i) => (
-            <Skeleton key={i} className="h-20 rounded-xl" />
+            <Skeleton key={i} className="h-20 rounded-lg" />
           ))}
         </div>
       ) : !sections.length ? (
@@ -142,7 +142,7 @@ function SectionCard({ section: s, expanded, onToggle, onEdit, onAddQuestion, on
           aria-controls={`sec-${s.id}`}
           className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
         >
-          <ChevronDown className={cn('size-4 shrink-0 text-muted transition-transform duration-200 motion-reduce:transition-none', expanded && 'rotate-180')} />
+          <ChevronDown aria-hidden className={cn('size-4 shrink-0 text-muted transition-transform duration-200 motion-reduce:transition-none', expanded && 'rotate-180')} />
           <span className="min-w-0">
             <span className="block truncate font-semibold">{s.title}</span>
             <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted">
@@ -181,10 +181,10 @@ function SectionCard({ section: s, expanded, onToggle, onEdit, onAddQuestion, on
                 <li key={qq.id} className={cn('flex items-start gap-3 px-4 py-3 sm:px-5', !qq.is_active && 'opacity-60')}>
                   <span className="mt-0.5 w-6 shrink-0 text-xs text-subtle tabular">{i + 1}.</span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm">{qq.text}</p>
+                    <p className="text-sm break-words">{qq.text}</p>
                     <p className="mt-1 flex flex-wrap gap-1.5 text-xs text-muted">
                       <span className="font-mono">{qq.key}</span>
-                      <span>· {qq.options.map((o) => o.label).join(' / ')}</span>
+                      <span>Answers: {qq.options.map((o) => o.label).join(', ')}</span>
                       {!qq.required ? <Badge>Optional</Badge> : null}
                       {!qq.is_active ? <Badge tone="outline">Hidden</Badge> : null}
                     </p>
@@ -265,7 +265,7 @@ function SectionForm({ section, onDone }: { section?: EditorSection; onDone: (id
       ) : null}
       <fieldset className="grid gap-3 rounded-lg border border-border p-4">
         <legend className="px-1 text-sm font-medium">Flag “may need support”</legend>
-        <label className="flex cursor-pointer items-center gap-3 text-sm">
+        <label className="flex min-h-10 cursor-pointer items-center gap-3 text-sm">
           <input type="checkbox" className="size-4 accent-[var(--primary)]" checked={flagOn} onChange={(e) => setFlagOn(e.target.checked)} />
           Flag learners in this section
         </label>
@@ -278,12 +278,12 @@ function SectionForm({ section, onDone }: { section?: EditorSection; onDone: (id
         )}
       </fieldset>
       {section ? (
-        <label className="flex cursor-pointer items-center gap-3 text-sm">
+        <label className="flex min-h-10 cursor-pointer items-center gap-3 text-sm">
           <input type="checkbox" className="size-4 accent-[var(--primary)]" checked={visible} onChange={(e) => setVisible(e.target.checked)} />
           Learners see this section
         </label>
       ) : null}
-      <div className="flex justify-end">
+      <div className="flex flex-wrap justify-end gap-2">
         <Button type="submit" loading={create.isPending || update.isPending}>
           {section ? 'Save section' : 'Add section'}
         </Button>
@@ -330,17 +330,17 @@ function QuestionForm({ section, question, defaults, onDone }: { section: Editor
           </div>
         ) : null}
       </fieldset>
-      <label className="flex cursor-pointer items-center gap-3 text-sm">
+      <label className="flex min-h-10 cursor-pointer items-center gap-3 text-sm">
         <input type="checkbox" className="size-4 accent-[var(--primary)]" checked={required} onChange={(e) => setRequired(e.target.checked)} />
         Learners must answer it
       </label>
       {question ? (
-        <label className="flex cursor-pointer items-center gap-3 text-sm">
+        <label className="flex min-h-10 cursor-pointer items-center gap-3 text-sm">
           <input type="checkbox" className="size-4 accent-[var(--primary)]" checked={visible} onChange={(e) => setVisible(e.target.checked)} />
           Learners see this question
         </label>
       ) : null}
-      <div className="flex justify-end">
+      <div className="flex flex-wrap justify-end gap-2">
         <Button type="submit" loading={create.isPending || update.isPending}>
           {question ? 'Save question' : 'Add question'}
         </Button>

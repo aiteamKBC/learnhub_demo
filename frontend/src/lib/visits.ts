@@ -51,9 +51,12 @@ export function recentVisits(recentKey: string): Visit[] {
   return readStored<Visit[]>(recentKey, [])
 }
 
+// every staff area shares one search, so they share one "recent pages" list (M28)
+const STAFF_PREFIXES = ['/console', '/curriculum', '/teaching', '/people', '/finance', '/support-desk']
+
 /** The area a path belongs to, for "recent pages". */
 export function areaOf(path: string): 'console' | 'business' | 'studio' | 'learn' {
-  if (path.startsWith('/console')) return 'console'
+  if (STAFF_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`))) return 'console'
   if (path.startsWith('/business') && !path.startsWith('/business/start')) return 'business'
   if (path.startsWith('/studio')) return 'studio'
   return 'learn'

@@ -30,7 +30,7 @@ function scopeOf(r?: Requirement): Scope {
 
 function Section({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
   return (
-    <fieldset className="grid gap-4 border-b border-border px-4 py-5 last:border-b-0">
+    <fieldset className="grid gap-4 border-b border-border py-5 first-of-type:pt-0 last-of-type:border-b-0">
       <legend className="sr-only">{title}</legend>
       <p aria-hidden className="flex items-center gap-2 text-sm font-semibold [&_svg]:size-4 [&_svg]:text-primary">
         {icon} {title}
@@ -45,7 +45,7 @@ const inRange = (n: number, lo: number, hi: number) => Number.isInteger(n) && n 
 
 /**
  * Create or edit a requirement: course, schedule, reminders and who it applies to.
- * Rendered inside a right-hand sheet; `onDone` closes it.
+ * Rendered inside a modal; `onDone` closes it.
  */
 export function RequirementForm({ requirement, onDone }: { requirement?: Requirement; onDone: () => void }) {
   const editing = !!requirement
@@ -114,7 +114,7 @@ export function RequirementForm({ requirement, onDone }: { requirement?: Require
       reminder_days: reminders,
       overdue_every_days: int(overdueEvery),
     }
-    const opts = { onSuccess: () => (toast.success(editing ? 'Requirement saved' : 'Requirement created. Statuses update in a moment.'), onDone()), onError: (err: Error) => toast.error(err.message) }
+    const opts = { onSuccess: () => (toast.success(editing ? 'Requirement saved' : 'Requirement added. Statuses update in a moment.'), onDone()), onError: (err: Error) => toast.error(err.message) }
     if (editing) update.mutate({ id: requirement.id, body: { ...common, ...(targetsTouched && scope !== 'mixed' ? { targets: targets() } : {}) } }, opts)
     else create.mutate({ ...common, course_id: courseId, targets: targets() }, opts)
   }
@@ -128,7 +128,7 @@ export function RequirementForm({ requirement, onDone }: { requirement?: Require
           <div className="grid gap-1.5">
             <Label>Course</Label>
             <p className="rounded-md border border-border bg-surface-2/60 px-3 py-2 text-sm">{requirement.course_title}</p>
-            <p className="text-[13px] text-muted">To require a different course, archive this one and create a new requirement.</p>
+            <p className="text-[13px] text-muted">To require a different course, archive this one and add a new requirement.</p>
           </div>
         ) : library.isLoading ? (
           <Skeleton className="h-10" />
@@ -266,7 +266,7 @@ export function RequirementForm({ requirement, onDone }: { requirement?: Require
               tabIndex={radioTabIndex(i, SCOPES.findIndex(([v]) => v === scope))}
               onKeyDown={(e) => radioKeyDown(e, i, SCOPES.length, (j) => (setScope(SCOPES[j][0]), touchTargets()))}
               onClick={() => (setScope(value), touchTargets())}
-              className={cn('rounded-md border px-3 py-2 text-sm font-medium transition-colors duration-150', scope === value ? 'border-primary bg-primary-soft text-primary-soft-text' : 'border-border hover:bg-surface-2')}
+              className={cn('min-h-10 rounded-md border px-3 py-2 text-sm font-medium transition-colors duration-150', scope === value ? 'border-primary bg-primary-soft text-primary-soft-text' : 'border-border hover:bg-surface-2')}
             >
               {label}
             </button>
@@ -284,9 +284,9 @@ export function RequirementForm({ requirement, onDone }: { requirement?: Require
               {units.isLoading ? <Skeleton className="h-8" /> : null}
               {units.data?.map((u) => (
                 <li key={u.id} style={{ paddingLeft: `${unitLevel(u, units.data!) * 14}px` }}>
-                  <label className="flex items-center gap-2.5 rounded px-2 py-1.5 text-sm hover:bg-surface-2">
+                  <label className="flex items-center gap-3 rounded px-2 py-1.5 text-sm hover:bg-surface-2">
                     <Checkbox checked={unitIds.includes(u.id)} onCheckedChange={() => (setUnitIds((l) => toggle(l, u.id)), touchTargets())} />
-                    <span className="truncate">{u.name}</span>
+                    <span className="min-w-0 truncate">{u.name}</span>
                   </label>
                 </li>
               ))}
@@ -305,9 +305,9 @@ export function RequirementForm({ requirement, onDone }: { requirement?: Require
               {roles.isLoading ? <Skeleton className="h-8" /> : null}
               {roles.data?.map((r) => (
                 <li key={r.id}>
-                  <label className="flex items-center gap-2.5 rounded px-2 py-1.5 text-sm hover:bg-surface-2">
+                  <label className="flex items-center gap-3 rounded px-2 py-1.5 text-sm hover:bg-surface-2">
                     <Checkbox checked={roleIds.includes(r.id)} onCheckedChange={() => (setRoleIds((l) => toggle(l, r.id)), touchTargets())} />
-                    <span className="truncate">{r.name}</span>
+                    <span className="min-w-0 truncate">{r.name}</span>
                   </label>
                 </li>
               ))}
@@ -326,12 +326,12 @@ export function RequirementForm({ requirement, onDone }: { requirement?: Require
         ) : null}
       </Section>
 
-      <div className="sticky bottom-0 mt-auto flex justify-end gap-2 border-t border-border bg-surface px-4 py-3">
-        <Button type="button" variant="ghost" onClick={onDone}>
+      <div className="sticky bottom-0 z-10 -mx-5 mt-auto -mb-5 flex flex-wrap justify-end gap-2 border-t border-border bg-surface px-5 py-3 sm:-mx-6 sm:px-6">
+        <Button type="button" variant="secondary" onClick={onDone}>
           Cancel
         </Button>
         <Button type="submit" loading={pending}>
-          {editing ? 'Save changes' : 'Create requirement'}
+          {editing ? 'Save changes' : 'Add requirement'}
         </Button>
       </div>
     </form>

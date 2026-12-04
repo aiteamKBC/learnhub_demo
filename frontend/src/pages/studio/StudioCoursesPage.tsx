@@ -1,5 +1,5 @@
-import { BookOpen, Plus, Search, Users } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { BookOpen, PencilLine, Plus, Search, ShoppingCart, Users } from 'lucide-react'
+import { useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
@@ -8,13 +8,16 @@ import { Input } from '@/components/ui/input'
 import { EmptyState, ErrorState, PageHeader, Rating } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, Td, Th, Tr } from '@/components/ui/table'
+import { FilterChips } from '@/components/ui/filter-chips'
 import { useStudioCourses } from '@/features/studio/api'
-import { cn } from '@/lib/cn'
 import { money, relativeDate } from '@/lib/format'
 import { Link } from '@/lib/router'
+import { useUrlState } from '@/lib/url-state'
 
 import { type CourseFilter, CourseStatus, FILTERS, matches } from './course-status'
 import { CreateCourseDialog } from './CreateCourseDialog'
+import { contentLabel } from './studio-format'
+import { CourseCover } from './studio-ui'
 
 const gbp = (minor: number) => money(minor, 'GBP')
 
@@ -22,7 +25,7 @@ export function StudioCoursesPage() {
   const { data, isLoading, error, refetch } = useStudioCourses()
   const [params, setParams] = useSearchParams()
   const filter = (FILTERS.some((f) => f.key === params.get('status')) ? params.get('status') : 'all') as CourseFilter
-  const [q, setQ] = useState('')
+  const [q, setQ] = useUrlState('q')
 
   const counts = useMemo(() => Object.fromEntries(FILTERS.map((f) => [f.key, data?.filter((c) => matches(c, f.key)).length ?? 0])), [data])
   const rows = useMemo(() => {
@@ -79,27 +82,12 @@ export function StudioCoursesPage() {
         </Card>
       ) : data.length === 0 ? (
         <Card className="animate-reveal">
-          <EmptyState icon={<BookOpen />} title="No courses yet" body="Create your first course: give it a title and the builder opens straight away." action={create} />
+          <EmptyState icon={<BookOpen />} title="No courses yet" body="Give your first course a title. The course builder opens next, where you add lessons, a price and a certificate." action={create} />
         </Card>
       ) : (
         <div className="grid gap-4 animate-reveal">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by status">
-              {FILTERS.map((f) => (
-                <button
-                  key={f.key}
-                  type="button"
-                  aria-pressed={filter === f.key}
-                  onClick={() => setFilter(f.key)}
-                  className={cn(
-                    'rounded-full border px-3 py-1.5 text-[13px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
-                    filter === f.key ? 'border-primary bg-primary text-on-primary' : 'border-border bg-surface text-muted hover:text-text',
-                  )}
-                >
-                  {f.label} <span className="tabular opacity-80">({counts[f.key]})</span>
-                </button>
-              ))}
-            </div>
+            <FilterChips label="Filter by status" options={FILTERS.map((f) => ({ ...f, count: counts[f.key] }))} value={filter} onChange={setFilter} />
             <div className="w-full sm:w-64">
               <Input icon={<Search />} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search your courses" aria-label="Search your courses" />
             </div>
@@ -107,7 +95,16 @@ export function StudioCoursesPage() {
 
           {rows.length === 0 ? (
             <Card>
-              <EmptyState icon={<Search />} title="No courses match" body="Try another filter or search." />
+              <EmptyState
+                icon={<Search />}
+                title="No courses match"
+                body={q.trim() ? `Nothing matches “${q.trim()}”${filter === 'all' ? '' : ' with this status'}.` : 'None of your courses has this status.'}
+                action={
+                  <Button variant="secondary" onClick={() => (setQ(''), setFilter('all'))}>
+                    Show all courses
+                  </Button>
+                }
+              />
             </Card>
           ) : (
             <>
@@ -115,14 +112,25 @@ export function StudioCoursesPage() {
               <ul className="stagger grid gap-3 md:hidden">
                 {rows.map((c) => (
                   <li key={c.id}>
-                    <Link to={`/studio/courses/${c.id}`} className="block rounded-xl border border-border bg-surface p-4 shadow-sm transition-colors hover:border-primary/40">
-                      <p className="font-medium break-words">{c.title}</p>
+                    <Link to={`/studio/courses/${c.id}`} className="block rounded-lg border border-border bg-surface p-4 shadow-sm transition-colors duration-150 hover:border-primary/40">
+                      <div className="flex min-w-0 items-start gap-3">
+                        <CourseCover src={c.thumbnail_url} category={c.category} />
+                        <div className="min-w-0">
+                          <p className="font-medium break-words">{c.title}</p>
+                          <p className="text-xs text-muted">{contentLabel(c)}</p>
+                        </div>
+                      </div>
                       <div className="mt-2">
                         <CourseStatus course={c} />
                       </div>
                       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted">
                         <span className="inline-flex items-center gap-1">
-                          <Users className="size-3.5" /> {c.students.toLocaleString('en-GB')}
+                          <Users className="size-3.5" aria-hidden /> {c.students.toLocaleString('en-GB')}
+                          <span className="sr-only">students</span>
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <ShoppingCart className="size-3.5" aria-hidden /> {c.sales.toLocaleString('en-GB')}
+                          <span className="sr-only">sales</span>
                         </span>
                         <Rating value={c.rating_avg} count={c.rating_count} />
                         <span className="tabular">{gbp(c.earned_gbp_minor)}</span>
@@ -140,29 +148,49 @@ export function StudioCoursesPage() {
                       <Th>Course</Th>
                       <Th>Status</Th>
                       <Th className="text-right">Students</Th>
-                      <Th>Rating</Th>
+                      <Th className="text-right">Sales</Th>
+                      <Th className="hidden xl:table-cell">Rating</Th>
                       <Th className="text-right">Earned</Th>
                       <Th className="hidden lg:table-cell">Updated</Th>
+                      <Th className="w-0">
+                        <span className="sr-only">Edit</span>
+                      </Th>
                     </tr>
                   </thead>
                   <tbody className="stagger">
                     {rows.map((c) => (
                       <Tr key={c.id}>
                         <Td>
-                          <Link to={`/studio/courses/${c.id}`} className="block max-w-[22rem] truncate font-medium hover:text-primary">
-                            {c.title}
-                          </Link>
-                          {c.ownership === 'organization' ? <span className="text-xs text-muted">Company course</span> : null}
+                          <div className="flex min-w-0 items-center gap-3">
+                            <CourseCover src={c.thumbnail_url} category={c.category} />
+                            <div className="min-w-0">
+                              <Link to={`/studio/courses/${c.id}`} className="block max-w-[22rem] truncate font-medium hover:text-primary">
+                                {c.title}
+                              </Link>
+                              <span className="text-xs text-muted">
+                                {contentLabel(c)}
+                                {c.ownership === 'organization' ? ', company course' : ''}
+                              </span>
+                            </div>
+                          </div>
                         </Td>
                         <Td>
                           <CourseStatus course={c} />
                         </Td>
                         <Td className="text-right tabular">{c.students.toLocaleString('en-GB')}</Td>
-                        <Td>
+                        <Td className="text-right tabular">{c.sales.toLocaleString('en-GB')}</Td>
+                        <Td className="hidden xl:table-cell">
                           <Rating value={c.rating_avg} count={c.rating_count} />
                         </Td>
                         <Td className="text-right tabular">{gbp(c.earned_gbp_minor)}</Td>
                         <Td className="hidden whitespace-nowrap text-muted lg:table-cell">{relativeDate(c.updated_at)}</Td>
+                        <Td className="text-right">
+                          <Button variant="secondary" size="sm" asChild>
+                            <Link to={`/studio/courses/${c.id}/curriculum`} aria-label={`Edit the lessons of ${c.title}`}>
+                              <PencilLine /> Edit
+                            </Link>
+                          </Button>
+                        </Td>
                       </Tr>
                     ))}
                   </tbody>

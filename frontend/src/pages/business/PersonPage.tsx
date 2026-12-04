@@ -108,7 +108,7 @@ function ProfileForm({ person }: { person: PersonData }) {
       <Card>
         <CardHeader title="Details" description="Role, job title and reference number" />
         <CardBody className="grid gap-4">
-          <Field label="Role" hint={roleLocked ? 'Only an owner can change admins and owners.' : 'Managers see the people in the units they manage. Admins see everything.'}>
+          <Field label="Role" hint={roleLocked ? 'Only an owner can change admins and owners.' : 'Managers see the people in the locations and teams they manage. Admins see everything.'}>
             {(p) => (
               <NativeSelect {...p} value={form.role} disabled={roleLocked} onChange={(e) => setForm({ ...form, role: e.target.value })}>
                 {roleOptions.map((r) => (
@@ -127,10 +127,10 @@ function ProfileForm({ person }: { person: PersonData }) {
         </CardBody>
       </Card>
       <Card>
-        <CardHeader title="Where they work" description="Units decide who manages them and which training applies." />
+        <CardHeader title="Where they work" description="Where someone works decides who manages them and which training applies." />
         <CardBody className="grid gap-5">
           <div className="grid gap-1.5">
-            <Label>Units</Label>
+            <Label>Locations and teams</Label>
             <p className="-mt-1 text-[13px] text-muted">The first one you pick is their main unit.</p>
             {unitsLoading || !units ? <Skeleton className="h-40" /> : <UnitPicker units={units} value={form.unit_ids} onChange={(unit_ids) => setForm({ ...form, unit_ids })} />}
           </div>
@@ -232,7 +232,7 @@ function RemoveButton({ person }: { person: PersonData }) {
       <Button variant="secondary" className="text-danger" onClick={() => setOpen(true)}>
         <UserX /> Remove from company
       </Button>
-      <DialogContent title={`Remove ${person.name || person.email}?`} description="They lose access to the company's training straight away. Their records stay for your audits.">
+      <DialogContent size="sm" title={`Remove ${person.name || person.email}?`} description="They lose access to the company's training straight away. Their records stay for your audits.">
         <div className="flex flex-wrap justify-end gap-2">
           <DialogClose asChild>
             <Button variant="secondary">Cancel</Button>

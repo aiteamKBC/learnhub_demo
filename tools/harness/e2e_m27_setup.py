@@ -1,6 +1,6 @@
 """HARNESS ONLY (e2e database): accounts and a course for the M27 E2E.
 
-Prints one JSON line: a staff member (Admin role), an approved instructor, and the id and title
+Prints one JSON line: a staff member (Super admin role), an approved instructor, and the id and title
 of a published marketplace course of that instructor's (with a learner price), not yet offered
 to companies. All accounts use the password given as the first argument."""
 
@@ -34,7 +34,7 @@ def user(kind: str, name: str, **extra) -> User:
 
 staff = user("staff", "Sam Staff", is_staff=True)
 with tenant_context(staff=True):
-    StaffRoleAssignment.objects.create(user=staff, role=StaffRole.objects.get(name="Admin"))
+    StaffRoleAssignment.objects.create(user=staff, role=StaffRole.objects.get(name="Super admin"))
 teacher = user("teacher", "Ina Teach")
 InstructorProfile.objects.create(user=teacher, status="approved", headline="E2E instructor")
 

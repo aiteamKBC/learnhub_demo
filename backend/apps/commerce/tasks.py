@@ -27,8 +27,8 @@ def refresh_fx_task(self) -> dict:
         if self.request.retries >= self.max_retries:
             from apps.engagement.notify import notify_staff
 
-            notify_staff("staff_fx_failed", {"detail": type(exc).__name__}, url="/console/pricing?tab=currencies",
-                         dedupe=f"fx-failed:{timezone.now():%Y%m%d}")  # fmt: skip
+            notify_staff("staff_fx_failed", {"detail": type(exc).__name__}, url="/finance/pricing?tab=currencies",
+                         dedupe=f"fx-failed:{timezone.now():%Y%m%d}", perms=("finance.manage",))  # fmt: skip
             raise
         raise self.retry(exc=exc, countdown=600 * 2**self.request.retries) from exc
 

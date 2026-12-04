@@ -28,12 +28,13 @@ function Decide({ swap, approve, onClose }: { swap: ConsoleSeatSwap; approve: bo
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent
+        size="sm"
         title={approve ? 'Approve this swap?' : 'Reject this swap?'}
         description={approve ? `${swap.to_name} gets the seat now. ${swap.from_name} loses access; their progress stays on record.` : 'Nothing changes. The company sees your note.'}
       >
         <div className="grid gap-4">
           <Field label="Note to the company (optional)">{(p) => <Textarea {...p} rows={3} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} />}</Field>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button variant="secondary" onClick={onClose}>
               Cancel
             </Button>
@@ -53,7 +54,7 @@ function Decide({ swap, approve, onClose }: { swap: ConsoleSeatSwap; approve: bo
                 )
               }
             >
-              {approve ? <Check /> : <X />} {approve ? 'Approve' : 'Reject'}
+              {approve ? <Check /> : <X />} {approve ? 'Approve swap' : 'Reject swap'}
             </Button>
           </div>
         </div>
@@ -67,16 +68,16 @@ function SwapCard({ s, onDecide }: { s: ConsoleSeatSwap; onDecide?: (approve: bo
     <Card className="grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
       <div className="grid min-w-0 gap-1.5">
         <p className="text-xs text-muted">
-          {s.org_name} · {shortDate(s.created_at)}
+          {s.org_name}, asked {shortDate(s.created_at)}
         </p>
         <p className="font-medium break-words">
           {s.program_title}
           {s.module_title ? `: ${s.module_title}` : ''}
-          <span className="text-sm font-normal text-muted"> · {s.mode === 'live' ? `live${s.cohort_name ? `, ${s.cohort_name}` : ''}` : 'recorded'}</span>
+          <span className="text-sm font-normal text-muted"> ({s.mode === 'live' ? `live${s.cohort_name ? `, ${s.cohort_name}` : ''}` : 'recorded'})</span>
         </p>
         <p className="flex flex-wrap items-center gap-1.5 text-sm">
           <span className="break-all">{s.from_name}</span>
-          <ArrowLeftRight className="size-3.5 text-muted" aria-label="to" />
+          <ArrowLeftRight className="size-3.5 shrink-0 text-muted" aria-label="to" />
           <span className="break-all">{s.to_name}</span>
         </p>
         <div className="max-w-xs">
@@ -91,7 +92,7 @@ function SwapCard({ s, onDecide }: { s: ConsoleSeatSwap; onDecide?: (approve: bo
         {s.decision_note ? <p className="text-xs text-muted break-words">Note: {s.decision_note}</p> : null}
       </div>
       {onDecide ? (
-        <div className="flex gap-2 sm:flex-col">
+        <div className="flex flex-wrap gap-2 sm:flex-col">
           <Button size="sm" onClick={() => onDecide(true)}>
             <Check /> Approve
           </Button>
@@ -114,25 +115,25 @@ export function ConsoleSeatSwapsPage() {
   const [deciding, setDeciding] = useState<{ swap: ConsoleSeatSwap; approve: boolean } | null>(null)
   return (
     <>
-      <PageHeader title="Seat swaps" description="Companies asking to move a program seat from one person to another. Their company has already approved." />
+      <PageHeader title="Seat swaps" description="Companies asking to move a programme seat from one person to another. Their company has already approved." />
       <Tabs value={tab} onValueChange={setTab} className="mb-4">
         <TabsList>
-          <TabsTrigger value="waiting">Waiting</TabsTrigger>
+          <TabsTrigger value="waiting">Waiting for you</TabsTrigger>
           <TabsTrigger value="decided">Decided</TabsTrigger>
         </TabsList>
       </Tabs>
       {q.error ? (
         <LoadError error={q.error} need="Approve company seat swaps" onRetry={() => void q.refetch()} />
       ) : !q.data ? (
-        <div className="grid gap-3">
+        <div className="grid gap-4" aria-busy="true">
           {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-32" />
+            <Skeleton key={i} className="h-32 rounded-lg" />
           ))}
         </div>
       ) : !q.data.items.length ? (
-        <EmptyState icon={<ArrowLeftRight />} title={tab === 'waiting' ? 'No swaps waiting' : 'No decided swaps yet'} body="When a company asks to move a seat, it shows here." />
+        <EmptyState icon={<ArrowLeftRight />} title={tab === 'waiting' ? 'No swaps waiting' : 'No decided swaps yet'} body={tab === 'waiting' ? 'When a company approves a seat swap, it comes here for your decision.' : 'Swaps you approve or reject are kept here.'} />
       ) : (
-        <div className="stagger grid gap-3 animate-reveal">
+        <div className="stagger grid gap-4 animate-reveal">
           {q.data.items.map((s) => (
             <SwapCard key={s.id} s={s} onDecide={tab === 'waiting' ? (approve) => setDeciding({ swap: s, approve }) : undefined} />
           ))}

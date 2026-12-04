@@ -158,7 +158,7 @@ export function DetailsTab({ course }: { course: StudioCourse }) {
           <Field label="Title" error={!titleOk ? 'The title needs at least 3 characters.' : undefined}>
             {(p) => <Input {...p} value={form.title} maxLength={160} onChange={(e) => set('title', e.target.value)} required />}
           </Field>
-          <Field label="Subtitle" hint="One line that sells the course.">
+          <Field label="Subtitle" hint="One line under the title on the course page.">
             {(p) => <Input {...p} value={form.subtitle} maxLength={240} onChange={(e) => set('subtitle', e.target.value)} />}
           </Field>
           {/* the same rich-text box as readings: it writes HTML, the server sanitises it */}
@@ -194,12 +194,35 @@ export function DetailsTab({ course }: { course: StudioCourse }) {
         </Card>
 
         <Card className="grid gap-6 p-5 sm:p-6">
-          <BulletList label="What you'll learn" hint="Short outcomes, one per line. Learners see these on the course page." items={form.outcomes} onChange={(v) => set('outcomes', v)} placeholder="e.g. Write clear, tested code" />
+          <div>
+            <h2 className="text-base font-semibold">On the course page</h2>
+            <p className="mt-0.5 text-[13px] text-muted">Learners read these before they buy or join.</p>
+          </div>
+          <BulletList label="What you'll learn" hint="Short outcomes, one per line." items={form.outcomes} onChange={(v) => set('outcomes', v)} placeholder="e.g. Write clear, tested code" />
           <BulletList label="Requirements" hint="What learners need before they start." items={form.requirements} onChange={(v) => set('requirements', v)} placeholder="e.g. A laptop with internet access" />
         </Card>
       </div>
 
       <div className="grid min-w-0 content-start gap-6">
+        {/* saving sits first on the right, where it stays in view; on a phone it comes after the fields */}
+        <Card className="grid gap-3 p-5 max-lg:order-last lg:sticky lg:top-20 lg:z-10">
+          {error ? (
+            <p role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-[13px] text-danger">
+              {error}
+            </p>
+          ) : null}
+          <div className="flex gap-2">
+            <Button type="submit" className="flex-1" disabled={!dirty || !titleOk || !thumbOk || !cpdOk} loading={save.isPending}>
+              Save details
+            </Button>
+            <Button type="button" variant="secondary" disabled={!dirty || save.isPending} onClick={() => (setForm(baseline), setError(null))}>
+              Discard
+            </Button>
+          </div>
+          <p className="text-xs text-muted" aria-live="polite">
+            {dirty ? 'You have unsaved changes.' : 'All changes saved.'}
+          </p>
+        </Card>
         <Card className="grid gap-4 p-5">
           <h2 className="text-base font-semibold">Course image</h2>
           {form.thumbnail_url && thumbOk ? (
@@ -215,7 +238,7 @@ export function DetailsTab({ course }: { course: StudioCourse }) {
         </Card>
 
         <Card className="grid gap-4 p-5">
-          <h2 className="text-base font-semibold">Settings</h2>
+          <h2 className="text-base font-semibold">{marketplace ? 'CPD and plans' : 'CPD'}</h2>
           <Field label="CPD hours" hint="Leave empty if the course carries no CPD." error={!cpdOk ? 'Enter a number from 0 to 500.' : undefined}>
             {(p) => <Input {...p} type="number" min={0} max={500} step={0.5} inputMode="decimal" value={form.cpd_hours} onChange={(e) => set('cpd_hours', e.target.value)} />}
           </Field>
@@ -224,12 +247,14 @@ export function DetailsTab({ course }: { course: StudioCourse }) {
               <div className="flex items-center justify-between gap-3">
                 <Label htmlFor="in-sub" className="font-normal">
                   Include in personal plans
+                  <span className="block text-[13px] text-muted">Subscribers can learn it at no extra cost.</span>
                 </Label>
                 <Switch id="in-sub" checked={form.in_subscription} onCheckedChange={(v) => set('in_subscription', v)} />
               </div>
               <div className="flex items-center justify-between gap-3">
                 <Label htmlFor="in-biz" className="font-normal">
                   Include in business plans
+                  <span className="block text-[13px] text-muted">Companies on a plan can give it to their staff.</span>
                 </Label>
                 <Switch id="in-biz" checked={form.in_business} onCheckedChange={(v) => set('in_business', v)} />
               </div>
@@ -237,24 +262,6 @@ export function DetailsTab({ course }: { course: StudioCourse }) {
           ) : null}
         </Card>
 
-        <div className="grid gap-2 lg:sticky lg:top-20">
-          {error ? (
-            <p role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-[13px] text-danger">
-              {error}
-            </p>
-          ) : null}
-          <div className="flex gap-2">
-            <Button type="submit" className="flex-1" disabled={!dirty || !titleOk || !thumbOk || !cpdOk} loading={save.isPending}>
-              Save details
-            </Button>
-            <Button type="button" variant="secondary" disabled={!dirty || save.isPending} onClick={() => (setForm(baseline), setError(null))}>
-              Undo
-            </Button>
-          </div>
-          <p className="text-xs text-muted" aria-live="polite">
-            {dirty ? 'You have unsaved changes.' : 'All changes saved.'}
-          </p>
-        </div>
       </div>
     </form>
   )

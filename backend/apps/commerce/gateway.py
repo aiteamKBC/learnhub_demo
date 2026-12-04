@@ -93,6 +93,46 @@ def refund(*, payment_intent: str, amount: int, idempotency_key: str) -> str:
     return r.id
 
 
+def refund_once(*, payment_intent: str, amount: int, key: str) -> str:
+    """A refund that is safe to repeat at any time (a crash after Stripe accepted it, a retry
+    days later): the refund carries `key` in its metadata, and a refund already made with that
+    key is returned instead of making another. An already fully refunded charge counts as done."""
+    client = _client()
+    for r in client.v1.refunds.list(params={"payment_intent": payment_intent, "limit": 100}).data:
+        if (r.metadata or {}).get("lms_key") == key and r.status in (
+            "succeeded",
+            "pending",
+            "requires_action",
+        ):
+            return r.id
+    try:
+        r = client.v1.refunds.create(
+            params={"payment_intent": payment_intent, "amount": amount, "metadata": {"lms_key": key}},
+            options={"idempotency_key": key},
+        )
+    except stripe.InvalidRequestError as err:
+        if getattr(err, "code", "") == "charge_already_refunded":
+            return "already_refunded"
+        raise
+    return r.id
+
+
+def invoice_payment_intent(ref: str) -> str:
+    """The payment intent behind a stored payment reference: a monthly instalment may have been
+    stored by its invoice id (in_...). Returns "" when Stripe has none."""
+    if ref.startswith("pi_"):
+        return ref
+    if not ref.startswith("in_"):
+        return ""
+    client = _client()
+    for p in client.v1.invoice_payments.list(params={"invoice": ref, "limit": 10}).data:
+        payment = getattr(p, "payment", None)
+        pi = getattr(payment, "payment_intent", None) if payment else None
+        if pi and getattr(p, "status", "paid") == "paid":
+            return pi if isinstance(pi, str) else pi.id
+    return ""
+
+
 def cancel_at_period_end(subscription_id: str) -> None:
     _client().v1.subscriptions.update(subscription_id, params={"cancel_at_period_end": True})
 
@@ -225,7 +265,13 @@ def create_invoice(
 
 
 def add_invoice_item(
-    *, invoice_id: str, description: str, amount: int, currency: str, quantity: int = 1
+    *,
+    invoice_id: str,
+    description: str,
+    amount: int,
+    currency: str,
+    quantity: int = 1,
+    idempotency_key: str = "",
 ) -> str:
     item = _client().v1.invoice_items.create(
         params={
@@ -234,7 +280,8 @@ def add_invoice_item(
             "unit_amount": amount,
             "currency": currency.lower(),
             "quantity": quantity,
-        }
+        },
+        options={"idempotency_key": idempotency_key} if idempotency_key else None,
     )
     return item.id
 
@@ -246,6 +293,11 @@ def finalize_invoice(invoice_id: str) -> dict:
 
 def send_invoice(invoice_id: str) -> dict:
     inv = _client().v1.invoices.send_invoice(invoice_id)
+    return {"id": inv.id, "status": inv.status, "hosted_invoice_url": inv.hosted_invoice_url or ""}
+
+
+def retrieve_invoice(invoice_id: str) -> dict:
+    inv = _client().v1.invoices.retrieve(invoice_id)
     return {"id": inv.id, "status": inv.status, "hosted_invoice_url": inv.hosted_invoice_url or ""}
 
 

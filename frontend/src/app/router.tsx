@@ -1,19 +1,17 @@
 import { Suspense, type ReactNode } from 'react'
-import { createBrowserRouter, Navigate, Outlet } from 'react-router-dom'
+import { createBrowserRouter, Outlet } from 'react-router-dom'
 
-import { useMe } from '@/features/identity/auth'
 import { LearnerLayout } from '@/components/layout/LearnerLayout'
 import { PublicLayout } from '@/components/layout/PublicLayout'
 import { SetupLayout } from '@/components/layout/SetupLayout'
 import { SiteRoot } from '@/components/layout/SiteRoot'
 import { prefetchCourse } from '@/features/catalog/api'
-import { corporateBusinessRoutes, corporateConsoleRoutes, corporateLearnerRoutes } from '@/features/corporate/routes'
-import { programsConsoleRoutes } from '@/features/programs/routes'
-import { inclusionConsoleRoutes } from '@/features/inclusion/routes'
+import { corporateBusinessRoutes, corporateLearnerRoutes } from '@/features/corporate/routes'
 import { named, type PrefetchHandle, setPreloadRoutes } from '@/lib/preload'
 import { NotFoundPage } from '@/pages/StatusPages'
 
 import { PageSpinner, RequireAuth, RequireManager, RequireRole } from './guards'
+import { staffRoutes } from './staff-routes'
 
 // Every page is its own chunk: visitors download the marketplace only. Links load a page's
 // chunk early when pointed at (lib/preload.ts).
@@ -45,7 +43,10 @@ const AccountPage = named(() => import('@/pages/learner/AccountPage'), 'AccountP
 const SupportPage = named(() => import('@/pages/learner/SupportPages'), 'SupportPage')
 const TicketPage = named(() => import('@/pages/learner/SupportPages'), 'TicketPage')
 const VerifyPage = named(() => import('@/pages/VerifyPage'), 'VerifyPage')
+const InterestUnsubscribePage = named(() => import('@/pages/InterestUnsubscribePage'), 'InterestUnsubscribePage')
 const PrivacyPage = named(() => import('@/pages/legal/LegalPages'), 'PrivacyPage')
+const HelpCentrePage = named(() => import('@/pages/help/HelpPages'), 'HelpCentrePage')
+const HelpArticlePage = named(() => import('@/pages/help/HelpPages'), 'HelpArticlePage')
 const TermsPage = named(() => import('@/pages/legal/LegalPages'), 'TermsPage')
 const WalletPage = named(() => import('@/pages/b2c/WalletPage'), 'WalletPage')
 const TokenBuyPage = named(() => import('@/pages/b2c/TokenBuyPage'), 'TokenBuyPage')
@@ -70,6 +71,7 @@ const CompanyStartPage = named(() => import('@/pages/business/CompanyStartPage')
 const InvitePage = named(() => import('@/pages/InvitePage'), 'InvitePage')
 const TeachPage = named(() => import('@/pages/studio/TeachPage'), 'TeachPage')
 const InstructorInvitePage = named(() => import('@/pages/studio/InstructorInvitePage'), 'InstructorInvitePage')
+const StaffInvitePage = named(() => import('@/pages/staff/StaffInvitePage'), 'StaffInvitePage')
 const StudioDashboard = named(() => import('@/pages/studio/StudioDashboard'), 'StudioDashboard')
 const StudioCoursesPage = named(() => import('@/pages/studio/StudioCoursesPage'), 'StudioCoursesPage')
 const CourseBuilderPage = named(() => import('@/pages/studio/CourseBuilderPage'), 'CourseBuilderPage')
@@ -80,39 +82,9 @@ const RevenuePage = named(() => import('@/pages/studio/RevenuePage'), 'RevenuePa
 const PayoutsPage = named(() => import('@/pages/studio/PayoutsPage'), 'PayoutsPage')
 const BusinessLayout = named(() => import('@/components/layout/BusinessLayout'), 'BusinessLayout')
 const StudioLayout = named(() => import('@/components/layout/StudioLayout'), 'StudioLayout')
-const ConsoleShell = named(() => import('@/pages/console/ConsoleShell'), 'ConsoleShell')
-const ConsoleDashboardPage = named(() => import('@/pages/console/DashboardPage'), 'ConsoleDashboardPage')
-const ConsoleCoursesPage = named(() => import('@/pages/console/CoursesPage'), 'ConsoleCoursesPage')
-const ConsoleInstructorsPage = named(() => import('@/pages/console/InstructorsPage'), 'ConsoleInstructorsPage')
-const ConsoleStudentsPage = named(() => import('@/pages/console/StudentsPage'), 'ConsoleStudentsPage')
-const ConsoleSalesPage = named(() => import('@/pages/console/SalesPage'), 'ConsoleSalesPage')
-const ConsoleSubscriptionsPage = named(() => import('@/pages/console/SubscriptionsPage'), 'ConsoleSubscriptionsPage')
-const ConsolePricingPage = named(() => import('@/pages/console/PricingPage'), 'ConsolePricingPage')
-const ConsolePromotionsPage = named(() => import('@/pages/console/PromotionsPage'), 'ConsolePromotionsPage')
-const ConsoleCommissionsPage = named(() => import('@/pages/console/CommissionsPage'), 'ConsoleCommissionsPage')
-const ConsolePayoutsPage = named(() => import('@/pages/console/PayoutsPage'), 'ConsolePayoutsPage')
-const ConsoleReportsPage = named(() => import('@/pages/console/ReportsPage'), 'ConsoleReportsPage')
-const ConsoleApprovalsPage = named(() => import('@/pages/console/ApprovalsPage'), 'ConsoleApprovalsPage')
-const ConsoleReviewsPage = named(() => import('@/pages/console/ReviewsPage'), 'ConsoleReviewsPage')
-const ConsoleCommunicationsPage = named(() => import('@/pages/console/CommunicationsPage'), 'ConsoleCommunicationsPage')
-const ConsoleCertificatesPage = named(() => import('@/pages/console/CertificatesPage'), 'ConsoleCertificatesPage')
-const ConsoleCompaniesPage = named(() => import('@/pages/console/CompaniesPage'), 'ConsoleCompaniesPage')
-const ConsoleSettingsPage = named(() => import('@/pages/console/SettingsPage'), 'ConsoleSettingsPage')
-const ConsoleAuditPage = named(() => import('@/pages/console/AuditPage'), 'ConsoleAuditPage')
-const ConsoleTokenPricingPage = named(() => import('@/pages/console/b2c/TokenPricingPage'), 'TokenPricingPage')
-const ConsoleWalletsPage = named(() => import('@/pages/console/b2c/AdminWalletPage'), 'AdminWalletPage')
-const ConsolePackagesPage = named(() => import('@/pages/console/b2c/AdminPackagesPage'), 'AdminPackagesPage')
 
 type Handle = PrefetchHandle & { title?: string; art?: string }
 const page = (el: ReactNode) => <Suspense fallback={<PageSpinner />}>{el}</Suspense>
-
-/** Studio money pages are only for approved instructors: provider staff who build courses
- * and programs there have none (user decision 2026-11-28). The menu hides them too. */
-function InstructorMoney({ children }: { children: ReactNode }) {
-  const { data: me } = useMe()
-  if (me && !me.is_instructor) return <Navigate to="/studio" replace />
-  return children
-}
 
 // SiteRoot applies the console's platform settings to every page: name, favicon, site
 // banner, maintenance page and "guest browsing off" (components/layout/SiteRoot.tsx).
@@ -128,7 +100,11 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
       { path: '/plans', element: page(<PlansPage />), handle: { title: 'Plans' } },
       { path: '/verify', element: page(<VerifyPage />), handle: { title: 'Verify a certificate' } },
       { path: '/verify/:code', element: page(<VerifyPage />), handle: { title: 'Verify a certificate' } },
+      // M37: the link in intake emails (the public layout has no art: the page draws `signal` itself)
+      { path: '/interest/unsubscribe', element: page(<InterestUnsubscribePage />), handle: { title: 'Unsubscribe', art: 'signal' } },
       { path: '/privacy', element: page(<PrivacyPage />), handle: { title: 'Privacy policy' } },
+      { path: '/help', element: page(<HelpCentrePage />), handle: { title: 'Help centre' } },
+      { path: '/help/:slug', element: page(<HelpArticlePage />), handle: { title: 'Help article' } },
       { path: '/terms', element: page(<TermsPage />), handle: { title: 'Terms of use' } },
       { path: '/cart', element: <RequireAuth>{page(<CartPage />)}</RequireAuth>, handle: { title: 'Your cart' } },
       { path: '/checkout/success', element: <RequireAuth>{page(<CheckoutSuccessPage />)}</RequireAuth>, handle: { title: 'Thank you' } },
@@ -158,6 +134,7 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
           { path: '/account', element: page(<AccountPage />), handle: { title: 'Account', art: 'dials' } },
           { path: '/teach', element: page(<TeachPage />), handle: { title: 'Teach on LearnHub', art: 'blueprint' } },
           { path: '/teach/invite/:token', element: page(<InstructorInvitePage />), handle: { title: 'Instructor invitation', art: 'blueprint' } },
+          { path: '/staff/invite/:token', element: page(<StaffInvitePage />), handle: { title: 'Staff invitation', art: 'orgchart' } },
           { path: '/support', element: page(<SupportPage />), handle: { title: 'Help and support', art: 'bubbles' } },
           { path: '/support/:id', element: page(<TicketPage />), handle: { title: 'Support request', art: 'bubbles' } },
           ...corporateLearnerRoutes,
@@ -233,46 +210,13 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
       { path: 'students', element: page(<StudentsPage />), handle: { title: 'Students · Studio' } },
       { path: 'grading', element: page(<GradingPage />), handle: { title: 'Assignments · Studio' } },
       { path: 'questions', element: page(<QuestionsPage />), handle: { title: 'Q&A and reviews · Studio' } },
-      { path: 'revenue', element: <InstructorMoney>{page(<RevenuePage />)}</InstructorMoney>, handle: { title: 'Sales and earnings · Studio', art: 'coins' } },
-      { path: 'payouts', element: <InstructorMoney>{page(<PayoutsPage />)}</InstructorMoney>, handle: { title: 'Payouts · Studio', art: 'coins' } },
+      { path: 'revenue', element: page(<RevenuePage />), handle: { title: 'Sales and earnings · Studio', art: 'coins' } },
+      { path: 'payouts', element: page(<PayoutsPage />), handle: { title: 'Payouts · Studio', art: 'coins' } },
       { path: '*', element: <NotFoundPage art={false} /> },
     ],
   },
-  {
-    path: '/console',
-    element: (
-      <RequireAuth>
-        <RequireRole allowed="staff">{page(<ConsoleShell />)}</RequireRole>
-      </RequireAuth>
-    ),
-    children: [
-      { index: true, element: page(<ConsoleDashboardPage />), handle: { title: 'Console' } },
-      { path: 'courses', element: page(<ConsoleCoursesPage />), handle: { title: 'Courses · Console', art: 'mosaic' } },
-      { path: 'instructors', element: page(<ConsoleInstructorsPage />), handle: { title: 'Instructors · Console', art: 'orgchart' } },
-      { path: 'students', element: page(<ConsoleStudentsPage />), handle: { title: 'Students · Console', art: 'orgchart' } },
-      { path: 'sales', element: page(<ConsoleSalesPage />), handle: { title: 'Sales · Console', art: 'coins' } },
-      { path: 'subscriptions', element: page(<ConsoleSubscriptionsPage />), handle: { title: 'Subscriptions · Console', art: 'coins' } },
-      { path: 'pricing', element: page(<ConsolePricingPage />), handle: { title: 'Pricing · Console', art: 'coins' } },
-      { path: 'promotions', element: page(<ConsolePromotionsPage />), handle: { title: 'Promotions · Console', art: 'coins' } },
-      { path: 'commissions', element: page(<ConsoleCommissionsPage />), handle: { title: 'Commissions · Console', art: 'coins' } },
-      { path: 'payouts', element: page(<ConsolePayoutsPage />), handle: { title: 'Payouts · Console', art: 'coins' } },
-      { path: 'reports', element: page(<ConsoleReportsPage />), handle: { title: 'Reports · Console', art: 'chartgrid' } },
-      { path: 'approvals', element: page(<ConsoleApprovalsPage />), handle: { title: 'Approvals · Console', art: 'stamp' } },
-      { path: 'reviews', element: page(<ConsoleReviewsPage />), handle: { title: 'Reviews · Console', art: 'bubbles' } },
-      { path: 'communications', element: page(<ConsoleCommunicationsPage />), handle: { title: 'Communications · Console', art: 'bubbles' } },
-      { path: 'certificates', element: page(<ConsoleCertificatesPage />), handle: { title: 'Certificates · Console', art: 'guilloche' } },
-      { path: 'companies', element: page(<ConsoleCompaniesPage />), handle: { title: 'Companies · Console', art: 'contours' } },
-      { path: 'settings', element: page(<ConsoleSettingsPage />), handle: { title: 'Settings · Console', art: 'dials' } },
-      { path: 'audit', element: page(<ConsoleAuditPage />), handle: { title: 'Audit log · Console' } },
-      ...corporateConsoleRoutes,
-      ...programsConsoleRoutes,
-      ...inclusionConsoleRoutes,
-      { path: 'token-pricing', element: page(<ConsoleTokenPricingPage />), handle: { title: 'Token pricing · Console', art: 'coins' } },
-      { path: 'wallets', element: page(<ConsoleWalletsPage />), handle: { title: 'Token wallets · Console', art: 'coins' } },
-      { path: 'packages', element: page(<ConsolePackagesPage />), handle: { title: 'Packages · Console', art: 'ribbons' } },
-      { path: '*', element: <NotFoundPage art={false} /> },
-    ],
-  },
+  // the staff areas (M28): Curriculum, Teaching, People, Finance, Support and the Admin console
+  ...staffRoutes,
   { path: '*', element: <Outlet /> },
 ]}])
 

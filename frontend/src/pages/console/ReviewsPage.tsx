@@ -57,9 +57,9 @@ function HideButton({ kind, id, hidden }: { kind: ModKind; id: string; hidden: b
         body="It disappears for learners. The author is told why; anyone who reported it is thanked."
         reason="required"
         reasonLabel="Reason (the author sees this)"
-        confirmLabel="Hide"
+        confirmLabel={`Hide ${NOUN[kind]}`}
         loading={set.isPending}
-        onConfirm={(reason) => set.mutate({ kind, id, hide: true, reason }, { onSuccess: () => (toast.success('Hidden'), setOpen(false)), onError: (e) => toast.error(e.message) })}
+        onConfirm={(reason) => set.mutate({ kind, id, hide: true, reason }, { onSuccess: () => (toast.success(`${NOUN[kind][0]!.toUpperCase()}${NOUN[kind].slice(1)} hidden`), setOpen(false)), onError: (e) => toast.error(e.message) })}
       />
     </>
   )
@@ -79,7 +79,7 @@ function ItemCard({ it }: { it: ModItem }) {
       </div>
       {it.title ? <p className="font-medium">{it.kind === 'answer' ? `Answer to “${it.title}”` : it.title}</p> : null}
       <p className="text-sm whitespace-pre-wrap text-muted">{it.body || <em>No text</em>}</p>
-      <div className="flex justify-end">
+      <div className="flex flex-wrap justify-end gap-2">
         <HideButton kind={it.kind as ModKind} id={it.id} hidden={it.hidden} />
       </div>
     </li>
@@ -115,7 +115,7 @@ function ItemsTab({ kind }: { kind: ModKind }) {
       ) : list.isLoading ? (
         <div className="grid gap-3 p-4">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-24" />)}</div>
       ) : !rows.length ? (
-        <EmptyState icon={kind === 'review' ? <Star /> : <HelpCircle />} title={`No ${NOUN[kind]}s match`} body="Try other filters." />
+        <EmptyState icon={kind === 'review' ? <Star /> : <HelpCircle />} title={`No ${NOUN[kind]}s match`} body="Try another search or filter." />
       ) : (
         <div className="animate-reveal">
           <ul className="stagger grid gap-3 p-4">{rows.map((it) => <ItemCard key={it.id} it={it} />)}</ul>
@@ -184,7 +184,7 @@ function ReportCard({ r, linked }: { r: ModReport; linked?: boolean }) {
         reasonLabel="Note for the record"
         confirmLabel="Keep it"
         loading={dismiss.isPending}
-        onConfirm={(note) => dismiss.mutate({ id: r.id, note }, { onSuccess: () => (toast.success('Report dismissed'), setAction(null)), onError: (e) => toast.error(e.message) })}
+        onConfirm={(note) => dismiss.mutate({ id: r.id, note }, { onSuccess: () => (toast.success('Content kept. The reports are closed.'), setAction(null)), onError: (e) => toast.error(e.message) })}
       />
     </li>
   )

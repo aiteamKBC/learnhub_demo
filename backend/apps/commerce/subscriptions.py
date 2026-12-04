@@ -62,12 +62,18 @@ def get_active_subscription(user) -> dict | None:
     )
     if sub is None:
         return None
+    from .selectors import subscription_prices
+
+    price = subscription_prices([sub])[sub.id]
     return {
         "id": sub.id,
         "plan_code": sub.plan.code,
         "plan_name": sub.plan.name,
         "status": sub.status,
         "interval": sub.plan.interval,
+        "currency": sub.currency_id,
+        "amount_minor": price["amount_minor"],
+        "exponent": price["exponent"],
         "current_period_end": sub.current_period_end.isoformat() if sub.current_period_end else None,
         "cancel_at_period_end": sub.cancel_at_period_end,
     }

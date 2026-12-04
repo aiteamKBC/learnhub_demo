@@ -262,7 +262,7 @@ function ProgramPicker({ program, price, onAdd }: { program: SeatProgram; price:
         ) : null}
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-border bg-surface-2/60 px-5 py-3.5">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-border bg-surface-2/60 px-5 py-3">
         <div className="flex items-center gap-2">
           <label htmlFor={`${name}-seats`} className="text-sm font-medium">
             Seats
@@ -391,7 +391,7 @@ export function SeatOrderBuilder({ setup }: { setup: SeatSetup }) {
       <Card className="lg:sticky lg:top-20">
         <CardHeader
           title="Your order"
-          description={lines.length ? `${plural(lines.length, 'item')}, ${plural(seatCount, 'seat')} in all.` : 'Pay by card. Then choose who gets each seat on the Program seats page.'}
+          description={lines.length ? `${plural(lines.length, 'item')}, ${plural(seatCount, 'seat')} in all.` : 'Pay by card. Then choose who gets each seat on the Programme seats page.'}
         />
         <div className="grid gap-3 p-5">
           {!lines.length ? (

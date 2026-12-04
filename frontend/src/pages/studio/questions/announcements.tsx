@@ -87,7 +87,7 @@ export function AnnouncementsTab() {
       ) : (
         <ul className="stagger grid animate-reveal gap-3">
           {announcements.data.map((a) => (
-            <li key={a.id} className="rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-5">
+            <li key={a.id} className="rounded-lg border border-border bg-surface p-4 shadow-sm sm:p-5">
               <div className="flex items-center gap-2.5">
                 <Avatar name={a.author.name} src={a.author.avatar_url} size="sm" />
                 <div>
@@ -138,17 +138,17 @@ function Composer({ open, onOpenChange, courseId, courseTitle }: { open: boolean
 
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent side="right" title="New announcement" description={courseTitle} className="w-[min(680px,100vw)]">
-        <form onSubmit={send} className="grid gap-4 p-4">
+      <DialogContent size="md" title="New announcement" description={courseTitle}>
+        <form onSubmit={send} className="grid gap-4">
           <Field label="Title">{(f) => <Input {...f} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} required placeholder="e.g. New section on testing is live" />}</Field>
           <Field label="Message" hint="Plain text. Line breaks are kept.">
             {(f) => <Textarea {...f} value={body} onChange={(e) => setBody(e.target.value)} maxLength={10000} className="min-h-40" required />}
           </Field>
 
           <section aria-label="Preview">
-            <p className="mb-2 text-xs font-medium tracking-wide text-muted uppercase">How learners will see it</p>
-            <div className="rounded-xl border border-dashed border-border bg-surface-2/40 p-3">
-              <div className="rounded-xl border border-border bg-surface p-4 shadow-sm">
+            <p className="mb-2 text-xs font-medium text-muted">How learners will see it</p>
+            <div className="rounded-lg border border-dashed border-border bg-surface-2/40 p-3">
+              <div className="rounded-lg border border-border bg-surface p-4 shadow-sm">
                 <div className="flex items-center gap-2.5">
                   <Avatar name={me?.full_name || 'You'} src={me?.avatar_url} size="sm" />
                   <div>

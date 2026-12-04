@@ -27,8 +27,8 @@ export function InclusionPage() {
         <ErrorState message={q.error.message} onRetry={() => void q.refetch()} />
       ) : q.isPending ? (
         <div className="grid gap-4">
-          <Skeleton className="h-40 rounded-xl" />
-          <Skeleton className="h-72 rounded-xl" />
+          <Skeleton className="h-40 rounded-lg" />
+          <Skeleton className="h-72 rounded-lg" />
         </div>
       ) : !q.data.sections.length ? (
         <Card>
@@ -71,9 +71,9 @@ function InclusionFlow({ me }: { me: InclusionMe }) {
 function Intro({ consent, setConsent, retake, onStart }: { consent: boolean; setConsent: (v: boolean) => void; retake: boolean; onStart: () => void }) {
   return (
     <Card className="animate-reveal overflow-hidden">
-      <CardBody className="grid gap-5 sm:p-7">
+      <CardBody className="grid gap-4 sm:p-6">
         <div className="flex items-start gap-4">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-soft-text">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-soft-text">
             <HeartHandshake className="size-6" />
           </span>
           <div>
@@ -202,7 +202,7 @@ function Questions({
 
   const last = step === sections.length - 1
   return (
-    <div ref={top} className="grid scroll-mt-24 gap-5">
+    <div ref={top} className="grid scroll-mt-24 gap-6">
       <Card className="animate-reveal">
         <CardBody className="grid gap-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
@@ -226,7 +226,7 @@ function Questions({
                     aria-current={i === step ? 'step' : undefined}
                     aria-label={`Part ${i + 1}: ${s.title}${done ? ', done' : ''}`}
                     className={cn(
-                      'flex size-8 items-center justify-center rounded-full border text-xs font-semibold transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
+                      'flex size-10 items-center justify-center rounded-full border text-xs font-semibold transition-colors duration-200 sm:size-8 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
                       i === step ? 'border-primary bg-primary text-on-primary' : done ? 'border-success/40 bg-success-soft text-success' : 'border-border text-muted hover:border-primary hover:text-text',
                     )}
                   >
@@ -248,7 +248,7 @@ function Questions({
         <ol className="stagger mt-4 grid gap-3">
           {section.questions.map((qq, i) => (
             <li key={qq.id}>
-              <fieldset className={cn('rounded-xl border bg-surface p-4 transition-colors duration-200 sm:p-5', missing.has(qq.id) ? 'border-danger/60' : 'border-border')}>
+              <fieldset className={cn('rounded-lg border bg-surface p-4 shadow-sm transition-colors duration-200 sm:p-5', missing.has(qq.id) ? 'border-danger/60' : 'border-border')}>
                 <legend className="sr-only">{qq.text}</legend>
                 <p className="flex gap-3 text-[15px] font-medium" aria-hidden>
                   <span className="text-subtle tabular">{i + 1}.</span>
@@ -299,7 +299,7 @@ function Questions({
 function Done({ me, onRetake }: { me: InclusionMe; onRetake: () => void }) {
   return (
     <Card className="animate-reveal">
-      <CardBody className="grid gap-5 sm:p-7">
+      <CardBody className="grid gap-4 sm:p-6">
         <div className="flex items-start gap-4">
           <CheckCircle2 className="size-10 shrink-0 animate-pop text-success" />
           <div>

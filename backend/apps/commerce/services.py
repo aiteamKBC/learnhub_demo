@@ -465,7 +465,7 @@ def request_refund(*, item: OrderItem, by, reason: str = "") -> Refund:
     refund.save(update_fields=["provider_ref", "status", "updated_at"])
     now = timezone.now()
     OrderItem.objects.filter(pk=item.pk).update(refunded_at=now, updated_at=now)
-    if item.enrollment_id:
+    if item.enrollment_id and not item.is_upgrade:  # M39: an upgrade ends the live place only
         Enrollment.objects.filter(pk=item.enrollment_id).update(
             status=Enrollment.Status.REVOKED, updated_at=now
         )
@@ -491,7 +491,8 @@ def _refund_notices(order: Order, item: OrderItem, by) -> None:
            dedupe=f"refund:{item.id}")  # fmt: skip
     if by.pk == item.user_id:  # a learner refunded themselves: staff hear about it
         notify_staff("staff_self_refund", {"name": by.full_name or by.email, "course": title, "amount": amount},
-                     url=f"/console/sales?order={order.id}", dedupe=f"self-refund:{item.id}")  # fmt: skip
+                     url=f"/finance/sales?order={order.id}", dedupe=f"self-refund:{item.id}",
+                     perms=("finance.view",))  # fmt: skip
 
 
 # ---------------------------------------------------------------- subscriptions & add-ons

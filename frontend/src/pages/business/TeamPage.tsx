@@ -59,7 +59,7 @@ function Stat({ icon, label, value, suffix = '' }: { icon: ReactNode; label: str
   const n = useCountUp(value)
   return (
     <Card className="flex items-center gap-3 p-4">
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary [&_svg]:size-5">{icon}</span>
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary [&_svg]:size-5">{icon}</span>
       <span className="min-w-0">
         <span className="block text-xl font-semibold tabular">
           {Math.round(n)}
@@ -123,7 +123,7 @@ export function TeamPage() {
                 {rows.map((r) => (
                   <Tr key={r.enrollment_id}>
                     <Td>
-                      <span className="flex min-w-0 items-center gap-2.5">
+                      <span className="flex min-w-0 items-center gap-3">
                         <Avatar name={r.name} size="sm" />
                         <span className="min-w-0">
                           <span className="block truncate font-medium">{r.name}</span>
@@ -152,7 +152,7 @@ export function TeamPage() {
             {rows.map((r) => (
               <li key={r.enrollment_id}>
                 <Card className="grid gap-3 p-4">
-                  <span className="flex min-w-0 items-center gap-2.5">
+                  <span className="flex min-w-0 items-center gap-3">
                     <Avatar name={r.name} size="sm" />
                     <span className="min-w-0">
                       <span className="block truncate font-medium">{r.name}</span>

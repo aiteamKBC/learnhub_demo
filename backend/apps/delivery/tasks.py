@@ -94,3 +94,27 @@ def live_followup() -> dict:
             except Exception:  # noqa: BLE001
                 log.exception("recording copy failed for %s", obj.pk)
     return done
+
+
+# ---------------------------------------------------------------- live intakes (M37)
+@shared_task(name="delivery.announce_intake", bind=True, max_retries=3, default_retry_delay=120)
+def announce_intake_task(self, cohort_id: str) -> dict:
+    """Tell the interest list, recorded learners and company admins about one announced intake.
+    Safe to retry: everyone hears once per intake."""
+    from . import services
+
+    try:  # each step opens its own short staff transaction (emails go out after their claim commits)
+        return services.tell_intake_announced(cohort_id)
+    except Exception as exc:  # noqa: BLE001 - mail or database hiccup: try again later
+        log.warning("intake announcement %s failed, retrying: %s", cohort_id, type(exc).__name__)
+        raise self.retry(exc=exc) from exc
+
+
+@shared_task(name="delivery.prune_intake_interest")
+def prune_intake_interest() -> int:
+    """Daily (Q-L3): remove interest-list rows 24 months after the last email. Logs a count only."""
+    from . import services
+
+    removed = services.prune_interest()
+    log.info("intake interest rows removed: %s", removed)
+    return removed

@@ -1,8 +1,10 @@
 import { Megaphone, MessageSquare, Star } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 
+import { Badge } from '@/components/ui/badge'
 import { PageHeader } from '@/components/ui/misc'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useStudioNavCounts } from '@/features/studio/api'
 
 import { AnnouncementsTab } from './questions/announcements'
 import { QuestionsTab } from './questions/questions'
@@ -15,6 +17,14 @@ export function QuestionsPage() {
   const [params, setParams] = useSearchParams()
   const raw = params.get('tab')
   const tab: Tab = (TABS as readonly string[]).includes(raw ?? '') ? (raw as Tab) : 'questions'
+  // what is waiting on each tab: the menu badge's counts, already loaded for the menu
+  const counts = useStudioNavCounts().data
+  const waiting = (n: number | undefined, what: string) =>
+    n ? (
+      <Badge tone="primary" className="tabular" aria-label={`${n} ${what}`}>
+        {n}
+      </Badge>
+    ) : null
   const setTab = (t: string) => setParams(new URLSearchParams(t === 'questions' ? {} : { tab: t }), { replace: true, preventScrollReset: true })
 
   return (
@@ -23,10 +33,10 @@ export function QuestionsPage() {
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList aria-label="Inbox sections">
           <TabsTrigger value="questions">
-            <MessageSquare /> Questions
+            <MessageSquare /> Questions {waiting(counts?.unanswered, 'waiting for an answer')}
           </TabsTrigger>
           <TabsTrigger value="reviews">
-            <Star /> Reviews
+            <Star /> Reviews {waiting(counts?.unreplied_reviews, 'waiting for a reply')}
           </TabsTrigger>
           <TabsTrigger value="announcements">
             <Megaphone /> Announcements

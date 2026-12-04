@@ -1,7 +1,7 @@
 """Console > Inclusion: edit the inclusion test and read learners' results.
 
-Admins only (user decision 2026-11-25): superusers, and staff holding roles.manage, which
-only the Admin role has, because whoever holds it can grant themselves anything else. Tutors,
+Admins only (user decision 2026-11-25): superusers, and staff holding inclusion.view (M29, plan
+R13: it replaced roles.manage here; every role that held roles.manage was given it). Tutors,
 other staff and employers never see this data. Every edit and every opened result is
 written to the audit log, because the answers are special-category data (health and disability).
 """
@@ -21,7 +21,7 @@ from .common import ConsoleIdOut, ConsoleOkOut, clamp, router, staff
 
 def _admin(request) -> None:
     staff(request)
-    require_perm(request, "roles.manage")
+    require_perm(request, "inclusion.view")
 
 
 # ---------------------------------------------------------------- schemas

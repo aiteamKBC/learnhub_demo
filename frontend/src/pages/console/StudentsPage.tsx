@@ -1,4 +1,4 @@
-import { Activity, Award, BookOpen, CalendarDays, Download, MoreHorizontal, Pause, Pencil, Play, Search, Trash2, TrendingUp, UserPlus, Users } from 'lucide-react'
+import { Activity, Award, BookOpen, CalendarDays, Download, Eye, MoreHorizontal, Pause, Pencil, Play, Search, Trash2, TrendingUp, UserPlus, Users } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -28,7 +28,7 @@ import {
   useSuspendAccount,
 } from '@/features/console/people'
 import { PeopleSwitch, PersonCell, ProgressCell, personStatus } from '@/features/console/people-ui'
-import { ConfirmDialog, DetailSheet, InfoRow, KpiCard, LoadMore, StatusPill, useParam } from '@/features/console/ui'
+import { ConfirmDialog, DetailActions, DetailSection, DetailSheet, InfoRow, KpiCard, LoadMore, StatusPill, useParam } from '@/features/console/ui'
 import { useDebounced } from '@/features/org/ui'
 import { Link } from '@/lib/router'
 import { useUrlState } from '@/lib/url-state'
@@ -58,7 +58,7 @@ function AccountDialogs({ pending, onClose }: { pending: Pending; onClose: () =>
         onOpenChange={(o) => !o && onClose()}
         title={`Reactivate ${pending?.name || 'this account'}?`}
         body="They can sign in again straight away."
-        confirmLabel="Reactivate"
+        confirmLabel="Reactivate account"
         tone="primary"
         loading={reactivate.isPending}
         onConfirm={() => reactivate.mutate(pending!.id, { onSuccess: () => (toast.success('Account reactivated'), onClose()), onError: fail })}
@@ -127,13 +127,13 @@ function Kpis() {
   const d = q.data
   if (q.error) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
   return (
-    <section aria-label="Student figures" className={d ? 'stagger grid grid-cols-2 gap-4 xl:grid-cols-4' : 'grid grid-cols-2 gap-4 xl:grid-cols-4'}>
+    <section aria-label="Learner figures" className={d ? 'stagger grid grid-cols-2 gap-4 xl:grid-cols-4' : 'grid grid-cols-2 gap-4 xl:grid-cols-4'}>
       {!d ? (
         Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[118px]" />)
       ) : (
         <>
-          <StatCard label="Total students" value={d.total} icon={<Users />} hint="accounts, not counting staff" />
-          <StatCard label="Active students" value={d.active} icon={<BookOpen />} tone="success" hint="can sign in" />
+          <StatCard label="Total learners" value={d.total} icon={<Users />} hint="accounts, not counting staff" />
+          <StatCard label="Active learners" value={d.active} icon={<BookOpen />} tone="success" hint="can log in" />
           <StatCard label="Suspended" value={d.suspended} icon={<Pause />} tone="danger" hint="can't sign in" />
           <KpiCard label="New (last 30 days)" kpi={d.new_30d} icon={<UserPlus />} tone="info" />
         </>
@@ -158,23 +158,29 @@ function StudentPanel({ id, onAction }: { id: string; onAction: (p: Pending) => 
         </span>
       </div>
       <Tabs defaultValue="overview">
-        <TabsList aria-label="Student details">
+        <TabsList aria-label="Learner details">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="enrolments">Enrolments</TabsTrigger>
           <TabsTrigger value="progress">Progress</TabsTrigger>
           <TabsTrigger value="activity">Activity</TabsTrigger>
         </TabsList>
-        <TabsContent value="overview">
-          <InfoRow label="Joined on">{day(s.joined)}</InfoRow>
-          <InfoRow label="Last signed in">{s.last_login ? day(s.last_login) : 'Never'}</InfoRow>
+        <TabsContent value="overview" className="grid gap-6">
+          <DetailSection title="Learning">
+          <div>
           <InfoRow label="Total enrolments">{s.enrolments}</InfoRow>
           <InfoRow label="Completed">{s.completed}</InfoRow>
           <InfoRow label="Average progress">{s.avg_progress}%</InfoRow>
           <InfoRow label="Certificates earned">{s.certificates}</InfoRow>
+          </div>
+          </DetailSection>
+          <DetailSection title="Account">
+          <div>
+          <InfoRow label="Joined on">{day(s.joined)}</InfoRow>
+          <InfoRow label="Last signed in">{s.last_login ? day(s.last_login) : 'Never'}</InfoRow>
           <InfoRow label="Orders">
             {s.orders ? (
-              <Link to={`/console/sales?tab=orders&user=${s.id}`} className="text-primary hover:underline">
-                {s.orders} · view orders
+              <Link to={`/finance/sales?tab=orders&user=${s.id}`} className="text-primary hover:underline">
+                {s.orders} (view orders)
               </Link>
             ) : (
               0
@@ -183,11 +189,13 @@ function StudentPanel({ id, onAction }: { id: string; onAction: (p: Pending) => 
           {s.companies.length ? <InfoRow label="Companies">{s.companies.join(', ')}</InfoRow> : null}
           {s.is_instructor ? (
             <InfoRow label="Also teaches">
-              <Link to={`/console/instructors?user=${s.id}`} className="text-primary hover:underline">
+              <Link to={`/people/instructors?user=${s.id}`} className="text-primary hover:underline">
                 Open instructor profile
               </Link>
             </InfoRow>
           ) : null}
+          </div>
+          </DetailSection>
         </TabsContent>
         <TabsContent value="enrolments">
           <EnrolmentList s={s} />
@@ -211,7 +219,7 @@ function StudentPanel({ id, onAction }: { id: string; onAction: (p: Pending) => 
         </TabsContent>
         <TabsContent value="activity">
           {s.activity.length === 0 ? (
-            <EmptyState icon={<Activity />} title="No activity yet" className="py-6" />
+            <EmptyState icon={<Activity />} title="No activity yet" body="What they do on the platform appears here." className="py-6" />
           ) : (
             <ol className="stagger grid gap-3">
               {s.activity.map((a, i) => (
@@ -234,36 +242,39 @@ function StudentPanel({ id, onAction }: { id: string; onAction: (p: Pending) => 
         </TabsContent>
       </Tabs>
       {s.status !== 'deleted' && !s.is_staff ? (
-        <div className="flex flex-wrap gap-2 border-t border-border pt-4">
+        <DetailActions
+          danger={
+            <Button variant="danger" size="sm" disabled={!s.can_delete} title={s.can_delete ? undefined : 'Demo and staff accounts cannot be deleted'} onClick={() => onAction({ kind: 'delete', ...p })}>
+              <Trash2 /> Delete account
+            </Button>
+          }
+        >
           <Button variant="secondary" size="sm" onClick={() => onAction({ kind: 'edit', ...p })}>
             <Pencil /> Edit account
           </Button>
           {s.status === 'active' ? (
             <Button variant="secondary" size="sm" onClick={() => onAction({ kind: 'suspend', ...p })}>
-              <Pause /> Suspend
+              <Pause /> Suspend account
             </Button>
           ) : (
             <Button variant="secondary" size="sm" onClick={() => onAction({ kind: 'reactivate', ...p })}>
               <Play /> Reactivate
             </Button>
           )}
-          <Button variant="danger" size="sm" disabled={!s.can_delete} title={s.can_delete ? undefined : 'Demo and staff accounts cannot be deleted'} onClick={() => onAction({ kind: 'delete', ...p })}>
-            <Trash2 /> Delete
-          </Button>
-        </div>
+        </DetailActions>
       ) : null}
     </div>
   )
 }
 
 function EnrolmentList({ s }: { s: StudentDetail }) {
-  if (s.enrolment_list.length === 0) return <EmptyState icon={<BookOpen />} title="No enrolments yet" className="py-6" />
+  if (s.enrolment_list.length === 0) return <EmptyState icon={<BookOpen />} title="No enrolments yet" body="Courses they buy or are given appear here." className="py-6" />
   return (
     <ul className="stagger grid gap-2">
       {s.enrolment_list.map((e) => (
         <li key={e.id} className="rounded-lg border border-border p-3 text-sm">
           <div className="flex items-start justify-between gap-3">
-            <Link to={`/console/courses?course=${e.course_id}`} className="min-w-0 truncate font-medium hover:text-primary">
+            <Link to={`/curriculum/courses?course=${e.course_id}`} className="min-w-0 truncate font-medium hover:text-primary">
               {e.course}
             </Link>
             <StatusPill status={e.status} />
@@ -285,7 +296,7 @@ function EnrolmentList({ s }: { s: StudentDetail }) {
 }
 
 // ---------------------------------------------------------------- page
-function RowMenu({ r, onAction }: { r: StudentRow; onAction: (p: Pending) => void }) {
+function RowMenu({ r, onAction, onOpen }: { r: StudentRow; onAction: (p: Pending) => void; onOpen: (id: string) => void }) {
   const p = { id: r.id, name: r.name, email: r.email }
   if (r.status === 'deleted') return null
   return (
@@ -296,12 +307,15 @@ function RowMenu({ r, onAction }: { r: StudentRow; onAction: (p: Pending) => voi
         </Button>
       </MenuTrigger>
       <MenuContent onClick={(e) => e.stopPropagation()}>
+        <MenuItem onSelect={() => onOpen(r.id)}>
+          <Eye /> Open details
+        </MenuItem>
         <MenuItem onSelect={() => onAction({ kind: 'edit', ...p })}>
           <Pencil /> Edit account
         </MenuItem>
         {r.status === 'active' ? (
           <MenuItem onSelect={() => onAction({ kind: 'suspend', ...p })}>
-            <Pause /> Suspend
+            <Pause /> Suspend account
           </MenuItem>
         ) : (
           <MenuItem onSelect={() => onAction({ kind: 'reactivate', ...p })}>
@@ -344,12 +358,12 @@ export function ConsoleStudentsPage() {
 
   return (
     <>
-      <PageHeader title="Student management" description="Manage student accounts, see enrolments and progress, and control account status." actions={<PeopleSwitch active="students" />} />
+      <PageHeader title="Learners" description="Find a learner, see what they are learning, and manage their account." actions={<PeopleSwitch active="students" />} />
       <div className="grid gap-6">
         <Kpis />
         <Card>
           <Toolbar>
-            <SearchBox value={qText} onChange={setQText} label="Search students" placeholder="Search students by name or email" className="sm:max-w-xs" />
+            <SearchBox value={qText} onChange={setQText} label="Search learners" placeholder="Search learners by name or email" className="sm:max-w-xs" />
             <NativeSelect aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value as NonNullable<StudentFilters['status']>)} className="w-auto">
               <option value="">All statuses</option>
               <option value="active">Active</option>
@@ -378,7 +392,7 @@ export function ConsoleStudentsPage() {
           ) : rows.length === 0 ? (
             <EmptyState
               icon={filtered ? <Search /> : <Users />}
-              title={filtered ? 'Nobody matches' : 'No students yet'}
+              title={filtered ? 'Nobody matches' : 'No learners yet'}
               body={filtered ? 'Try another name or clear the filters.' : 'People who sign up appear here.'}
               action={
                 filtered ? (
@@ -393,7 +407,7 @@ export function ConsoleStudentsPage() {
               <ul className="stagger grid gap-3 p-3 md:hidden">
                 {rows.map((r) => (
                   <li key={r.id}>
-                    <button type="button" onClick={() => setUserId(r.id)} className="w-full rounded-lg border border-border bg-surface p-3.5 text-left shadow-sm transition-colors hover:border-border-strong">
+                    <button type="button" onClick={() => setUserId(r.id)} className="w-full rounded-lg border border-border bg-surface p-4 text-left shadow-sm transition-colors hover:border-border-strong">
                       <div className="flex items-start justify-between gap-3">
                         <PersonCell name={r.name} email={r.email} />
                         <StatusPill status={r.status} label={personStatus(r.status)} />
@@ -412,7 +426,7 @@ export function ConsoleStudentsPage() {
                 <Table>
                   <thead>
                     <tr>
-                      <Th>Student</Th>
+                      <Th>Learner</Th>
                       <Th className="text-right">Enrolments</Th>
                       <Th>Progress (avg)</Th>
                       <Th className="hidden lg:table-cell">Joined on</Th>
@@ -444,19 +458,19 @@ export function ConsoleStudentsPage() {
                           <StatusPill status={r.status} label={personStatus(r.status)} />
                         </Td>
                         <Td className="text-right">
-                          <RowMenu r={r} onAction={setPending} />
+                          <RowMenu r={r} onAction={setPending} onOpen={setUserId} />
                         </Td>
                       </Tr>
                     ))}
                   </tbody>
                 </Table>
               </div>
-              <LoadMore shown={rows.length} noun={rows.length === 1 ? 'student' : 'students'} hasMore={!!list.hasNextPage} loading={list.isFetchingNextPage} onMore={() => void list.fetchNextPage()} />
+              <LoadMore shown={rows.length} noun={rows.length === 1 ? 'learner' : 'learners'} hasMore={!!list.hasNextPage} loading={list.isFetchingNextPage} onMore={() => void list.fetchNextPage()} />
             </div>
           )}
         </Card>
       </div>
-      <DetailSheet open={!!userId} onOpenChange={(o) => !o && setUserId('')} title="Student details">
+      <DetailSheet open={!!userId} onOpenChange={(o) => !o && setUserId('')} title="Learner details">
         {userId ? <StudentPanel id={userId} onAction={setPending} /> : null}
       </DetailSheet>
       <AccountDialogs pending={pending} onClose={() => setPending(null)} />

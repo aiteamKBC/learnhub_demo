@@ -27,7 +27,7 @@ const ITEMS: Record<string, { label: string; hint: string; icon: ReactNode }> = 
 
 export function SetupChecklist({ title = 'Finish setting up', className }: { title?: string; className?: string }) {
   const q = useSetupChecklist()
-  if (q.isLoading) return <Skeleton className={cn('h-64 rounded-xl', className)} />
+  if (q.isLoading) return <Skeleton className={cn('h-64 rounded-lg', className)} />
   if (q.error) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
   if (!q.data) return null
   const done = q.data.items.filter((i) => i.done).length
@@ -45,7 +45,7 @@ export function SetupChecklist({ title = 'Finish setting up', className }: { tit
               <li key={i.key}>
                 <Link
                   to={i.url}
-                  className="flex items-center gap-3 rounded-lg border border-border p-3 transition-colors duration-200 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="flex items-center gap-3 rounded-lg border border-border p-3 transition-colors duration-150 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   <span className={cn('grid size-9 shrink-0 place-items-center rounded-full [&>svg]:size-4', i.done ? 'bg-success-soft text-success' : 'bg-primary-soft text-primary')}>
                     {item.icon}

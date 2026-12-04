@@ -21,10 +21,6 @@ export function count(n: number): string {
   return new Intl.NumberFormat('en-GB', { notation: n >= 10_000 ? 'compact' : 'standard' }).format(n)
 }
 
-export function pct(n: number, digits = 0): string {
-  return `${n.toFixed(digits)}%`
-}
-
 const rtf = new Intl.RelativeTimeFormat('en-GB', { numeric: 'auto' })
 
 /** "today", "in 3 days", "2 weeks ago", "3 months ago": one style everywhere. */

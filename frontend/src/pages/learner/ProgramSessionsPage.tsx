@@ -20,7 +20,7 @@ type Recording = NonNullable<MySession['recording']>
 function RecordingDialog({ video, onOpenChange }: { video: { title: string; recording: Recording } | null; onOpenChange: (o: boolean) => void }) {
   return (
     <Dialog open={!!video} onOpenChange={onOpenChange}>
-      <DialogContent title={video?.title ?? 'Recording'} description="Recording of the live session" className="max-w-3xl">
+      <DialogContent size="lg" title={video?.title ?? 'Recording'} description="Recording of the live session">
         {video?.recording.url ? (
           <iframe
             src={video.recording.url}
@@ -144,12 +144,12 @@ export function ProgramSessionsPage() {
     title: string
     recording: Recording
   } | null>(null)
-  const back = <BackLink fallback={{ to: `/learn/${slug}`, label: 'the program' }} className="mb-0" />
+  const back = <BackLink fallback={{ to: `/learn/${slug}`, label: 'the programme' }} className="mb-0" />
   if (lookup.notEnrolled)
     return (
       <EmptyState
         icon={<CalendarClock />}
-        title="You're not on this program"
+        title="You're not on this programme"
         action={
           <Button asChild>
             <Link to="/learn">My learning</Link>
@@ -206,13 +206,13 @@ export function ProgramSessionsPage() {
           <Presentation className="size-4 text-primary" aria-hidden /> Workshops
         </h2>
         {workshops.data.items.length ? (
-          <div className="stagger grid gap-3 md:grid-cols-2">
+          <div className="stagger grid gap-4 md:grid-cols-2">
             {workshops.data.items.map((w) => (
               <WorkshopCard key={w.id} w={w} enrollmentId={id!} present={workshops.data.present_min} onWatch={() => w.recording && setWatching({ title: w.title, recording: w.recording })} />
             ))}
           </div>
         ) : (
-          <EmptyState icon={<Users />} title="No workshops yet" body="Optional workshops for your program appear here. Book a place to join." />
+          <EmptyState icon={<Users />} title="No workshops yet" body="Optional workshops for your programme appear here. Book a place to join." />
         )}
       </section>
       <RecordingDialog video={watching} onOpenChange={(o) => !o && setWatching(null)} />

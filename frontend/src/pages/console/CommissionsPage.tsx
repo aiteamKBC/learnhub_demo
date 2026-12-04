@@ -235,7 +235,7 @@ function RulesList({ scope, onEdit, onAdd }: { scope: string; onEdit: (r: Commis
     <div className="animate-reveal">
       <ul className="stagger grid gap-3 p-3 md:hidden">
         {q.data.map((r) => (
-          <li key={r.id} className="rounded-lg border border-border p-3.5 text-sm">
+          <li key={r.id} className="rounded-lg border border-border p-4 text-sm">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="truncate font-medium">{r.name || r.target_label}</p>
@@ -389,13 +389,13 @@ function InstructorCommissions({ compact }: { compact?: boolean }) {
           ))}
         </div>
       ) : rows.length === 0 ? (
-        <EmptyState icon={q || status ? <Search /> : <Users />} title={q || status ? 'Nobody matches' : 'No instructors yet'} />
+        <EmptyState icon={q || status ? <Search /> : <Users />} title={q || status ? 'Nobody matches' : 'No instructors yet'} body={q || status ? 'Try another name or status.' : 'Instructors appear here once they are approved to teach.'} />
       ) : (
         <div className="animate-reveal">
           <ul className="stagger grid gap-3 p-3 md:hidden">
             {rows.map((r) => (
               <li key={r.user_id}>
-                <button type="button" onClick={() => setEditing(r)} className="w-full rounded-lg border border-border p-3.5 text-left">
+                <button type="button" onClick={() => setEditing(r)} className="w-full rounded-lg border border-border p-4 text-left">
                   <div className="flex items-start justify-between gap-3">
                     <PersonCell name={r.name} email={r.email} />
                     <span className="font-semibold tabular">{r.rule_keeps_pct ?? r.keeps_pct}%</span>
@@ -426,7 +426,7 @@ function InstructorCommissions({ compact }: { compact?: boolean }) {
                 {rows.map((r) => (
                   <Tr key={r.user_id}>
                     <Td>
-                      <Link to={`/console/instructors?user=${r.user_id}`} className="hover:text-primary">
+                      <Link to={`/people/instructors?user=${r.user_id}`} className="hover:text-primary">
                         <PersonCell name={r.name} email={r.email} />
                       </Link>
                     </Td>
@@ -556,7 +556,7 @@ function Overview({ go }: { go: (t: Tab) => void }) {
   const d = o.data
   if (o.error) return <ErrorState message={(o.error as Error).message} onRetry={() => void o.refetch()} />
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-6">
       <section aria-label="Commission figures" className={d ? 'stagger grid grid-cols-2 gap-4 xl:grid-cols-4' : 'grid grid-cols-2 gap-4 xl:grid-cols-4'}>
         {!d ? (
           Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[118px]" />)
@@ -569,20 +569,20 @@ function Overview({ go }: { go: (t: Tab) => void }) {
           </>
         )}
       </section>
-      <div className="grid gap-5 lg:grid-cols-12">
+      <div className="grid gap-6 lg:grid-cols-12">
         <Card className="lg:col-span-8">
-          <CardHeader title="Instructor commissions" action={<Button size="sm" variant="ghost" onClick={() => go('instructors')}>View all</Button>} />
+          <CardHeader title="Instructor commissions" action={<Button size="sm" variant="ghost" onClick={() => go('instructors')}>See all instructors</Button>} />
           <InstructorCommissions compact />
         </Card>
-        <div className="grid content-start gap-5 lg:col-span-4">
+        <div className="grid content-start gap-6 lg:col-span-4">
           <Card>
-            <CardHeader title="Commission settings" />
+            <CardHeader title="Commission settings" description="Choose one to change it." />
             <CardBody className="grid gap-1 p-2">
               {[
                 { t: 'settings' as Tab, Icon: Percent, label: 'Default commission rate', hint: "The platform's default for course sales", value: d ? `${d.default_keeps_pct}%` : '' },
                 { t: 'pool' as Tab, Icon: Crown, label: 'Subscription revenue pool', hint: 'The share of subscription revenue', value: d ? `${d.pool_pct}%` : '' },
                 { t: 'rules' as Tab, Icon: SlidersHorizontal, label: 'Commission rules', hint: 'By instructor, course, category or price', value: d ? String(d.active_rules) : '' },
-                { t: 'settings' as Tab, Icon: ListFilter, label: 'Discount impact', hint: 'How discounts affect commissions', value: d ? (d.discount_reduces_commission ? 'Shared' : 'Platform') : '' },
+                { t: 'settings' as Tab, Icon: ListFilter, label: 'Discount impact', hint: 'How discounts affect commissions', value: d ? (d.discount_reduces_commission ? 'Shared' : 'Platform pays') : '' },
               ].map((x) => (
                 <button key={x.label} type="button" onClick={() => go(x.t)} className="flex w-full items-center gap-3 rounded-lg p-3 text-left transition-colors hover:bg-surface-2">
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-soft-text [&_svg]:size-4">
@@ -602,7 +602,7 @@ function Overview({ go }: { go: (t: Tab) => void }) {
               <Info className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
               <div>
                 <p className="font-medium">About commissions</p>
-                <p className="mt-1 text-muted">Set the default, customise per instructor or course, and share subscription revenue through the pool. Each sale stores its rate, so changes never rewrite past earnings.</p>
+                <p className="mt-1 text-muted">The default rate applies unless a rule or an instructor's own rate says otherwise. Each sale keeps the rate it was made at, so a change never rewrites past earnings.</p>
               </div>
             </CardBody>
           </Card>
@@ -621,7 +621,7 @@ export function ConsoleCommissionsPage() {
     <>
       <PageHeader
         title="Commission management"
-        description="Commission rates, rules and subscription revenue sharing."
+        description="Decide how much of each sale instructors keep, and how subscription revenue is shared."
         actions={
           <Button onClick={() => setDraft(emptyRule(tab === 'courses' ? 'course' : 'course'))}>
             <Plus /> Add commission rule
@@ -657,7 +657,7 @@ export function ConsoleCommissionsPage() {
             <InstructorCommissions />
           </Card>
         </TabsContent>
-        <TabsContent value="courses" className="grid gap-5 pt-0 lg:grid-cols-12">
+        <TabsContent value="courses" className="grid gap-6 pt-0 lg:grid-cols-12">
           <Card className="lg:col-span-8">
             <CardHeader
               title="Course commissions"
@@ -674,17 +674,17 @@ export function ConsoleCommissionsPage() {
             <RatePreview />
           </div>
         </TabsContent>
-        <TabsContent value="rules" className="grid gap-5 pt-0">
+        <TabsContent value="rules" className="grid gap-6 pt-0">
           <Card>
-            <CardHeader title="Commission rules" description="Priority: course, then instructor, then category, then price band, then the instructor's own rate, then the default." />
+            <CardHeader title="Commission rules" description="When rules overlap, the most specific wins: course, then instructor, then category, then price band, then the instructor's own rate, then the default." />
             <RulesList scope="" onEdit={(r) => setDraft(fromRule(r))} onAdd={() => setDraft(emptyRule())} />
           </Card>
           <RatePreview />
         </TabsContent>
         <TabsContent value="pool" className="pt-0">
-          <div className="grid gap-5 lg:grid-cols-12">
+          <div className="grid gap-6 lg:grid-cols-12">
             <Card className="lg:col-span-7">
-              <CardHeader title="Subscription revenue pool" description="Personal subscriptions don't pay per course. Each month, this share of their revenue is split between instructors by the minutes learners spent on their courses." />
+              <CardHeader title="Subscription revenue pool" description="Subscribers don't buy single courses. Each month, this share of personal subscription revenue is split between instructors by how many minutes learners spent on their courses." />
               <CardBody>
                 <SettingsForm only="pool" />
               </CardBody>
@@ -694,7 +694,7 @@ export function ConsoleCommissionsPage() {
         </TabsContent>
         <TabsContent value="settings" className="pt-0">
           <Card className="max-w-2xl">
-            <CardHeader title="Commission settings" description="Client decisions: change them here, never in code." />
+            <CardHeader title="Commission settings" description="These apply to sales from now on. Past earnings never change." />
             <CardBody>
               <SettingsForm />
             </CardBody>

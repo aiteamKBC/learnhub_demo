@@ -54,10 +54,10 @@ export function CertificateTab({ course }: { course: StudioCourse }) {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]" aria-busy="true" aria-label="Loading certificate templates">
         <div className="grid gap-3 sm:grid-cols-2">
           {Array.from({ length: 4 }, (_, i) => (
-            <Skeleton key={i} className="h-44 rounded-xl" />
+            <Skeleton key={i} className="h-44 rounded-lg" />
           ))}
         </div>
-        <Skeleton className="aspect-[297/210] rounded-xl" />
+        <Skeleton className="aspect-[297/210] rounded-lg" />
       </div>
     )
   }
@@ -88,7 +88,7 @@ export function CertificateTab({ course }: { course: StudioCourse }) {
             <p className="mt-1 text-sm text-muted">Learners get this certificate when they finish the course.</p>
           </div>
           <Button size="sm" variant="secondary" onClick={() => setEditing('new')}>
-            <Plus /> Design your own
+            <Plus /> Design a certificate
           </Button>
         </div>
         <div role="radiogroup" aria-labelledby="cert-label" className="mt-5 grid gap-3 sm:grid-cols-2 stagger">
@@ -98,7 +98,7 @@ export function CertificateTab({ course }: { course: StudioCourse }) {
             const t = o.template
             const status = t && !t.is_platform ? STATUS[t.status] : undefined
             return (
-              <div key={o.id} className={cn('relative rounded-xl border transition-[border-color,background-color,box-shadow] duration-200', on ? 'border-primary bg-primary-soft/60 shadow-sm' : 'border-border bg-surface hover:border-border-strong', !o.usable && 'opacity-90')}>
+              <div key={o.id} className={cn('relative rounded-lg border transition-[border-color,background-color,box-shadow] duration-200', on ? 'border-primary bg-primary-soft/60 shadow-sm' : 'border-border bg-surface hover:border-border-strong', !o.usable && 'opacity-90')}>
                 <button
                   type="button"
                   role="radio"
@@ -108,7 +108,7 @@ export function CertificateTab({ course }: { course: StudioCourse }) {
                   tabIndex={o.usable ? radioTabIndex(i, checkedIndex) : -1}
                   onClick={() => setPicked(o.id)}
                   onKeyDown={(e) => radioKeyDown(e, i, usable.length, (j) => setPicked(usable[j]!.id))}
-                  className="grid w-full gap-3 rounded-xl p-3 text-left focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-primary/30 disabled:cursor-not-allowed"
+                  className="grid w-full gap-3 rounded-lg p-3 text-left focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-primary/30 disabled:cursor-not-allowed"
                 >
                   <CertificatePreview data={previewOf(t)} className="pointer-events-none" />
                   <span className="flex min-w-0 items-center gap-2 pr-9">
@@ -136,9 +136,9 @@ export function CertificateTab({ course }: { course: StudioCourse }) {
         </div>
       </Card>
 
-      <div className="grid min-w-0 content-start gap-3">
+      <div className="grid min-w-0 content-start gap-3 self-start lg:sticky lg:top-20">
         <Card className="p-4">
-          <p className="mb-3 text-[13px] text-muted">Preview</p>
+          <p className="mb-3 text-[13px] text-muted">How the chosen certificate looks</p>
           <CertificatePreview data={previewOf(shown)} />
         </Card>
         <Button onClick={onSave} disabled={!dirty} loading={save.isPending}>
@@ -168,15 +168,15 @@ function TemplateDialog({ template, open, onOpenChange }: { template: StudioCert
   const toggles: [keyof CertLayout, string][] = [['show_platform', 'Platform name'], ['show_seal', 'Seal'], ['show_cpd', 'CPD hours'], ['show_instructor', 'Instructor name']]
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title={template ? `Edit "${template.name}"` : 'Design a certificate'} description="Our team checks every design before learners see it." className="max-w-4xl">
+      <DialogContent size="xl" title={template ? `Edit "${template.name}"` : 'Design a certificate'} description="Our team checks every design before learners see it.">
         <form
-          className="grid gap-5 lg:grid-cols-[1fr_1.1fr]"
+          className="grid gap-6 lg:grid-cols-[1fr_1.1fr]"
           onSubmit={(e) => {
             e.preventDefault()
             save.mutate({ ...f, id: template?.id }, { onSuccess: () => (toast.success('Sent for approval'), onOpenChange(false)), onError: (err) => toast.error((err as Error).message) })
           }}
         >
-          <div className="grid content-start gap-3">
+          <div className="grid content-start gap-4">
             <Field label="Template name">{(p) => <Input {...p} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} minLength={3} maxLength={120} required />}</Field>
             <div className="grid gap-3 sm:grid-cols-3">
               <Field label="Style">
@@ -216,7 +216,7 @@ function TemplateDialog({ template, open, onOpenChange }: { template: StudioCert
           </div>
           <div className="grid content-start gap-3">
             <CertificatePreview data={{ ...f, layout }} />
-            {template && template.status !== 'pending' ? <p className="text-[12.5px] text-warning">Saving sends this design for approval again.</p> : null}
+            {template && template.status !== 'pending' ? <p className="text-[13px] text-warning">Saving sends this design for approval again.</p> : null}
             <div className="flex flex-wrap justify-end gap-2">
               <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
                 Cancel

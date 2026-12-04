@@ -360,7 +360,11 @@ def lecture(request, enrollment_id: str, lecture_key: str):
         out["body"] = lec.body
     elif lec.kind in (Lecture.Kind.EXTERNAL_LINK,):
         out["external_url"] = lec.external_url
-    elif lec.kind == Lecture.Kind.LIVE_SESSION and e.group_id:
+    elif (
+        lec.kind == Lecture.Kind.LIVE_SESSION
+        and e.group_id
+        and (e.live_modules is None or lec.section.module.module_key in e.live_modules)
+    ):  # M39: a module taught recorded to this learner has no group session for them
         # programs (M20): the learner's own group session for this component
         from apps.delivery.models import LiveSession
 

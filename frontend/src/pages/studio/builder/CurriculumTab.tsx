@@ -1,11 +1,12 @@
-import { ArrowLeft, Clapperboard, Lock, MousePointerClick } from 'lucide-react'
+import { ArrowLeft, Clapperboard, FilePlus2, Lock, MousePointerClick } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/misc'
-import type { StudioCourse } from '@/features/studio/api'
+import { type StudioCourse, useNewDraft } from '@/features/studio/api'
 import { cn } from '@/lib/cn'
 import { reducedMotion } from '@/lib/motion'
 import { Link } from '@/lib/router'
@@ -16,6 +17,7 @@ import { BulkUploadDialog } from './curriculum/BulkUpload'
 import { CourseContent } from './curriculum/CourseContent'
 import { LessonEditor } from './curriculum/LessonEditor'
 import { DISCARD } from './curriculum/shared'
+import { useBuilderRoot } from './root'
 
 /** Where a lesson sits: its module and its "1.2" number. */
 function locate(course: StudioCourse, id: string | null) {
@@ -32,6 +34,8 @@ function locate(course: StudioCourse, id: string | null) {
  * (modules and lessons) on the right. The chosen lesson lives in the URL (?lesson=). On a
  * phone the content list comes first and a lesson opens full width. */
 export function CurriculumTab({ course }: { course: StudioCourse }) {
+  const { root } = useBuilderRoot()
+  const newDraft = useNewDraft(course.id)
   const version = course.working_version
   const server = version?.sections
   const editable = !!version?.editable
@@ -55,7 +59,7 @@ export function CurriculumTab({ course }: { course: StudioCourse }) {
     setParams(next)
   }
 
-  // ---------------------------------------------------------------- "Go to" from the Publish tab
+  // ---------------------------------------------------------------- "Go to curriculum" from the Review and submit tab
   const focus = params.get('focus')
   useEffect(() => {
     if (!focus || !server) return
@@ -89,12 +93,29 @@ export function CurriculumTab({ course }: { course: StudioCourse }) {
   return (
     <div className="grid gap-5">
       {editable ? null : (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface-2/70 px-4 py-3 text-sm">
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface-2/70 px-4 py-3 text-sm">
           <Lock className="size-4 shrink-0 text-muted" aria-hidden />
           <span className="min-w-0 flex-1">
-            {version.status === 'in_review' ? 'This version is waiting for review, so it cannot be changed right now.' : 'This is the live version. To change it, create a new draft.'}
+            {version.status === 'in_review' ? 'This version is waiting for review, so it can’t be changed right now.' : 'This is the live version. To change it, create a new draft. Learners keep this version until the draft is approved.'}
           </span>
-          <Button asChild variant="secondary" size="sm"><Link to={`/studio/courses/${course.id}/publish`}>Go to Publish</Link></Button>
+          {version.status === 'published' ? (
+            <Button
+              size="sm"
+              loading={newDraft.isPending}
+              onClick={() =>
+                newDraft.mutate(undefined, {
+                  onSuccess: (r) => toast.success(`Draft version ${r.number} created`),
+                  onError: (e) => toast.error((e as Error).message),
+                })
+              }
+            >
+              <FilePlus2 /> Create new draft
+            </Button>
+          ) : (
+            <Button asChild variant="secondary" size="sm">
+              <Link to={`${root}/${course.id}/publish`}>See review status</Link>
+            </Button>
+          )}
         </div>
       )}
 
@@ -121,8 +142,8 @@ export function CurriculumTab({ course }: { course: StudioCourse }) {
             <Card className="animate-reveal">
               <EmptyState
                 icon={<MousePointerClick />}
-                title={server?.length ? 'Pick a lesson to edit' : 'No lessons yet'}
-                body={editable ? 'Pick a lesson on the right, or add your first module.' : 'Pick a lesson on the right to see it.'}
+                title={server?.length ? 'Choose a lesson to edit' : 'No lessons yet'}
+                body={editable ? (server?.length ? 'Choose a lesson from the course content to edit it.' : 'Add a module in the course content, then add your first lesson to it.') : 'Choose a lesson from the course content to see it.'}
               />
             </Card>
           )}

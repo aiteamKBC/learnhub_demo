@@ -63,7 +63,7 @@ export function NotesPanel({ player, lecture }: { player: Player; lecture: Lectu
 
   return (
     <div className="grid gap-5">
-      <form onSubmit={save} className="rounded-xl border border-border bg-surface p-3 shadow-sm">
+      <form onSubmit={save} className="rounded-lg border border-border bg-surface p-3 shadow-sm">
         <label htmlFor="note" className="sr-only">
           New note
         </label>
@@ -97,7 +97,7 @@ export function NotesPanel({ player, lecture }: { player: Player; lecture: Lectu
       ) : (
         <ul className="stagger grid gap-3">
           {items.map((n) => (
-            <li key={n.id} className="group rounded-xl border border-border bg-surface p-4 shadow-sm">
+            <li key={n.id} className="group rounded-lg border border-border bg-surface p-4 shadow-sm">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-muted">
                   <NoteTimeChip note={n} currentKey={lecture.key} slug={player.slug} />
@@ -170,10 +170,10 @@ export function QAPanel({ player, lecture, questionId }: { player: Player; lectu
       ) : !items.length ? (
         <EmptyState icon={<MessagesSquare />} title={search ? 'No questions match' : 'No questions yet'} body={search ? 'Try other words, or ask it yourself.' : 'Stuck on something? Ask: the instructor and other learners can answer.'} />
       ) : (
-        <ul className={cn('stagger grid gap-2.5 transition-opacity', list.isFetching && !list.isFetchingNextPage && 'opacity-60')}>
+        <ul className={cn('stagger grid gap-3 transition-opacity duration-200', list.isFetching && !list.isFetchingNextPage && 'opacity-60')}>
           {items.map((x) => (
             <li key={x.id}>
-              <button type="button" onClick={() => open(x.id)} className="group flex w-full items-start gap-3 rounded-xl border border-border bg-surface p-4 text-left shadow-sm transition-all hover:-translate-y-px hover:shadow">
+              <button type="button" onClick={() => open(x.id)} className="group flex w-full items-start gap-3 rounded-lg border border-border bg-surface p-4 text-left shadow-sm transition-[translate,box-shadow] duration-150 hover:-translate-y-px hover:shadow motion-reduce:transition-none motion-reduce:hover:translate-y-0">
                 <Avatar name={x.author.name} src={x.author.avatar_url} size="sm" />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-start gap-2">
@@ -267,7 +267,7 @@ function QuestionThread({ id, onBack }: { id: string; onBack: () => void }) {
       <Button variant="ghost" size="sm" className="justify-self-start" onClick={onBack}>
         <ArrowLeft /> All questions
       </Button>
-      <article className="rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-5">
+      <article className="rounded-lg border border-border bg-surface p-4 shadow-sm sm:p-5">
         <div className="flex items-start gap-3">
           <Avatar name={d.author.name} src={d.author.avatar_url} size="sm" />
           <div className="min-w-0 flex-1">
@@ -305,10 +305,10 @@ function QuestionThread({ id, onBack }: { id: string; onBack: () => void }) {
       <h4 className="text-sm font-semibold">
         {d.answers.length} {d.answers.length === 1 ? 'answer' : 'answers'}
       </h4>
-      <ul className="stagger grid gap-2.5">
+      <ul className="stagger grid gap-3">
         {d.answers.map((a) => (
-          <li key={a.id} className={cn('rounded-xl border bg-surface p-4 shadow-sm', a.is_instructor ? 'border-primary/40' : 'border-border')}>
-            <div className="flex items-center gap-2.5">
+          <li key={a.id} className={cn('rounded-lg border bg-surface p-4 shadow-sm', a.is_instructor ? 'border-primary/40' : 'border-border')}>
+            <div className="flex items-center gap-2">
               <Avatar name={a.author.name} src={a.author.avatar_url} size="sm" />
               <p className="text-sm font-medium">{a.author.name}</p>
               {a.is_instructor ? <Badge tone="primary"><BadgeCheck /> Instructor</Badge> : null}
@@ -326,7 +326,7 @@ function QuestionThread({ id, onBack }: { id: string; onBack: () => void }) {
           e.preventDefault()
           answer.mutate(body.trim(), { onSuccess: () => setBody(''), onError: (er) => toast.error(er.message) })
         }}
-        className="rounded-xl border border-border bg-surface p-3 shadow-sm"
+        className="rounded-lg border border-border bg-surface p-3 shadow-sm"
       >
         <label htmlFor="answer" className="sr-only">
           Your answer
@@ -351,8 +351,8 @@ export function AnnouncementsPanel({ player, focus }: { player: Player; focus?: 
   return (
     <ul className="stagger grid gap-3">
       {list.data.map((a) => (
-        <li key={a.id} id={`announcement-${a.id}`} className={cn('rounded-xl border bg-surface p-4 shadow-sm sm:p-5', focus === a.id ? 'border-primary ring-3 ring-primary/15' : 'border-border')}>
-          <div className="flex items-center gap-2.5">
+        <li key={a.id} id={`announcement-${a.id}`} className={cn('rounded-lg border bg-surface p-4 shadow-sm sm:p-5', focus === a.id ? 'border-primary ring-3 ring-primary/15' : 'border-border')}>
+          <div className="flex items-center gap-2">
             <Avatar name={a.author.name} src={a.author.avatar_url} size="sm" />
             <div>
               <p className="text-sm font-medium">{a.author.name}</p>
@@ -385,9 +385,9 @@ export function Stars({ value, onChange, size = 'md' }: { value: number; onChang
             disabled={!onChange}
             onMouseEnter={() => onChange && setHover(i)}
             onClick={() => onChange?.(i)}
-            className="p-0.5 transition-transform enabled:hover:scale-110 enabled:active:scale-95"
+            className="p-0.5 transition-transform duration-150 enabled:hover:scale-110 enabled:active:scale-95 motion-reduce:transition-none"
           >
-            <Star className={cn(size === 'lg' ? 'size-8' : 'size-6', 'transition-colors', i <= shown ? 'fill-warning text-warning' : 'fill-transparent text-border-strong')} />
+            <Star className={cn(size === 'lg' ? 'size-8' : 'size-6', 'transition-colors duration-150', i <= shown ? 'fill-warning text-warning' : 'fill-transparent text-border-strong')} />
           </button>
         ))}
       </div>

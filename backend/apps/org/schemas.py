@@ -1,6 +1,6 @@
 """Pydantic In/Out schemas for the business (company) API: people, structure, invites."""
 
-from datetime import datetime
+from datetime import date, datetime
 from uuid import UUID
 
 from ninja import Field, Schema
@@ -224,3 +224,25 @@ class OrgNavCountsOut(Schema):
     invites_pending: int = 0
     requests_pending: int = 0
     cancellations_open: int = 0
+
+
+class OrgUpcomingIntakeOut(Schema):
+    """M37: an announced live intake of a programme the company has bought seats on."""
+
+    program_id: UUID
+    program_title: str
+    program_slug: str  # the programme page: /courses/<slug>
+    cohort_id: UUID
+    name: str
+    start_date: date
+    booking_opens_on: date | None
+    booking_closes_on: date | None
+    booking_open: bool
+    places_left: int | None  # None = no limit
+    has_groups: bool  # seats are booked once the weekly groups are set (M38 books before)
+
+
+class OrgUpcomingIntakesOut(Schema):
+    items: list[OrgUpcomingIntakeOut]
+    can_book: bool  # owners and admins buy seats; managers only see the dates
+    has_programmes: bool  # False: the company has no paid programme seats, so the card is hidden

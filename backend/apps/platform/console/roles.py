@@ -18,7 +18,7 @@ from ninja import Field, Schema
 from apps.identity.models import StaffRole, StaffRoleAssignment, User
 from core import html
 from core.errors import ServiceError
-from core.staff_perms import PERMISSIONS, require_perm
+from core.staff_perms import PERMISSIONS, require_perm, user_permissions
 
 from ..services import audit_request
 from .common import ConsoleIdOut, ConsoleOkOut, router, staff
@@ -66,6 +66,20 @@ class ConsoleStaffRoleMemberIn(Schema):
     email: str = Field(..., min_length=3, max_length=320)
 
 
+def _within_own_access(request, *code_sets) -> None:
+    """M29: nobody shapes or hands out a role holding access they don't have themselves (a
+    People manager can't build or join a role with settings.manage). Superusers are exempt."""
+    if request.user.is_superuser:
+        return
+    held = user_permissions(request.user)
+    if any(set(codes) - held for codes in code_sets):
+        raise ServiceError(
+            "beyond_own_access",
+            "That role has access you don't have yourself, so you can't change it.",
+            status=403,
+        )
+
+
 def _clean_perms(codes: list[str]) -> list[str]:
     unknown = [c for c in codes if c not in PERMISSIONS]
     if unknown:
@@ -108,6 +122,7 @@ def create_role(request, body: ConsoleStaffRoleIn):
     name = html.plain(body.name or "", 80).strip()
     if not name:
         raise ServiceError("missing_name", "Give the role a name.")
+    _within_own_access(request, body.permissions or [])
     try:
         with transaction.atomic():
             role = StaffRole.objects.create(
@@ -128,6 +143,7 @@ def update_role(request, role_id: UUID, body: ConsoleStaffRoleIn):
     _admin(request)
     _lock_managers(role_id)
     role = get_object_or_404(StaffRole, pk=role_id)
+    _within_own_access(request, role.permissions, body.permissions or [])
     if body.name is not None:
         role.name = html.plain(body.name, 80).strip() or role.name
     if body.description is not None:
@@ -152,6 +168,7 @@ def delete_role(request, role_id: UUID):
     _admin(request)
     _lock_managers(role_id)
     role = get_object_or_404(StaffRole, pk=role_id)
+    _within_own_access(request, role.permissions)
     if role.is_system:
         raise ServiceError("system_role", "Built-in roles can be changed but not deleted.")
     role.delete()
@@ -174,6 +191,7 @@ def role_members(request, role_id: UUID):
 def add_role_member(request, role_id: UUID, body: ConsoleStaffRoleMemberIn):
     _admin(request)
     role = get_object_or_404(StaffRole, pk=role_id)
+    _within_own_access(request, role.permissions)
     user = User.objects.filter(email=body.email.strip().lower(), is_active=True).first()
     if user is None or not user.is_staff:
         raise ServiceError("not_staff", "Only staff accounts can hold a staff role.")
@@ -187,6 +205,7 @@ def add_role_member(request, role_id: UUID, body: ConsoleStaffRoleMemberIn):
 def remove_role_member(request, role_id: UUID, user_id: UUID):
     _admin(request)
     _lock_managers(role_id)
+    _within_own_access(request, get_object_or_404(StaffRole, pk=role_id).permissions)
     deleted, _ = StaffRoleAssignment.objects.filter(role_id=role_id, user_id=user_id).delete()
     if not deleted:
         raise ServiceError("not_found", "That person doesn't hold this role.", status=404)

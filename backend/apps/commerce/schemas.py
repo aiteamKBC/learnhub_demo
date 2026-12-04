@@ -91,6 +91,7 @@ class ProgramCheckoutIn(Schema):
     offer_id: UUID
     currency: str = Field(..., min_length=3, max_length=3)
     cohort_id: UUID | None = None  # the intake, for a live place
+    group_id: UUID | None = None  # M38: the weekly slot, when the intake's groups are set
     instalments: int = Field(1, ge=1, le=24)
 
 
@@ -153,6 +154,12 @@ class SubscriptionOut(Schema):
     currency: str
     current_period_end: datetime | None
     cancel_at_period_end: bool
+    # What they pay each `interval`, in `currency` minor units (`exponent` decimals): the plan
+    # price times the seats. None when the plan has no price in this currency.
+    interval: str  # month / year
+    unit_amount_minor: int | None
+    amount_minor: int | None
+    exponent: int
 
 
 class SubscribeOut(Schema):

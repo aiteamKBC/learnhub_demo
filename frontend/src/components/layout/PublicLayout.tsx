@@ -2,9 +2,8 @@ import { BookOpen, Building2, Compass, History, LayoutGrid, LifeBuoy, Menu as Me
 import { type FormEvent, type KeyboardEvent, type RefObject, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Outlet, useSearchParams } from 'react-router-dom'
 
-import { CompanyAccountGate } from '@/app/guards'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent } from '@/components/ui/dialog'
+import { Dialog, MenuPanel } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Logo } from '@/components/ui/logo'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
@@ -17,7 +16,7 @@ import { learnerNav } from '@/features/learning/nav'
 import { useRecentCourses } from '@/features/learning/recent'
 import { matchPages, shortcutLabel, useRecentPages } from '@/components/search/JumpSearch'
 import { visibleNav } from '@/lib/nav'
-import { usePublicSettings } from '@/features/platform/api'
+import { usePlatformName, usePublicSettings } from '@/features/platform/api'
 import { cn } from '@/lib/cn'
 import { useOn } from '@/lib/motion'
 
@@ -41,7 +40,7 @@ function CartButton() {
       <Link to="/cart">
         <ShoppingCart key={n} className={n ? 'animate-bounce-once' : undefined} />
         {count ? (
-          <span key={`c${count}`} className="absolute top-1 right-0.5 flex h-[18px] min-w-[18px] animate-pop items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-on-primary ring-2 ring-surface tabular">
+          <span key={`c${count}`} className="absolute top-1 right-0.5 flex h-[18px] min-w-[18px] animate-pop items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold text-on-primary ring-2 ring-surface tabular">
             {count}
           </span>
         ) : null}
@@ -178,9 +177,9 @@ function SearchBox({ className, autoFocus, inputRef }: { className?: string; aut
   )
 }
 
-const drawerLink = 'flex min-h-10 items-center gap-3 rounded-md px-3 py-1.5 text-sm font-medium text-muted transition-colors hover:bg-surface-2 hover:text-text aria-[current=page]:bg-primary-soft aria-[current=page]:text-primary-soft-text'
+const drawerLink = 'flex min-h-10 items-center gap-3 rounded-md px-3 py-1.5 text-sm font-medium text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-text aria-[current=page]:bg-primary-soft aria-[current=page]:text-primary-soft-text'
 
-/** Below 1024px the header has no room for links: a menu button opens them in a drawer.
+/** Below 1024px the header has no room for links: a menu button opens them in a pop-up menu.
  * Visitors get Log in / Sign up here (phones have no room for Log in in the header);
  * signed-in people get their learning pages and the areas they can switch to. */
 function SiteDrawer({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
@@ -189,17 +188,18 @@ function SiteDrawer({ open, onOpenChange }: { open: boolean; onOpenChange: (v: b
   const close = () => onOpenChange(false)
   const learn = me ? visibleNav(learnerNav, who).flatMap((g) => g.entries) : []
   const { shop } = useVisibility() // M25: a company account has no shop (no courses to buy, plans or Teach)
+  const platform = usePlatformName()
   const browse = [
     ...(shop ? [{ to: '/courses', label: 'Browse courses', Icon: Compass }, { to: '/plans', label: 'Plans and pricing', Icon: Tags }] : []),
     { to: '/verify', label: 'Verify a certificate', Icon: ShieldCheck },
     ...(me ? [] : [{ to: '/login?as=org', label: 'For organisations', Icon: Building2 }]),
-    ...(shop ? [{ to: '/teach', label: 'Teach on LearnHub', Icon: PenTool }] : []),
+    ...(shop ? [{ to: '/teach', label: `Teach on ${platform}`, Icon: PenTool }] : []),
   ]
-  const section = 'px-3 pt-4 pb-1.5 text-[11px] font-medium tracking-wider text-subtle uppercase'
+  const section = 'px-3 pt-4 pb-1.5 text-xs font-medium text-subtle'
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title="Menu" side="left">
-        <nav aria-label="Site" className="grid gap-0.5 p-3">
+      <MenuPanel title="Menu">
+        <nav aria-label="Site" className="grid gap-0.5 overflow-y-auto overscroll-contain p-2">
           {me ? null : (
             <div className="mb-2 grid grid-cols-2 gap-2">
               <Button variant="secondary" asChild onClick={close}>
@@ -213,7 +213,7 @@ function SiteDrawer({ open, onOpenChange }: { open: boolean; onOpenChange: (v: b
           <p className={section}>Explore</p>
           {browse.map(({ to, label, Icon }) => (
             <NavLink key={to} to={to} onClick={close} className={drawerLink}>
-              <Icon className="size-[18px]" aria-hidden /> {label}
+              <Icon className="size-[18px] shrink-0" aria-hidden /> {label}
             </NavLink>
           ))}
           {learn.length ? (
@@ -223,7 +223,7 @@ function SiteDrawer({ open, onOpenChange }: { open: boolean; onOpenChange: (v: b
                 .filter((e) => e.to !== '/courses')
                 .map(({ to, label, Icon, end }) => (
                   <NavLink key={to} to={to} end={end} onClick={close} className={drawerLink}>
-                    {Icon ? <Icon className="size-[18px]" aria-hidden /> : null} {label}
+                    {Icon ? <Icon className="size-[18px] shrink-0" aria-hidden /> : null} {label}
                   </NavLink>
                 ))}
               <p className={section}>Switch to</p>
@@ -231,11 +231,11 @@ function SiteDrawer({ open, onOpenChange }: { open: boolean; onOpenChange: (v: b
             </>
           ) : (
             <NavLink to="/support" onClick={close} className={drawerLink}>
-              <LifeBuoy className="size-[18px]" aria-hidden /> Help and support
+              <LifeBuoy className="size-[18px] shrink-0" aria-hidden /> Help and support
             </NavLink>
           )}
         </nav>
-      </DialogContent>
+      </MenuPanel>
     </Dialog>
   )
 }
@@ -244,14 +244,14 @@ type FooterLink = { label: string; to: string }
 
 /** Footer columns. Mail links use the contact email from console > Settings and are left
  * out while it is empty, so no link ever points at an address nobody reads. */
-function footerColumns(contact: string, shop = true): { title: string; links: FooterLink[] }[] {
+function footerColumns(contact: string, platform: string, shop = true): { title: string; links: FooterLink[] }[] {
   const mail = (subject: string) => (contact ? `mailto:${contact}?subject=${encodeURIComponent(subject)}` : '')
   // M25: a company account has no shop, so no plans or Teach; its team training is the Marketplace
   const keep = (links: FooterLink[]) => links.filter((l) => l.to && (shop || !['/plans', '/teach'].includes(l.to)))
   return [
     { title: 'Learn', links: keep([{ label: 'Browse courses', to: '/courses' }, { label: 'Plans and pricing', to: '/plans' }, { label: 'Verify a certificate', to: '/verify' }]) },
-    { title: 'Business', links: keep([{ label: 'Training for teams', to: shop ? '/plans#teams' : '/business/marketplace' }, { label: 'Book a demo', to: mail('LearnHub demo') }]) },
-    { title: 'LearnHub', links: keep([{ label: 'Teach on LearnHub', to: '/teach' }, { label: 'Help and support', to: '/support' }, { label: 'Contact us', to: mail('Hello') }]) },
+    { title: 'Business', links: keep([{ label: 'Training for teams', to: shop ? '/plans#teams' : '/business/marketplace' }, { label: 'Book a demo', to: mail(`${platform} demo`) }]) },
+    { title: platform, links: keep([{ label: `Teach on ${platform}`, to: '/teach' }, { label: 'Help centre', to: '/help' }, { label: 'Help and support', to: '/support' }, { label: 'Contact us', to: mail('Hello') }]) },
     { title: 'Legal', links: [{ label: 'Privacy policy', to: '/privacy' }, { label: 'Terms of use', to: '/terms' }, { label: 'Cookies', to: '/privacy#cookies' }] },
   ]
 }
@@ -261,7 +261,7 @@ export function PublicLayout() {
   const { data: me, isLoading } = useMe()
   const { shop, manages } = useVisibility() // M25: company accounts get no shop (Courses, Plans, cart, currency)
   const { settings } = usePublicSettings()
-  const footer = footerColumns(settings['general.contact_email'], shop)
+  const footer = footerColumns(settings['general.contact_email'], settings['general.platform_name'], shop)
   const [searchOpen, setSearchOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const searchInput = useRef<HTMLInputElement>(null)
@@ -278,7 +278,7 @@ export function PublicLayout() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
-  const link = ({ isActive }: { isActive: boolean }) => cn('rounded-md px-3 py-2 text-sm font-medium transition-colors', isActive ? 'text-primary' : 'text-muted hover:text-text')
+  const link = ({ isActive }: { isActive: boolean }) => cn('rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150', isActive ? 'text-primary' : 'text-muted hover:text-text')
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -290,7 +290,7 @@ export function PublicLayout() {
           <Button variant="ghost" size="icon" className="-ml-2 lg:hidden" aria-label="Open menu" onClick={() => setMenuOpen(true)}>
             <MenuIcon />
           </Button>
-          <Link to="/" aria-label="LearnHub home" className="shrink-0">
+          <Link to="/" aria-label={`${settings['general.platform_name']} home`} className="shrink-0">
             <Logo />
           </Link>
           <nav className="ml-4 hidden items-center lg:flex" aria-label="Primary">
@@ -351,9 +351,7 @@ export function PublicLayout() {
       <SiteDrawer open={menuOpen} onOpenChange={setMenuOpen} />
 
       <main id="main" className={cn('flex-1', me && 'pb-16 md:pb-0')}>
-        <CompanyAccountGate>
-          <Outlet />
-        </CompanyAccountGate>
+        <Outlet />
       </main>
 
       <footer className={cn('border-t border-border bg-surface', me && 'pb-16 md:pb-0')}>

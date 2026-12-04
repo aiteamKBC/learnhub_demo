@@ -32,6 +32,11 @@ class StudioCourseRow(Schema):
     draft_status: str | None = None
     earned_gbp_minor: int
     updated_at: datetime
+    thumbnail_url: str = ""
+    category: str | None = None  # the category name (the cover colours when there is no image)
+    section_count: int = 0  # in the current version: the live one, else the newest
+    lecture_count: int = 0
+    sales: int = 0  # paid order items, less those refunded
 
 
 class StudioCourseCreateOut(Schema):
@@ -334,11 +339,77 @@ class StudioCouponCreateOut(Schema):
 
 # ---------------------------------------------------------------- students, inbox & grading
 class StudioStudentOut(Schema):
+    enrollment_id: UUID
     name: str
+    email: str
     progress_pct: float
     status: str
     enrolled_at: datetime
     last_accessed_at: datetime | None = None
+    quizzes_passed: int
+    quizzes_total: int
+    assignments_done: int  # handed in (waiting or marked), not counting ones sent back
+    assignments_total: int
+    certificate: str  # issued / eligible / not_yet
+
+
+class StudioStudentSectionOut(Schema):
+    id: UUID
+    title: str
+    done: int
+    total: int
+
+
+class StudioStudentQuizOut(Schema):
+    lecture_key: UUID
+    title: str
+    attempts: int
+    best_pct: float | None = None
+    passed: bool
+    waiting: bool  # an attempt is waiting for marking
+    pass_mark_pct: int
+    last_at: datetime | None = None
+
+
+class StudioStudentAssignmentOut(Schema):
+    lecture_key: UUID
+    title: str
+    status: str  # not_submitted / submitted / graded / returned
+    attempts: int
+    score: int | None = None
+    max_score: int
+    passed: bool | None = None
+    submitted_at: datetime | None = None
+
+
+class StudioStudentEventOut(Schema):
+    kind: str  # lesson / quiz / assignment
+    title: str
+    at: datetime
+    passed: bool | None = None
+
+
+class StudioStudentDetailOut(Schema):
+    enrollment_id: UUID
+    name: str
+    email: str
+    status: str
+    progress_pct: float
+    enrolled_at: datetime
+    last_accessed_at: datetime | None = None
+    completed_at: datetime | None = None
+    lessons_done: int
+    lessons_total: int
+    quizzes_passed: int
+    quizzes_total: int
+    assignments_done: int
+    assignments_total: int
+    certificate: str
+    certificate_issued_at: datetime | None = None
+    sections: list[StudioStudentSectionOut]
+    quizzes: list[StudioStudentQuizOut]
+    assignments: list[StudioStudentAssignmentOut]
+    recent: list[StudioStudentEventOut]
 
 
 class StudioQuestionInboxOut(Schema):
@@ -431,6 +502,22 @@ class StudioDashboardOut(Schema):
     earned_this_month_gbp_minor: int
     to_mark: int
     unanswered: int
+    # trends: this month so far against the same days of last month
+    earned_prev_period_gbp_minor: int
+    new_students_this_month: int
+    new_students_prev_period: int
+    sales_this_month: int
+    sales_prev_period: int
+
+
+class StudioActivityOut(Schema):
+    kind: str  # enrolment / review / question / submission
+    at: datetime
+    course_id: UUID
+    course_title: str
+    who: str  # the learner's first name only
+    title: str  # the question or assignment title; empty for enrolments and reviews
+    rating: int | None = None  # reviews
 
 
 # ---------------------------------------------------------------- revenue & payouts
@@ -452,17 +539,55 @@ class StudioRevenueCourseOut(Schema):
     amount: int
 
 
+class StudioRevenuePeriodOut(Schema):
+    """The chosen range (the last `days` days) and the same length of time before it."""
+
+    days: int
+    start: datetime
+    prev_start: datetime
+    earned: int  # your share, after refunds, every channel
+    earned_prev: int
+    gross: int  # your part of what customers paid for the sales in the range
+    gross_prev: int
+    sales: int  # paid order items
+    sales_prev: int
+    refunds: int
+    refunds_prev: int
+
+
 class StudioRevenueOut(Schema):
     balance: StudioRevenueBalanceOut
     by_month: list[StudioRevenueMonthOut]
     by_course: list[StudioRevenueCourseOut]
     platform_fee_pct: float  # the platform's cut of a marketplace sale for this instructor
     fee_is_custom: bool
+    period: StudioRevenuePeriodOut
+
+
+class StudioTransactionOut(Schema):
+    id: UUID
+    at: datetime
+    kind: str  # sale / refund
+    course_id: UUID
+    course_title: str
+    buyer: str  # first name or initial only; "A company" for company seats
+    order_ref: str
+    sale_gbp_minor: int  # your part of what the customer paid (negative for a refund)
+    earned_gbp_minor: int  # what you earn (negative for a refund)
+    available: bool  # past the refund window
+    paid_out: bool
+
+
+class StudioTransactionPageOut(Schema):
+    items: list[StudioTransactionOut]
+    next_cursor: str | None = None
 
 
 class StudioPayoutOut(Schema):
     id: UUID
     period_end: date
+    earnings_from: date | None = None  # the earliest and latest earnings this payout settles
+    earnings_to: date | None = None
     amount_gbp_minor: int
     status: str
     method: str

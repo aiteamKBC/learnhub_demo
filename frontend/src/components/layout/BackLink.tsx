@@ -20,7 +20,7 @@ function useBack(fallback: Crumb) {
 /** "← Back to Training matrix": shared by every page with a back link. */
 export function BackLink({ fallback, className }: { fallback: Crumb; className?: string }) {
   const back = useBack(fallback)
-  const cls = cn('mb-2 inline-flex max-w-full items-center gap-1.5 rounded-sm text-sm text-muted transition-colors hover:text-text', className)
+  const cls = cn('mb-2 inline-flex max-w-full items-center gap-1.5 rounded-sm text-sm text-muted transition-colors duration-150 hover:text-text', className)
   const body = (
     <>
       <ArrowLeft className="size-4 shrink-0" aria-hidden /> <span className="truncate">Back to {back.label}</span>

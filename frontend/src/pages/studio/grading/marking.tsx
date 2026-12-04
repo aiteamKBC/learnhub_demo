@@ -1,8 +1,10 @@
 import { CheckCircle2, Download, ExternalLink, FileText, Link2, RotateCcw, Save } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import type { UseMutationResult } from '@tanstack/react-query'
+import { createContext, useContext, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 
 import { ApiError } from '@/api/client'
+import type { components } from '@/api/schema'
 import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -13,6 +15,19 @@ import { cn } from '@/lib/cn'
 import { relativeDate, shortDate } from '@/lib/format'
 import { leavePage, useUnsavedChanges } from '@/lib/unsaved'
 import { Html } from '@/pages/learn/shared'
+
+type S = components['schemas']
+
+/** Where marks are saved: the Instructor studio (default) or Teaching (M32: a tutor's groups).
+ * Both endpoints take and return the same shapes. */
+type Mutation<Out, In> = () => UseMutationResult<Out, Error, In>
+export type MarkingApi = {
+  useGradeSubmission: Mutation<S['StudioGradeOut'], { submissionId: string; body: S['GradeIn'] }>
+  useGradeEssay: Mutation<S['StudioEssayGradeOut'], { attemptId: string; body: S['EssayGradeIn'] }>
+  fileUrl: (fileId: string) => Promise<S['StudioResourceDownloadOut']>
+}
+const MarkingCtx = createContext<MarkingApi>({ useGradeSubmission, useGradeEssay, fileUrl: submissionFileUrl })
+export const MarkingProvider = MarkingCtx.Provider
 
 type Criterion = { criterion: string; points: number; description?: string }
 
@@ -39,8 +54,8 @@ function Learner({ name, when, late, extra }: { name: string; when?: string | nu
       <div className="min-w-0 flex-1">
         <p className="font-semibold">{name}</p>
         <p className="text-xs text-muted">
-          {when ? <>Handed in {shortDate(when)} · {relativeDate(when)}</> : 'Handed in'}
-          {extra ? <> · {extra}</> : null}
+          {when ? <>Handed in {shortDate(when)} ({relativeDate(when)})</> : 'Handed in'}
+          {extra ? <>. {extra}</> : null}
         </p>
       </div>
       {late ? <Badge tone="warning">Late</Badge> : <Badge tone="info">Submitted</Badge>}
@@ -50,7 +65,8 @@ function Learner({ name, when, late, extra }: { name: string; when?: string | nu
 
 // ---------------------------------------------------------------- assignment
 export function SubmissionMarking({ item, onDone }: { item: GradingSubmission; onDone: () => void }) {
-  const grade = useGradeSubmission()
+  const { useGradeSubmission: useGrade, fileUrl } = useContext(MarkingCtx)
+  const grade = useGrade()
   const rubric = (item.rubric as Criterion[]).filter((r) => r && typeof r.criterion === 'string')
   const [scores, setScores] = useState<string[]>(() => rubric.map(() => ''))
   const [override, setOverride] = useState<string | null>(null)
@@ -68,7 +84,7 @@ export function SubmissionMarking({ item, onDone }: { item: GradingSubmission; o
   const download = async (fileId: string) => {
     setDownloading(fileId)
     try {
-      const { url } = await submissionFileUrl(fileId)
+      const { url } = await fileUrl(fileId)
       leavePage(url) // a signed link that downloads as an attachment
     } catch (e) {
       toast.error(e instanceof ApiError && e.status === 503 ? 'File downloads are not set up on this server yet.' : (e as Error).message)
@@ -102,15 +118,17 @@ export function SubmissionMarking({ item, onDone }: { item: GradingSubmission; o
 
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
-      <Card className="min-w-0 p-4 sm:p-5">
-        <p className="text-xs font-medium tracking-wide text-muted uppercase">{item.course}</p>
-        <h2 className="mt-0.5 text-lg font-semibold">{item.lecture}</h2>
-        <div className="mt-4 border-t border-border pt-4">
-          <Learner name={item.learner} when={item.submitted_at} late={item.is_late} extra={`Attempt ${item.attempt_no}`} />
+      <Card className="grid min-w-0 content-start gap-5 p-4 sm:p-5">
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-muted">{item.course}</p>
+          <h2 className="mt-0.5 text-lg font-semibold break-words">{item.lecture}</h2>
+          <div className="mt-4 border-t border-border pt-4">
+            <Learner name={item.learner} when={item.submitted_at} late={item.is_late} extra={`Attempt ${item.attempt_no}`} />
+          </div>
         </div>
 
         {item.files.length ? (
-          <section className="mt-5">
+          <section className="min-w-0">
             <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold">
               <FileText className="size-4 text-muted" /> Files ({item.files.length})
             </h3>
@@ -130,7 +148,7 @@ export function SubmissionMarking({ item, onDone }: { item: GradingSubmission; o
         ) : null}
 
         {item.url ? (
-          <section className="mt-5">
+          <section className="min-w-0">
             <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold">
               <Link2 className="size-4 text-muted" /> Link
             </h3>
@@ -140,8 +158,8 @@ export function SubmissionMarking({ item, onDone }: { item: GradingSubmission; o
           </section>
         ) : null}
 
-        <section className="mt-5">
-          <h3 className="mb-2 text-sm font-semibold">Their answer</h3>
+        <section className="min-w-0">
+          <h3 className="mb-2 text-sm font-semibold">Written answer</h3>
           {item.text ? <p className="rounded-lg border border-border bg-surface-2/40 p-4 text-sm break-words whitespace-pre-wrap">{item.text}</p> : <p className="text-sm text-muted">No written answer.</p>}
         </section>
       </Card>
@@ -204,9 +222,9 @@ export function SubmissionMarking({ item, onDone }: { item: GradingSubmission; o
               loading={grade.isPending && !!grade.variables?.body.return_for_resubmission}
               disabled={!scoreValid || !rubricValid || passes || grade.isPending}
             >
-              <RotateCcw /> Return for resubmission
+              <RotateCcw /> Return to try again
             </Button>
-            <p className="text-xs text-muted">{passes ? 'Only work below the pass mark can be returned.' : 'Returning lets them hand in again. Either way, the learner is notified.'}</p>
+            <p className="text-xs text-muted">{passes ? 'Only work below the pass mark can be returned.' : 'Returning lets them hand in again. Either way, the learner is told and the next piece of work opens.'}</p>
           </div>
         </form>
       </Card>
@@ -226,8 +244,8 @@ export function EssayMarking({ item, onDone }: { item: GradingAttempt; onDone: (
 
   return (
     <Card className="min-w-0 p-4 sm:p-5">
-      <p className="text-xs font-medium tracking-wide text-muted uppercase">{item.course}</p>
-      <h2 className="mt-0.5 text-lg font-semibold">{item.quiz}</h2>
+      <p className="text-xs font-medium text-muted">{item.course}</p>
+      <h2 className="mt-0.5 text-lg font-semibold break-words">{item.quiz}</h2>
       <div className="mt-4 border-t border-border pt-4">
         <Learner name={item.learner} when={item.submitted_at} extra={`${marked} of ${entries.length} answers marked automatically`} />
       </div>
@@ -241,7 +259,8 @@ export function EssayMarking({ item, onDone }: { item: GradingAttempt; onDone: (
 }
 
 function EssayAnswer({ attemptId, questionId, number, prompt, max, answer, last, onDone }: { attemptId: string; questionId: string; number: number; prompt: string; max: number; answer: unknown; last: boolean; onDone: () => void }) {
-  const grade = useGradeEssay()
+  const { useGradeEssay: useGrade } = useContext(MarkingCtx)
+  const grade = useGrade()
   const [points, setPoints] = useState('')
   const [feedback, setFeedback] = useState('')
   const release = useUnsavedChanges((points !== '' || feedback.trim() !== '') && !grade.isPending, { query: true, message: UNSAVED })
@@ -265,7 +284,7 @@ function EssayAnswer({ attemptId, questionId, number, prompt, max, answer, last,
   }
 
   return (
-    <li className="rounded-xl border border-border p-4">
+    <li className="rounded-lg border border-border p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-medium text-muted">Essay {number}</p>

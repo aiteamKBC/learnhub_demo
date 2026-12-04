@@ -1,4 +1,4 @@
-import { Clock, PlayCircle } from 'lucide-react'
+import { Clock, PlayCircle, Radio } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
 import { CourseThumb } from '@/components/ui/course-thumb'
@@ -6,6 +6,7 @@ import { Rating } from '@/components/ui/misc'
 import { cn } from '@/lib/cn'
 import { Skeleton } from '@/components/ui/skeleton'
 import { duration, money } from '@/lib/format'
+import { dayShort } from '@/lib/schedule'
 
 import type { CourseCardData } from './api'
 import { Link } from '@/lib/router'
@@ -24,6 +25,20 @@ export function Price({ price, from, className }: { price: CourseCardData['price
   )
 }
 
+/** M37 (live intakes plan L11): cards show the recorded offer only. A programme sold live only
+ * shows "Live intake" and its next start date (or "Dates coming soon") instead of a price. */
+export function CardPrice({ course, className }: { course: CourseCardData; className?: string }) {
+  if (!course.live_only) return <Price price={course.price} from={course.price_from} className={className} />
+  return (
+    <span className={cn('grid gap-0.5', className)}>
+      <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-primary">
+        <Radio className="size-3.5 shrink-0" aria-hidden /> Live intake
+      </span>
+      <span className="text-xs text-muted">{course.next_intake_on ? `Starts ${dayShort(course.next_intake_on)}` : 'Dates coming soon'}</span>
+    </span>
+  )
+}
+
 /** Name the clicked card's cover and title so they morph into the course page. */
 function nameForMorph(e: React.MouseEvent<HTMLAnchorElement>) {
   const card = e.currentTarget
@@ -36,14 +51,14 @@ export function CourseCard({ course }: { course: CourseCardData }) {
     <Link
       to={`/courses/${course.slug}`}
       onClick={nameForMorph}
-      className="group flex flex-col rounded-lg border border-border bg-surface p-2.5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-border-strong hover:shadow"
+      className="group flex flex-col rounded-lg border border-border bg-surface p-2.5 shadow-sm transition-[translate,border-color,box-shadow] duration-150 hover:-translate-y-0.5 hover:border-border-strong hover:shadow motion-reduce:transition-none motion-reduce:hover:translate-y-0"
     >
       <div className="relative" data-morph="cover">
         <CourseThumb src={course.thumbnail_url} title={course.title} category={course.category} />
         {course.student_count > 50 ? <Badge tone="warning" className="absolute top-2 left-2 bg-warning-soft/95 shadow-sm">Bestseller</Badge> : null}
       </div>
       <div className="flex flex-1 flex-col px-1 pt-3 pb-1">
-        <h3 data-morph="title" className="line-clamp-2 text-[15px] leading-snug font-semibold tracking-tight text-text group-hover:text-primary">{course.title}</h3>
+        <h3 data-morph="title" className="line-clamp-2 text-[15px] leading-snug font-semibold tracking-tight text-text transition-colors duration-150 group-hover:text-primary">{course.title}</h3>
         <p className="mt-1 truncate text-[13px] text-muted">{course.instructors.join(', ')}</p>
         <div className="mt-2">
           <Rating value={course.rating_avg} count={course.rating_count} />
@@ -57,7 +72,7 @@ export function CourseCard({ course }: { course: CourseCardData }) {
           </span>
         </p>
         <div className="mt-auto flex items-end justify-between pt-3">
-          <Price price={course.price} from={course.price_from} />
+          <CardPrice course={course} />
           {course.level && course.level !== 'all' ? <Badge tone="outline" className="capitalize">{course.level}</Badge> : null}
         </div>
       </div>

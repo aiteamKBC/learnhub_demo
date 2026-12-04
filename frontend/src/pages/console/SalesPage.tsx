@@ -26,7 +26,7 @@ import {
   useSalesFacets,
   useSalesOverview,
 } from '@/features/console/sales'
-import { ConfirmDialog, DateRangeSelect, DetailSheet, ExportButton, gbp, gbpShort, InfoRow, KpiCard, LoadMore, StatusPill, useParam, usePatchParams, useRangeParam, useTabParam } from '@/features/console/ui'
+import { ConfirmDialog, DateRangeSelect, DetailActions, DetailSheet, ExportButton, gbp, gbpShort, InfoRow, KpiCard, LoadMore, type RangeQuery, StatusPill, useOptionalRangeParam, useParam, usePatchParams, useRangeParam, useTabParam } from '@/features/console/ui'
 import { useDebounced } from '@/features/org/ui'
 import { cn } from '@/lib/cn'
 import { money } from '@/lib/format'
@@ -42,7 +42,7 @@ function Overview() {
   if (q.error) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
   const total = d ? d.by_type.reduce((s, x) => s + x.value, 0) : 0
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-6">
       <div className="flex justify-end sm:hidden">
         <DateRangeSelect value={range} onChange={setRange} />
       </div>
@@ -83,21 +83,31 @@ function Overview() {
           </CardBody>
         </Card>
       </div>
-      <OrdersCard compact />
+      <OrdersCard range={range} />
+      <p className="text-xs text-muted">Everything here follows the date range. Sales count on the day they were paid. The order list shows orders placed in the range, newest first.</p>
     </div>
   )
 }
 
 // ---------------------------------------------------------------- orders
-function OrdersCard({ compact }: { compact?: boolean }) {
+/** A usable range for the API: a custom range needs both dates. */
+const ready = (r: RangeQuery | null) => (r && (r.range !== 'custom' || (r.start && r.end)) ? r : null)
+
+/** The orders list. On the overview, `range` is the page's date range (no range control here);
+ * on the Orders tab the list has its own range filter, "All dates" until someone picks one. */
+function OrdersCard({ range }: { range?: RangeQuery }) {
+  const compact = !!range
+  const [ownRange, setOwnRange] = useOptionalRangeParam()
+  const r = ready(range ?? ownRange)
   const [, setOrder] = useParam('order')
+  const patchParams = usePatchParams()
   const [user, setUser] = useParam('user')
   const [status, setStatus] = useParam('status') // the dashboard links to ?tab=orders&status=failed
   const [text, setText] = useUrlState('q')
   const [method, setMethod] = useUrlState('method')
   const [currency, setCurrency] = useUrlState('currency')
   const q = useDebounced(text, 300)
-  const filters: OrderFilters = { method: method || undefined, currency: currency || undefined, status: status || undefined, q: q.trim() || undefined, user: user || undefined }
+  const filters: OrderFilters = { method: method || undefined, currency: currency || undefined, status: status || undefined, q: q.trim() || undefined, user: user || undefined, range: r?.range, start: r?.start, end: r?.end }
   const list = useConsoleOrders(filters)
   const facets = useSalesFacets()
   const rows = list.data?.pages.flatMap((p) => p.items) ?? []
@@ -106,9 +116,9 @@ function OrdersCard({ compact }: { compact?: boolean }) {
   return (
     <Card>
       <CardHeader
-        title={`${compact ? 'All orders' : 'Orders'}${list.data ? ` (${total.toLocaleString('en-GB')})` : ''}`}
+        title={`${compact ? 'Orders in this period' : 'Orders'}${list.data ? ` (${total.toLocaleString('en-GB')})` : ''}`}
         description={user ? 'Showing one customer’s orders.' : undefined}
-        action={user ? <Button size="sm" variant="secondary" onClick={() => setUser('')}>Show everyone</Button> : <ExportButton path={ordersCsvPath(filters)} filename="orders.csv" />}
+        action={user ? <Button size="sm" variant="secondary" onClick={() => setUser('')}>Show all customers</Button> : <ExportButton path={ordersCsvPath(filters)} filename="orders.csv" label="Export this list" />}
       />
       <Toolbar>
         <SearchBox value={text} onChange={setText} label="Search orders" placeholder="Order number, customer or email" className="sm:max-w-xs" />
@@ -125,13 +135,20 @@ function OrdersCard({ compact }: { compact?: boolean }) {
           <option value="">All currencies</option>
           {(facets.data?.currencies ?? []).map((c) => <option key={c} value={c}>{c}</option>)}
         </NativeSelect>
+        {compact ? null : <DateRangeSelect value={ownRange} onChange={setOwnRange} allLabel="All dates" onAll={() => setOwnRange(null)} />}
       </Toolbar>
       {list.error ? (
         <ErrorState message={(list.error as Error).message} onRetry={() => void list.refetch()} />
       ) : !list.data ? (
         <div className="grid gap-2 px-5 pb-5">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-12" />)}</div>
       ) : rows.length === 0 ? (
-        <EmptyState icon={<Receipt />} title="No orders match" body="Try other filters or a wider search." />
+        user || status || text || method || currency || (!compact && ownRange) ? (
+          <EmptyState icon={<Receipt />} title="No orders match" body={compact ? 'No orders in this period match. Try another search or date range.' : 'Try another search, or clear the filters to see every order.'} action={<Button variant="secondary" onClick={() => (setText(''), setMethod(''), setCurrency(''), patchParams(compact ? { status: '', user: '' } : { status: '', user: '', range: '', start: '', end: '' }))}>Clear filters</Button>} />
+        ) : compact ? (
+          <EmptyState icon={<Receipt />} title="No orders in this period" body="Choose a longer date range to see older orders." />
+        ) : (
+          <EmptyState icon={<Receipt />} title="No orders yet" body="Orders appear here as soon as someone buys a course." />
+        )
       ) : (
         <>
           <Table className="animate-reveal">
@@ -215,7 +232,7 @@ function OrderDetail({ d }: { d: ConsoleOrderDetail }) {
             <p className="truncate text-sm text-muted">{o.email}</p>
           </div>
           <Button size="sm" variant="secondary" onClick={() => patchParams({ order: '', tab: 'orders', user: o.user_id })}>
-            View customer orders ({d.customer_orders})
+            All their orders ({d.customer_orders})
           </Button>
         </div>
       </section>
@@ -230,7 +247,7 @@ function OrderDetail({ d }: { d: ConsoleOrderDetail }) {
                 {i.refunded_at ? <p className="text-xs text-danger">Refunded {dateTime(i.refunded_at)}{i.refund_reason ? `: ${i.refund_reason}` : ''}</p> : null}
               </div>
               <span className="font-semibold tabular">{m(i.gross_minor)}</span>
-              {d.refundable && !i.refunded_at ? (
+              {d.refundable && !i.refunded_at && open.length > 1 ? (
                 <Button size="sm" variant="secondary" onClick={() => setRefundItem(i)}>
                   <Undo2 /> Refund
                 </Button>
@@ -258,29 +275,36 @@ function OrderDetail({ d }: { d: ConsoleOrderDetail }) {
         <InfoRow label="Payment status"><StatusPill status={d.payment_status} /></InfoRow>
         {o.currency !== 'GBP' ? <InfoRow label="Value in pounds">{gbp(o.gbp_total_minor)}</InfoRow> : null}
       </section>
-      <div className="grid gap-2 sm:grid-cols-2">
-        <Button variant="secondary" disabled={!d.refundable || open.length === 0} onClick={() => setRefundItem(open[0] ?? null)}>
-          <Undo2 /> Refund
-        </Button>
+      <DetailActions
+        danger={
+          d.refundable && open.length === 1 ? (
+            <Button size="sm" variant="secondary" className="text-danger hover:bg-danger-soft" onClick={() => setRefundItem(open[0] ?? null)}>
+              <Undo2 /> Refund order
+            </Button>
+          ) : null
+        }
+      >
         {d.invoice_url ? (
-          <Button variant="secondary" asChild>
+          <Button size="sm" variant="secondary" asChild>
             <a href={d.invoice_url} target="_blank" rel="noopener noreferrer">
               <Download /> Download invoice <ExternalLink className="size-3.5" aria-hidden />
             </a>
           </Button>
         ) : (
-          <Button variant="secondary" disabled title="Stripe hasn’t sent an invoice for this order">
+          <Button size="sm" variant="secondary" disabled title="Stripe hasn’t sent an invoice for this order">
             <FileText /> No invoice yet
           </Button>
         )}
-      </div>
+        {d.refundable && open.length > 1 ? <p className="text-xs text-muted">To refund, use the Refund button next to each course.</p> : null}
+      </DetailActions>
       <ConfirmDialog
         open={!!refundItem}
         onOpenChange={(v) => !v && setRefundItem(null)}
-        title="Refund this course?"
+        title={refundItem ? `Refund ${m(refundItem.gross_minor)}?` : 'Refund this course?'}
         body={refundItem ? <>We refund <strong>{m(refundItem.gross_minor)}</strong> for “{refundItem.course_title}” to the customer’s card through Stripe, and their access to the course ends. They get a notification. This can’t be undone.</> : null}
         reason="required"
-        confirmLabel="Refund"
+        reasonLabel="Reason (kept on record)"
+        confirmLabel={refundItem ? `Refund ${m(refundItem.gross_minor)}` : 'Refund'}
         loading={refund.isPending}
         onConfirm={(reason) =>
           refundItem &&
@@ -312,7 +336,7 @@ function RefundsCard() {
       ) : !list.data ? (
         <div className="grid gap-2 px-5 pb-5">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-12" />)}</div>
       ) : rows.length === 0 ? (
-        <EmptyState icon={<RotateCcw />} title="No refunds" body="Refunds made by learners or by staff appear here." />
+        <EmptyState icon={<RotateCcw />} title={q.trim() ? 'No refunds match' : 'No refunds yet'} body={q.trim() ? 'Try another email or course.' : 'Refunds made by learners or by staff appear here.'} />
       ) : (
         <>
           <Table className="animate-reveal">
@@ -341,12 +365,15 @@ function RefundsCard() {
   )
 }
 
-export function InvoicesCard({ kind = '', title = 'Invoices', description = 'Stripe invoices for orders and subscriptions.' }: { kind?: '' | 'order' | 'subscription'; title?: string; description?: string }) {
+/** With `plans`, a plan filter is shown (kept in the URL as ?payments_plan=). */
+export function InvoicesCard({ kind = '', title = 'Invoices', description = 'Stripe invoices for orders and subscriptions.', plans }: { kind?: '' | 'order' | 'subscription'; title?: string; description?: string; plans?: { id: string; name: string }[] }) {
   const [text, setText] = useUrlState('invoices_q')
   const [type, setType] = useUrlState('invoices_type')
+  const [planParam, setPlan] = useUrlState('payments_plan')
+  const plan = plans ? planParam : ''
   const k = kind || type
   const q = useDebounced(text, 300)
-  const list = useConsoleInvoices(q.trim(), k)
+  const list = useConsoleInvoices(q.trim(), k, plan)
   const rows = list.data?.pages.flatMap((p) => p.items) ?? []
   return (
     <Card>
@@ -360,13 +387,23 @@ export function InvoicesCard({ kind = '', title = 'Invoices', description = 'Str
             <option value="subscription">Subscriptions</option>
           </NativeSelect>
         )}
+        {plans ? (
+          <NativeSelect aria-label="Plan" value={plan} onChange={(e) => setPlan(e.target.value)} className="w-full sm:w-48">
+            <option value="">All plans</option>
+            {plans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </NativeSelect>
+        ) : null}
       </Toolbar>
       {list.error ? (
         <ErrorState message={(list.error as Error).message} onRetry={() => void list.refetch()} />
       ) : !list.data ? (
         <div className="grid gap-2 px-5 pb-5">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-12" />)}</div>
       ) : rows.length === 0 ? (
-        <EmptyState icon={<FileText />} title="No invoices yet" body="Stripe sends an invoice for every paid order and subscription payment." />
+        text || plan || (!kind && type) ? (
+          <EmptyState icon={<FileText />} title="No invoices match" body="Try another search, or clear the filters." action={<Button variant="secondary" onClick={() => (setText(''), setPlan(''), setType(''))}>Clear filters</Button>} />
+        ) : (
+          <EmptyState icon={<FileText />} title="No invoices yet" body="Stripe sends an invoice for every paid order and subscription payment." />
+        )
       ) : (
         <>
           <Table className="animate-reveal">
@@ -407,11 +444,11 @@ export function ConsoleSalesPage() {
     <>
       <PageHeader
         title="Sales & orders"
-        description="Manage platform sales, orders, payments, refunds and invoices."
+        description="See what sells, find any order, and handle refunds and invoices."
         actions={
           <>
-            <div className="hidden sm:block"><DateRangeSelect value={range} onChange={setRange} /></div>
-            <ExportButton path={ordersCsvPath({})} filename="orders.csv" />
+            {tab === 'overview' ? <div className="hidden sm:flex sm:gap-2"><DateRangeSelect value={range} onChange={setRange} /></div> : null}
+            <ExportButton path={ordersCsvPath({})} filename="orders.csv" label="Export all orders" />
           </>
         }
       />

@@ -48,7 +48,7 @@ function NoUnits() {
         </span>
         <h1 className="mt-4 text-xl font-semibold tracking-tight">You don't manage a team yet</h1>
         <p className="mt-2 text-sm text-muted">Your company has made you a manager, but you aren't in charge of a location or team yet. Ask a company admin to add you to one.</p>
-        <div className="mt-5 flex justify-center gap-2">
+        <div className="mt-6 flex flex-wrap justify-center gap-2">
           <Button variant="secondary" asChild>
             <Link to="/support">Help and support</Link>
           </Button>

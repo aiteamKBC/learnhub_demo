@@ -46,7 +46,7 @@ import { useUrlState } from '@/lib/url-state'
  * approved, so activation is blocked by the backend and shown here truthfully. */
 export function TokenPricingPage() {
   return (
-    <div className="space-y-6">
+    <div className="grid gap-6">
       <PageHeader title="Token pricing" description="Set how learners buy and spend tokens. Every change needs a reason and is audited." />
       <Tabs defaultValue="rate">
         <TabsList>
@@ -55,7 +55,7 @@ export function TokenPricingPage() {
           <TabsTrigger value="courses">Course pricing</TabsTrigger>
           <TabsTrigger value="topup">Top-up limits</TabsTrigger>
           <TabsTrigger value="bonus">Bonus campaigns</TabsTrigger>
-          <TabsTrigger value="audit">Audit</TabsTrigger>
+          <TabsTrigger value="audit">Change history</TabsTrigger>
         </TabsList>
         <TabsContent value="packs">
           <PacksTab />
@@ -111,10 +111,9 @@ function CoursesTab() {
   return (
     <Card>
       <CardHeader title="Course token pricing" description="Set a whole-course unlock price, or price individual lectures. Learners unlock with tokens." />
-      <div className="p-4">
-        <div className="relative max-w-sm">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search courses…" className="pl-9" aria-label="Search courses" />
+      <div className="p-5">
+        <div className="max-w-sm">
+          <Input icon={<Search />} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search courses…" aria-label="Search courses" />
         </div>
         {courses.isLoading ? (
           <Skeleton className="mt-4 h-48 rounded-lg" />
@@ -124,13 +123,14 @@ function CoursesTab() {
           <EmptyState className="mt-4" icon={<Coins />} title="No courses found" body="Try a different search." />
         ) : (
           <>
-          <Table className="mt-4">
+          <div className="-mx-5 mt-4 border-t border-border">
+          <Table>
             <thead>
               <Tr>
                 <Th>Course</Th>
                 <Th>Mode</Th>
-                <Th>Full-course price</Th>
-                <Th>Lectures priced</Th>
+                <Th className="text-right">Full-course price</Th>
+                <Th className="text-right">Lectures priced</Th>
                 <Th />
               </Tr>
             </thead>
@@ -139,8 +139,8 @@ function CoursesTab() {
                 <Tr key={c.id}>
                   <Td className="font-medium">{c.title}</Td>
                   <Td><Badge tone="neutral">{MODE_LABEL[c.token_pricing_mode] ?? c.token_pricing_mode}</Badge></Td>
-                  <Td className="tabular-nums">{c.full_course_token_price != null ? `${count(c.full_course_token_price)} tokens` : <span className="text-muted">—</span>}</Td>
-                  <Td className="tabular-nums">{c.lectures_priced_count}{c.materials_priced_count ? ` (+${c.materials_priced_count} materials)` : ''}</Td>
+                  <Td className="text-right tabular-nums">{c.full_course_token_price != null ? `${count(c.full_course_token_price)} tokens` : <span className="text-muted">—</span>}</Td>
+                  <Td className="text-right tabular-nums">{c.lectures_priced_count}{c.materials_priced_count ? ` (+${c.materials_priced_count} materials)` : ''}</Td>
                   <Td className="text-right">
                     <Button size="sm" variant="secondary" onClick={() => setSelected(c.id)}>Manage</Button>
                   </Td>
@@ -148,6 +148,7 @@ function CoursesTab() {
               ))}
             </tbody>
           </Table>
+          </div>
           <LoadMore shown={rows.length} noun="courses" hasMore={!!courses.hasNextPage} loading={courses.isFetchingNextPage} onMore={() => void courses.fetchNextPage()} />
           </>
         )}
@@ -193,8 +194,8 @@ function CourseEditor({ courseId, onBack }: { courseId: string; onBack: () => vo
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between">
+    <div className="grid gap-6">
+      <div>
         <Button variant="ghost" size="sm" onClick={onBack}><ArrowLeft /> Back to courses</Button>
       </div>
 
@@ -206,31 +207,31 @@ function CourseEditor({ courseId, onBack }: { courseId: string; onBack: () => vo
         <>
           <Card>
             <CardHeader title={d.title} description="Whole-course unlock and pricing mode." />
-            <div className="grid gap-4 p-4">
+            <div className="grid gap-4 p-5">
               <Field label="Reason (required for every change)" hint={needReason ? 'Enter at least 3 characters to enable Save, Review, Apply, and component pricing.' : 'Recorded in the audit trail.'}>
                 {(p) => <Input {...p} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why are you changing this?" />}
               </Field>
               <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <div className="flex items-end gap-2">
+                <div className="grid min-w-0 gap-1.5">
+                  <div className="flex items-end gap-2 [&>*:first-child]:min-w-0 [&>*:first-child]:flex-1">
                     <Field label="Full-course unlock price (tokens)" hint="Blank = not sold whole for tokens. Use a whole number.">
                       {(p) => <Input {...p} type="number" min="0" step="1" value={fullPrice} onChange={(e) => setFullPriceDraft(e.target.value)} placeholder="e.g. 500" />}
                     </Field>
                     <Button disabled={patch.isPending || needReason || !fullPriceValid} onClick={() => saveCourse({ full_course_token_price: fullPriceValue })}>Save</Button>
                   </div>
                   {fair ? (
-                    <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-                      <Info className="size-3.5" />
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+                      <Info className="size-3.5 shrink-0" aria-hidden />
                       Cash £{(fair.gbp_minor / 100).toFixed(2)} ≈ <strong className="text-text">{count(fair.fair)}</strong> tokens. Max {count(fair.cap)}.
-                      <button type="button" className="font-medium text-primary hover:underline" onClick={() => setFullPriceDraft(String(fair.suggested))}>
+                      <button type="button" className="rounded-sm font-medium text-primary hover:underline focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none" onClick={() => setFullPriceDraft(String(fair.suggested))}>
                         Suggest {count(fair.suggested)}
                       </button>
                     </p>
                   ) : (
-                    <p className="mt-1.5 text-xs text-muted">Set a cash price and token rate to get a fair-price suggestion.</p>
+                    <p className="text-xs text-muted">Set a cash price and token rate to get a fair-price suggestion.</p>
                   )}
                 </div>
-                <div className="flex items-end gap-2">
+                <div className="flex min-w-0 items-end gap-2 [&>*:first-child]:min-w-0 [&>*:first-child]:flex-1">
                   <Field label="Per-lecture pricing mode">
                     {(p) => (
                       <NativeSelect {...p} value={mode || d.token_pricing_mode} onChange={(e) => setMode(e.target.value)}>
@@ -292,50 +293,50 @@ function DistributeCard({ courseId, reason, needReason, fair }: { courseId: stri
   return (
     <Card>
       <CardHeader title="Distribute a course token budget" description="Choose which learning components are sold, review the exact allocation, then apply it." />
-      <div className="grid gap-4 p-4">
+      <div className="grid gap-4 p-5">
         <div className="flex flex-wrap items-end gap-3">
           <Field label="Total tokens for the course">
-            {(p) => <Input {...p} type="number" min="0" step="1" value={total} onChange={(e) => { setTotal(e.target.value); setPreview(null) }} placeholder={fair ? String(fair.suggested) : 'e.g. 1000'} className="max-w-[12rem]" />}
+            {(p) => <Input {...p} type="number" min="0" step="1" value={total} onChange={(e) => { setTotal(e.target.value); setPreview(null) }} placeholder={fair ? String(fair.suggested) : 'e.g. 1000'} className="max-w-48" />}
           </Field>
-          <label className="flex items-center gap-2 pb-2 text-sm">
+          <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm">
             <Checkbox checked={useDuration} onCheckedChange={(v) => { setUseDuration(!!v); setPreview(null) }} /> Weight video/live items by duration
           </label>
           <Button variant="secondary" loading={distribute.isPending} disabled={needReason || !availableKinds.length} onClick={() => run(true)}><Wand2 /> Review allocation</Button>
           <Button loading={distribute.isPending} disabled={needReason || !preview} onClick={() => run(false)}>Apply</Button>
         </div>
-        <div>
-          <p className="mb-2 text-sm font-medium">Include in this distribution</p>
+        <div className="grid gap-2">
+          <p className="text-sm font-medium">Include in this distribution</p>
           <div className="flex flex-wrap gap-2">
             {availableKinds.map((kind) => {
               const meta = COMPONENT_META[kind]
               const Icon = meta?.Icon ?? BookOpen
               const selected = includedKinds.includes(kind)
-              return <label key={kind} className="flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm">
+              return <label key={kind} className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm transition-colors duration-150 hover:bg-surface-2">
                 <Checkbox checked={selected} onCheckedChange={() => toggleKind(kind)} />
-                <Icon className="size-4 text-muted" /> {componentLabel(kind)}
+                <Icon className="size-4 text-muted" aria-hidden /> {componentLabel(kind)}
               </label>
             })}
           </div>
-          <p className="mt-2 text-xs text-muted">Unchecked component types are not repriced; their current token prices stay as they are.</p>
+          <p className="text-xs text-muted">Unchecked component types are not repriced; their current token prices stay as they are.</p>
         </div>
         {fair ? (
-          <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted">
-            <Info className="size-3.5" /> Fair total ≈ {count(fair.fair)} tokens (max {count(fair.cap)}).
-            <button type="button" className="font-medium text-primary hover:underline" onClick={() => { setTotal(String(fair.suggested)); setPreview(null) }}>Use suggested {count(fair.suggested)}</button>
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+            <Info className="size-3.5 shrink-0" aria-hidden /> Fair total ≈ {count(fair.fair)} tokens (max {count(fair.cap)}).
+            <button type="button" className="rounded-sm font-medium text-primary hover:underline focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none" onClick={() => { setTotal(String(fair.suggested)); setPreview(null) }}>Use suggested {count(fair.suggested)}</button>
           </p>
         ) : null}
         {preview ? (
-          <div className="overflow-x-auto">
+          <div className="overflow-hidden rounded-lg border border-border">
             <Table>
               <thead>
-                <Tr><Th>Component</Th><Th>Current</Th><Th>New price</Th></Tr>
+                <Tr><Th>Component</Th><Th className="text-right">Current</Th><Th className="text-right">New price</Th></Tr>
               </thead>
               <tbody>
                 {preview.map((r) => (
                   <Tr key={r.lecture_id}>
-                    <Td><span className="font-medium">{r.title}</span><span className="ml-2 text-xs text-muted">{componentLabel(r.kind)}{r.duration_min ? ` · ${r.duration_min} min` : ''}</span></Td>
-                    <Td className="tabular-nums text-muted">{r.current_price != null ? count(r.current_price) : '—'}</Td>
-                    <Td className="tabular-nums font-medium">{count(r.allocated_price)}</Td>
+                    <Td><span className="font-medium">{r.title}</span><span className="ml-2 text-xs text-muted">{componentLabel(r.kind)}{r.duration_min ? `, ${r.duration_min} min` : ''}</span></Td>
+                    <Td className="text-right tabular-nums text-muted">{r.current_price != null ? count(r.current_price) : '—'}</Td>
+                    <Td className="text-right font-medium tabular-nums">{count(r.allocated_price)}</Td>
                   </Tr>
                 ))}
               </tbody>
@@ -418,22 +419,23 @@ function LecturesCard({ courseId: _courseId, detail, reason, needReason, fullPri
     }
   }
 
-  if (!detail.sections.length) return <Card><CardHeader title="Lectures" /><p className="p-4 text-sm text-muted">This course has no published lectures to price.</p></Card>
+  if (!detail.sections.length) return <Card><CardHeader title="Lectures" /><p className="p-5 text-sm text-muted">This course has no published lectures to price.</p></Card>
 
   return (
     <Card>
       <CardHeader title="Component prices" description="Edit one component at a time or save all changed prices together." action={<Button size="sm" variant="secondary" loading={savingAll} disabled={needReason || dirty.length === 0 || savingAll} onClick={() => void saveAll()}>Save all{dirty.length ? ` (${dirty.length})` : ''}</Button>} />
-      <div className="space-y-4 p-4">
+      <div className="grid gap-4 p-5">
         {needReason ? <p className="rounded-md bg-warning-soft px-3 py-2 text-xs text-warning">Enter a reason with at least 3 characters in the section above to enable pricing changes.</p> : null}
         {underfull ? (
           <p className="flex items-center gap-2 rounded-md bg-warning-soft px-3 py-2 text-sm text-warning">
-            <Info className="size-4 shrink-0" />
-            The lectures add up to {count(lectureSum)} tokens — cheaper than the whole-course price ({count(fullPrice!)}). Learners could unlock everything lecture-by-lecture for less than the bundle.
+            <Info className="size-4 shrink-0" aria-hidden />
+            <span className="min-w-0">The lectures add up to {count(lectureSum)} tokens — cheaper than the whole-course price ({count(fullPrice!)}). Learners could unlock everything lecture-by-lecture for less than the bundle.</span>
           </p>
         ) : null}
         {detail.sections.map((s) => (
-          <div key={s.id}>
-            <p className="mb-2 text-sm font-semibold">{s.title}</p>
+          <div key={s.id} className="grid gap-2">
+            <p className="text-sm font-semibold">{s.title}</p>
+            <div className="overflow-hidden rounded-lg border border-border">
             <Table>
               <tbody>
                 {s.lectures.flatMap((l) => {
@@ -441,7 +443,7 @@ function LecturesCard({ courseId: _courseId, detail, reason, needReason, fullPri
                   const Icon = meta?.Icon ?? BookOpen
                   return [
                   <Tr key={l.id}>
-                    <Td className="font-medium"><span className="inline-flex items-center gap-2"><Icon className="size-4 text-muted" />{l.title}</span><span className="ml-2 text-xs font-normal text-muted">{componentLabel(l.kind)}{l.duration_min ? ` · ${l.duration_min} min` : ''}</span>{l.is_free_preview ? <Badge tone="info" className="ml-2">Free preview</Badge> : null}</Td>
+                    <Td className="font-medium"><span className="inline-flex items-center gap-2"><Icon className="size-4 shrink-0 text-muted" aria-hidden />{l.title}</span><span className="ml-2 text-xs font-normal text-muted">{componentLabel(l.kind)}{l.duration_min ? `, ${l.duration_min} min` : ''}</span>{l.is_free_preview ? <Badge tone="info" className="ml-2">Free preview</Badge> : null}</Td>
                     <Td className="w-40">
                       <Input
                         type="number"
@@ -458,7 +460,7 @@ function LecturesCard({ courseId: _courseId, detail, reason, needReason, fullPri
                   </Tr>
                   , ...l.materials.map((m) => (
                     <Tr key={m.id}>
-                      <Td className="pl-9 text-sm text-muted"><span className="inline-flex items-center gap-2"><Download className="size-3.5" />{m.title}</span><span className="ml-2 text-xs">Attached material</span></Td>
+                      <Td className="pl-9 text-sm text-muted"><span className="inline-flex items-center gap-2"><Download className="size-3.5 shrink-0" aria-hidden />{m.title}</span><span className="ml-2 text-xs">Attached material</span></Td>
                       <Td className="w-40"><Input type="number" min="0" aria-label={`Token price for ${m.title}`} value={drafts[m.id] ?? (m.token_price != null ? String(m.token_price) : '')} onChange={(e) => setDrafts((d) => ({ ...d, [m.id]: e.target.value }))} placeholder="—" /></Td>
                       <Td className="w-24 text-right"><Button size="sm" variant="secondary" loading={patchMaterial.isPending} disabled={needReason || savingAll || !dirty.some((item) => item.id === m.id)} onClick={() => saveMaterial(m.id, m.token_price)}>Save</Button></Td>
                     </Tr>
@@ -466,6 +468,7 @@ function LecturesCard({ courseId: _courseId, detail, reason, needReason, fullPri
                 })}
               </tbody>
             </Table>
+            </div>
           </div>
         ))}
       </div>
@@ -485,19 +488,19 @@ function PacksTab() {
 
   return (
     <Card>
-      <CardHeader title="Token packs" action={<PackDialog initial={edit} onClose={() => setEdit(undefined)} trigger={<Button size="sm"><Plus /> New pack</Button>} />} />
+      <CardHeader title="Token packs" description="Fixed bundles of tokens learners can buy." action={<PackDialog initial={edit} onClose={() => setEdit(undefined)} trigger={<Button size="sm"><Plus /> New pack</Button>} />} />
       {!packs.data?.length ? (
-        <EmptyState className="m-4" icon={<Coins />} title="No packs yet" body="Create a pack learners can buy." />
+        <EmptyState className="m-5" icon={<Coins />} title="No packs yet" body="Create a pack learners can buy." />
       ) : (
-        <div className="overflow-x-auto">
+        <div className="mt-3">
           <Table>
             <thead>
               <Tr>
                 <Th>Name</Th>
-                <Th>Tokens</Th>
-                <Th>Price (GBP)</Th>
+                <Th className="text-right">Tokens</Th>
+                <Th className="text-right">Price (GBP)</Th>
                 <Th>Active</Th>
-                <Th>Order</Th>
+                <Th className="text-right">Order</Th>
                 <Th />
               </Tr>
             </thead>
@@ -505,12 +508,12 @@ function PacksTab() {
               {packs.data.map((p) => (
                 <Tr key={p.id}>
                   <Td className="font-medium">{p.name}</Td>
-                  <Td className="tabular-nums">{count(p.token_amount)}</Td>
-                  <Td className="tabular-nums">£{(p.price_gbp_minor / 100).toFixed(2)}</Td>
+                  <Td className="text-right tabular-nums">{count(p.token_amount)}</Td>
+                  <Td className="text-right tabular-nums">£{(p.price_gbp_minor / 100).toFixed(2)}</Td>
                   <Td>
                     <Badge tone={p.is_active ? 'success' : 'neutral'}>{p.is_active ? 'Active' : 'Hidden'}</Badge>
                   </Td>
-                  <Td className="tabular-nums">{p.sort_order}</Td>
+                  <Td className="text-right tabular-nums">{p.sort_order}</Td>
                   <Td className="text-right">
                     <div className="flex justify-end gap-1">
                       <PackDialog
@@ -576,26 +579,26 @@ function PackDialog({ initial, trigger, onClose }: { initial?: PackBody & { id?:
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent title={initial?.id ? 'Edit pack' : 'New token pack'}>
-        <div className="space-y-4">
+      <DialogContent size="sm" title={initial?.id ? 'Edit pack' : 'New token pack'}>
+        <div className="grid gap-4">
           <Field label="Name">{(p) => <Input {...p} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Starter pack" />}</Field>
           <Field label="Tokens">{(p) => <Input {...p} type="number" min="1" value={tokens} onChange={(e) => setTokens(e.target.value)} />}</Field>
           <Field label="Price (GBP)" hint="GBP is the base price. Other currencies use the configured exchange rates.">
             {(p) => (
               <div className="relative">
-                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted">£</span>
+                <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" aria-hidden>£</span>
                 <Input {...p} className="pl-8" type="number" min="0.01" step="0.01" inputMode="decimal" value={priceGbp} onChange={(e) => setPriceGbp(e.target.value)} placeholder="e.g. 10.00" />
               </div>
             )}
           </Field>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 items-end gap-4">
             <Field label="Sort order">{(p) => <Input {...p} type="number" value={order} onChange={(e) => setOrder(e.target.value)} />}</Field>
-            <label className="mt-7 flex items-center gap-2 text-sm">
+            <label className="flex h-10 cursor-pointer items-center gap-2 text-sm">
               <Checkbox checked={active} onCheckedChange={(v) => setActive(v === true)} /> Active
             </label>
           </div>
           <Field label="Reason (required)" hint="At least 3 characters. This is recorded in the audit trail.">{(p) => <Input {...p} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why this change?" />}</Field>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <DialogClose asChild>
               <Button variant="secondary">Cancel</Button>
             </DialogClose>
@@ -641,17 +644,17 @@ function RatesTab() {
       <Card>
         <CardHeader title="Token value history" description="The GBP value learners and top-ups use after each confirmed change." />
         {rates.isLoading ? (
-          <Skeleton className="m-4 h-32 rounded-lg" />
+          <Skeleton className="m-5 h-32 rounded-lg" />
         ) : rates.error ? (
           <ErrorState message="Couldn't load rates." onRetry={() => void rates.refetch()} />
         ) : !rates.data?.length ? (
-          <EmptyState className="m-4" icon={<Coins />} title="No rate set" body="Custom top-ups are unavailable to learners until a rate exists." />
+          <EmptyState className="m-5" icon={<Coins />} title="No rate set" body="Custom top-ups are unavailable to learners until a rate exists." />
         ) : (
-          <div className="overflow-x-auto">
+          <div className="mt-3">
             <Table>
               <thead>
                 <Tr>
-                  <Th>Price per token (GBP)</Th>
+                  <Th className="text-right">Price per token (GBP)</Th>
                   <Th>Effective from</Th>
                   <Th>Until</Th>
                   <Th>Status</Th>
@@ -660,7 +663,7 @@ function RatesTab() {
               <tbody>
                 {rates.data.map((r) => (
                   <Tr key={r.id}>
-                    <Td className="tabular-nums">£{(0.01 / Number(r.tokens_per_gbp_minor)).toFixed(4)}</Td>
+                    <Td className="text-right tabular-nums">£{(0.01 / Number(r.tokens_per_gbp_minor)).toFixed(4)}</Td>
                     <Td className="whitespace-nowrap text-muted">{dateTime(r.effective_from)}</Td>
                     <Td className="whitespace-nowrap text-muted">{r.effective_to ? dateTime(r.effective_to) : '—'}</Td>
                     <Td>{r.is_current ? <Badge tone="success">Current</Badge> : <Badge tone="neutral">Scheduled/past</Badge>}</Td>
@@ -673,7 +676,7 @@ function RatesTab() {
       </Card>
       <Card>
         <CardHeader title="Set token value" description="Changes apply as soon as you confirm. GBP is the base currency." />
-        <div className="space-y-4 p-4">
+        <div className="grid justify-items-start gap-4 p-5 [&>*]:w-full [&>button]:w-auto">
           <Field label="Price for 1 token (GBP)" hint={tokensPerPenny > 0 ? `That is approximately ${tokensPerPenny} tokens per £0.01.` : 'For example, £0.0005 means 20 tokens per penny.'}>{(p) => <Input {...p} type="number" step="0.0001" min="0.0001" value={priceGbp} onChange={(e) => setPriceGbp(e.target.value)} placeholder="0.0005" />}</Field>
           <Field label="Notes (optional)">{(p) => <Input {...p} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional context for this price" />}</Field>
           <Field label="Reason (required)" hint="At least 3 characters. This change is audited.">{(p) => <Input {...p} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why are you changing the token value?" />}</Field>
@@ -729,19 +732,19 @@ function TopUpTab() {
       <Card>
         <CardHeader title="Top-up limits" description="The smallest and largest custom top-up a learner can pay in each currency." />
         {policies.isLoading ? (
-          <Skeleton className="m-4 h-32 rounded-lg" />
+          <Skeleton className="m-5 h-32 rounded-lg" />
         ) : policies.error ? (
           <ErrorState message="We couldn't load the top-up limits." onRetry={() => void policies.refetch()} />
         ) : !policies.data?.length ? (
-          <EmptyState className="m-4" icon={<Info />} title="No policies configured" body="Without a policy, a currency has no custom-top-up limits." />
+          <EmptyState className="m-5" icon={<Info />} title="No policies configured" body="Without a policy, a currency has no custom-top-up limits." />
         ) : (
-          <div className="overflow-x-auto">
+          <div className="mt-3">
             <Table>
               <thead>
                 <Tr>
                   <Th>Currency</Th>
-                  <Th>Smallest top-up</Th>
-                  <Th>Largest top-up</Th>
+                  <Th className="text-right">Smallest top-up</Th>
+                  <Th className="text-right">Largest top-up</Th>
                   <Th>Status</Th>
                 </Tr>
               </thead>
@@ -749,8 +752,8 @@ function TopUpTab() {
                 {policies.data.map((p) => (
                   <Tr key={p.id}>
                     <Td className="font-medium">{p.currency}</Td>
-                    <Td className="tabular-nums">{fmt(p.min_minor, p.currency)}</Td>
-                    <Td className="tabular-nums">{fmt(p.max_minor, p.currency)}</Td>
+                    <Td className="text-right tabular-nums">{fmt(p.min_minor, p.currency)}</Td>
+                    <Td className="text-right tabular-nums">{fmt(p.max_minor, p.currency)}</Td>
                     <Td>{p.is_active ? <Badge tone="success">Active</Badge> : <Badge tone="neutral">Off</Badge>}</Td>
                   </Tr>
                 ))}
@@ -761,13 +764,13 @@ function TopUpTab() {
       </Card>
       <Card>
         <CardHeader title="Set a policy" description="Saving replaces the policy for that currency." />
-        <div className="space-y-4 p-4">
+        <div className="grid justify-items-start gap-4 p-5 [&>*]:w-full [&>button]:w-auto">
           <Field label="Currency (ISO code)">{(p) => <Input {...p} value={currency} onChange={(e) => { setCurrency(e.target.value.toUpperCase()); setMinDraft(null); setMaxDraft(null); setActiveDraft(null) }} maxLength={3} />}</Field>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
             <Field label={`Smallest top-up (${currency || 'amount'})`}>{(p) => <Input {...p} inputMode="decimal" value={min} onChange={(e) => setMinDraft(e.target.value)} placeholder={exponent ? '5.00' : '500'} />}</Field>
             <Field label={`Largest top-up (${currency || 'amount'})`}>{(p) => <Input {...p} inputMode="decimal" value={max} onChange={(e) => setMaxDraft(e.target.value)} placeholder={exponent ? '200.00' : '20000'} />}</Field>
           </div>
-          <label className="flex items-center gap-2 text-sm">
+          <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm">
             <Checkbox checked={active} onCheckedChange={(v) => setActiveDraft(v === true)} /> Active
           </label>
           <Field label="Reason (required)" hint="At least 3 characters. This change is audited.">{(p) => <Input {...p} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why are you changing this limit?" />}</Field>
@@ -824,11 +827,11 @@ function BonusTab() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="grid gap-6">
       <Card className="border-warning/40 bg-warning-soft/30">
-        <div className="flex items-start gap-3 p-4 text-sm">
-          <Info className="mt-0.5 size-4 shrink-0 text-warning" />
-          <p>
+        <div className="flex items-start gap-3 p-5 text-sm">
+          <Info className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+          <p className="min-w-0">
             <strong>Activation is not available yet.</strong> How bonus tokens are paid for hasn't been agreed yet, so every campaign stays switched off. You can draft
             campaigns here; they won't grant tokens until a funding model is set.
           </p>
@@ -836,19 +839,19 @@ function BonusTab() {
       </Card>
 
       <Card>
-        <CardHeader title="Campaigns" />
+        <CardHeader title="Bonus campaigns" description="Extra tokens given with a pack for a limited time." />
         {campaigns.isLoading ? (
-          <Skeleton className="m-4 h-32 rounded-lg" />
+          <Skeleton className="m-5 h-32 rounded-lg" />
         ) : !campaigns.data?.length ? (
-          <EmptyState className="m-4" icon={<Gift />} title="No campaigns" body="Draft a bonus campaign below." />
+          <EmptyState className="m-5" icon={<Gift />} title="No campaigns yet" body="Draft a bonus campaign below." />
         ) : (
-          <div className="overflow-x-auto">
+          <div className="mt-3">
             <Table>
               <thead>
                 <Tr>
                   <Th>Name</Th>
                   <Th>Trigger</Th>
-                  <Th>Bonus</Th>
+                  <Th className="text-right">Bonus</Th>
                   <Th>Window</Th>
                   <Th>Status</Th>
                 </Tr>
@@ -858,7 +861,7 @@ function BonusTab() {
                   <Tr key={c.id}>
                     <Td className="font-medium">{c.name}</Td>
                     <Td>{CONDITION_LABEL[c.condition_type] ?? c.condition_type.replace(/_/g, ' ')}</Td>
-                    <Td className="tabular-nums">{c.bonus_tokens ? `${count(c.bonus_tokens)} tokens` : c.bonus_percent ? `${c.bonus_percent}%` : '—'}</Td>
+                    <Td className="text-right tabular-nums">{c.bonus_tokens ? `${count(c.bonus_tokens)} tokens` : c.bonus_percent ? `${c.bonus_percent}%` : '—'}</Td>
                     <Td className="whitespace-nowrap text-muted">
                       {dateTime(c.starts_at)} → {dateTime(c.ends_at)}
                     </Td>
@@ -873,14 +876,14 @@ function BonusTab() {
 
       <Card>
         <CardHeader title="Draft a campaign" description="Saved switched off until bonus-token funding is agreed." />
-        <div className="grid gap-4 p-4 sm:grid-cols-2">
+        <div className="grid gap-4 p-5 sm:grid-cols-2">
           <Field label="Name">{(p) => <Input {...p} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
           <Field label="Bonus tokens">{(p) => <Input {...p} type="number" min="1" value={tokens} onChange={(e) => setTokens(e.target.value)} />}</Field>
           <Field label="Starts">{(p) => <Input {...p} type="datetime-local" value={starts} onChange={(e) => setStarts(e.target.value)} />}</Field>
           <Field label="Ends">{(p) => <Input {...p} type="datetime-local" value={ends} onChange={(e) => setEnds(e.target.value)} />}</Field>
-          <div className="sm:col-span-2">
+          <div className="grid gap-1.5 sm:col-span-2">
           <Field label="Reason (required)" hint="At least 3 characters. Drafts stay inactive until the funding model is approved.">{(p) => <Input {...p} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why create this draft?" />}</Field>
-          {starts && ends && !dateRangeValid ? <p className="sm:col-span-2 text-xs text-danger">The end date must be after the start date.</p> : null}
+          {starts && ends && !dateRangeValid ? <p role="alert" className="text-xs text-danger">The end date must be after the start date.</p> : null}
           </div>
           <div className="sm:col-span-2">
             <Button disabled={!valid} loading={create.isPending} onClick={submit}>
@@ -962,11 +965,11 @@ function AuditTab() {
   const pages = audit.data ? Math.max(1, Math.ceil(audit.data.total / audit.data.page_size)) : 1
   return (
     <Card>
-      <CardHeader title="Audit trail" description="Every token-pricing change, newest first." />
+      <CardHeader title="Change history" description="Every token pricing change, who made it and why, newest first." />
       {!audit.data?.items.length ? (
-        <EmptyState className="m-4" icon={<Info />} title="Nothing yet" body="Pricing changes will appear here." />
+        <EmptyState className="m-5" icon={<Info />} title="No changes yet" body="Each pricing change is listed here with its reason." />
       ) : (
-        <div className="overflow-x-auto">
+        <div className="mt-3">
           <Table>
             <thead>
               <Tr>
@@ -982,15 +985,15 @@ function AuditTab() {
                   <Td className="whitespace-nowrap text-muted">{dateTime(a.created_at)}</Td>
                   <Td className="font-medium">{AUDIT_ACTION_LABELS[a.action] ?? a.action.replaceAll('.', ' ').replaceAll('_', ' ')}</Td>
                   <Td className="font-medium">{a.target_name}</Td>
-                  <Td className="max-w-md">
+                  <Td className="max-w-md py-3">
                     <p className="text-sm text-muted">Reason: {String(a.data.reason ?? 'No reason recorded')}</p>
                     <details className="mt-2 text-xs text-muted">
-                      <summary className="inline-flex cursor-pointer items-center rounded-full border px-3 py-1.5 font-medium hover:border-primary hover:text-text">View changes</summary>
+                      <summary className="inline-flex cursor-pointer items-center rounded-full border border-border px-3 py-1.5 font-medium transition-colors duration-150 hover:border-primary hover:text-text focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">View changes</summary>
                       <div className="mt-3 grid gap-2 sm:grid-cols-2">
                         {auditChanges(a.data as Record<string, unknown>, a.action).map((change, index) => (
-                          <div key={`${change.label}-${index}`} className="rounded-lg border bg-surface-2 p-3">
+                          <div key={`${change.label}-${index}`} className="rounded-lg border border-border bg-surface-2 p-3">
                             <p className="font-medium capitalize text-text">{change.label}</p>
-                            {change.before ? <p className="mt-2 text-muted">{change.before} <span className="px-1 text-primary">→</span> <span className="font-semibold text-text">{change.after}</span></p> : <p className="mt-2 text-text">{change.after}</p>}
+                            {change.before ? <p className="mt-1 text-muted">{change.before} <span className="px-1 text-primary">→</span> <span className="font-semibold text-text">{change.after}</span></p> : <p className="mt-1 text-text">{change.after}</p>}
                           </div>
                         ))}
                       </div>
@@ -1002,8 +1005,8 @@ function AuditTab() {
           </Table>
         </div>
       )}
-      <div className="flex items-center justify-between p-4 text-sm">
-        <span className="text-muted">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3 text-sm">
+        <span className="text-muted tabular-nums">
           Page {page} of {pages}
         </span>
         <div className="flex gap-2">

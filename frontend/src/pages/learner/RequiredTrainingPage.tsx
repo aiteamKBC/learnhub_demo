@@ -20,7 +20,7 @@ function Company({ orgId, name }: { orgId: string; name: string }) {
   return (
     <section className="mb-8">
       <div className="mb-3 flex items-center gap-2">
-        <Building2 className="size-4 text-muted" />
+        <Building2 className="size-4 shrink-0 text-muted" />
         <h2 className="text-base font-semibold">{name}</h2>
         {q.data ? (
           <span className="text-sm text-muted tabular">
@@ -33,7 +33,7 @@ function Company({ orgId, name }: { orgId: string; name: string }) {
       ) : q.isLoading ? (
         <div className="grid gap-3">
           {[0, 1].map((i) => (
-            <Skeleton key={i} className="h-20 rounded-xl" />
+            <Skeleton key={i} className="h-20 rounded-lg" />
           ))}
         </div>
       ) : !items.length ? (
@@ -46,18 +46,18 @@ function Company({ orgId, name }: { orgId: string; name: string }) {
             const s = STATUS[r.status as StatusKey] ?? STATUS.not_started
             const finished = r.status === 'compliant' || r.status === 'exempt'
             return (
-              <li key={r.status_id} className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm sm:flex-row sm:items-center">
+              <li key={r.status_id} className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 shadow-sm sm:flex-row sm:items-center">
                 <span className="hidden h-12 w-1.5 shrink-0 rounded-full sm:block" style={{ background: s.color }} aria-hidden />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-medium">{r.requirement}</p>
+                    <p className="min-w-0 font-medium break-words">{r.requirement}</p>
                     <Badge tone={s.tone}>{s.label}</Badge>
                   </div>
                   <p className="mt-0.5 truncate text-sm text-muted">{r.course_title}</p>
                   <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
                     {r.due_at && !finished ? (
                       <span className="inline-flex items-center gap-1">
-                        <CalendarClock className="size-3.5" /> Due {shortDate(r.due_at)} ({relativeDate(r.due_at)})
+                        <CalendarClock className="size-3.5 shrink-0" /> Due {shortDate(r.due_at)} ({relativeDate(r.due_at)})
                       </span>
                     ) : null}
                     {r.completed_at ? <span>Completed {shortDate(r.completed_at)}</span> : null}
@@ -89,7 +89,7 @@ export function RequiredTrainingPage() {
       <PageHeader title="Required training" description="Courses your company asks you to complete, with their deadlines and renewal dates." />
       {!orgs.length ? (
         <Card>
-          <EmptyState icon={<ClipboardCheck />} title="No company training" body="When an employer adds you to their LearnHub account, their required courses appear here." />
+          <EmptyState icon={<ClipboardCheck />} title="No company training" body="When your employer adds you to their company account, the courses they need you to complete appear here." />
         </Card>
       ) : (
         orgs.map((m) => <Company key={m.org_id} orgId={m.org_id} name={m.name} />)

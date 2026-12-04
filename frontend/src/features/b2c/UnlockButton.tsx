@@ -105,12 +105,12 @@ export function UnlockButton({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button size={size} className={className}>
-          <Coins /> Unlock · {count(tokenPrice)} {tokenPrice === 1 ? 'token' : 'tokens'}
+          <Coins /> Unlock for {count(tokenPrice)} {tokenPrice === 1 ? 'token' : 'tokens'}
         </Button>
       </DialogTrigger>
-      <DialogContent title={`Unlock this ${SCOPE_NOUN[scope]}?`} description={title}>
-        <div className="space-y-4">
-          <div className="rounded-lg border border-border bg-surface-2/50 p-4">
+      <DialogContent size="sm" title={`Unlock this ${SCOPE_NOUN[scope]}?`} description={title}>
+        <div className="grid gap-4">
+          <div className="rounded-lg border border-border bg-surface-2/50 px-4 py-3">
             <Row label="Cost" value={`${count(tokenPrice)} tokens`} strong />
             {known ? <Row label="Your balance" value={`${count(bal)} tokens`} /> : null}
             {affordable ? <Row label="After unlocking" value={`${count(after)} tokens`} /> : null}
@@ -119,21 +119,21 @@ export function UnlockButton({
           {!known ? (
             balance.isError ? (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
-                <span>We couldn't load your token balance.</span>
+                <span className="min-w-0">We couldn't load your token balance.</span>
                 <Button size="sm" variant="secondary" loading={balance.isFetching} onClick={() => void balance.refetch()}>
                   <RefreshCw /> Try again
                 </Button>
               </div>
             ) : (
-              <Skeleton className="h-9 rounded-md" />
+              <Skeleton className="h-10 rounded-md" />
             )
           ) : affordable ? (
             <>
               <p className="flex items-start gap-2 text-sm text-muted">
-                <Sparkles className="mt-0.5 size-4 shrink-0 text-primary" />
-                Tokens are spent oldest-expiring first. This can't be undone, and you won't be asked to pay for it again.
+                <Sparkles className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+                <span className="min-w-0">Tokens are spent oldest-expiring first. This can't be undone, and you won't be asked to pay for it again.</span>
               </p>
-              <div className="flex justify-end gap-2">
+              <div className="flex flex-wrap justify-end gap-2">
                 <DialogClose asChild>
                   <Button variant="secondary">Cancel</Button>
                 </DialogClose>
@@ -147,7 +147,7 @@ export function UnlockButton({
               <p className="rounded-md bg-warning-soft px-3 py-2 text-sm text-warning">
                 You need {count(tokenPrice - bal)} more {tokenPrice - bal === 1 ? 'token' : 'tokens'} to unlock this.
               </p>
-              <div className="flex justify-end gap-2">
+              <div className="flex flex-wrap justify-end gap-2">
                 <DialogClose asChild>
                   <Button variant="secondary">Cancel</Button>
                 </DialogClose>
@@ -167,9 +167,9 @@ export function UnlockButton({
 
 function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
-    <div className="flex items-center justify-between py-1 text-sm">
+    <div className="flex items-center justify-between gap-3 py-1 text-sm">
       <span className="text-muted">{label}</span>
-      <span className={strong ? 'font-semibold' : 'tabular-nums'}>{value}</span>
+      <span className={strong ? 'font-semibold tabular-nums' : 'tabular-nums'}>{value}</span>
     </div>
   )
 }

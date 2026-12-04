@@ -14,17 +14,19 @@ import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { type Me, useLogout, useMe } from '@/features/identity/auth'
 import { useWorkspace } from '@/features/identity/workspace'
 import { ROLE_LABEL, useAcceptInvitation, useInvitation } from '@/features/org/api'
+import { usePlatformName } from '@/features/platform/api'
 import { forgetInvite, pendingInvite, rememberInvite } from '@/lib/next'
 import { Link, useNavigate } from '@/lib/router'
 
 const article = (role: string) => (/^[aeiou]/i.test(ROLE_LABEL[role] ?? role) ? 'an' : 'a')
 
 function Shell({ children }: { children: React.ReactNode }) {
+  const platform = usePlatformName()
   return (
     <div className="relative isolate flex min-h-dvh flex-col bg-background">
       <Backdrop variant="aurora" height="100%" fade={false} />
       <div className="relative flex items-center justify-between px-5 pt-5 sm:px-10 sm:pt-8">
-        <Link to="/" aria-label="LearnHub home">
+        <Link to="/" aria-label={`${platform} home`}>
           <Logo />
         </Link>
         <ThemeToggle />
@@ -38,7 +40,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 
 function Problem({ title, body, children }: { title: string; body: string; children?: React.ReactNode }) {
   return (
-    <Card className="animate-reveal p-7 text-center">
+    <Card className="animate-reveal p-6 text-center sm:p-8">
       <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-warning-soft text-warning">
         <LinkIcon className="size-6" />
       </span>
@@ -58,6 +60,7 @@ export function InvitePage() {
   const invitation = useInvitation(token)
   const accept = useAcceptInvitation()
   const logout = useLogout()
+  const platform = usePlatformName()
   const [wrongAccount, setWrongAccount] = useState<string | null>(null)
   const [acceptFailed, setAcceptFailed] = useState(false)
   const acceptingToken = useRef<string | null>(null)
@@ -108,8 +111,8 @@ export function InvitePage() {
   if (invitation.isLoading || meLoading) {
     return (
       <Shell>
-        <Card className="p-7">
-          <Skeleton className="mx-auto size-14 rounded-xl" />
+        <Card className="p-6 sm:p-8">
+          <Skeleton className="mx-auto size-14 rounded-lg" />
           <Skeleton className="mx-auto mt-5 h-7 w-3/4" />
           <Skeleton className="mx-auto mt-3 h-4 w-2/3" />
           <Skeleton className="mt-8 h-11 w-full" />
@@ -123,9 +126,9 @@ export function InvitePage() {
     return (
       <Shell>
         {gone ? (
-          <Problem title="This invitation can't be used" body="It may have expired, been used already, or been cancelled. Ask the person who invited you to send a new one.">
+          <Problem title="This invitation can't be used" body="It has expired, been used already, or been cancelled. Ask the person who invited you to send a new one.">
             <Button asChild>
-              <Link to={me ? '/learn' : '/'}>{me ? 'Go to my learning' : 'Go to LearnHub'}</Link>
+              <Link to={me ? '/learn' : '/'}>{me ? 'Go to My learning' : `Go to ${platform}`}</Link>
             </Button>
           </Problem>
         ) : (
@@ -142,12 +145,12 @@ export function InvitePage() {
 
   return (
     <Shell>
-      <Card className="animate-reveal p-7">
+      <Card className="animate-reveal p-6 sm:p-8">
         <div className="text-center">
-          <span className="mx-auto flex size-14 items-center justify-center rounded-xl bg-primary-soft text-primary-soft-text">
+          <span className="mx-auto flex size-14 items-center justify-center rounded-lg bg-primary-soft text-primary-soft-text">
             <Building2 className="size-7" />
           </span>
-          <p className="mt-5 text-xs font-medium tracking-wide text-muted uppercase">You're invited</p>
+          <p className="mt-5 text-sm font-medium text-muted">You're invited</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight">{inv.org_name}</h1>
           <p className="mt-2 text-[15px] text-muted">
             You've been invited to join {inv.org_name} as {article(inv.role)} {roleName}.
@@ -162,7 +165,7 @@ export function InvitePage() {
 
         {me ? (
           <div className="mt-6 grid gap-3">
-            <div className="flex items-center gap-3 rounded-lg border border-border px-3.5 py-3 text-sm">
+            <div className="flex items-center gap-3 rounded-lg border border-border px-4 py-3 text-sm">
               <UserRound className="size-4 shrink-0 text-muted" />
               <span className="min-w-0">
                 Signed in as <span className="font-medium break-all">{me.email}</span>
@@ -170,7 +173,7 @@ export function InvitePage() {
             </div>
             {wrongAccount ? (
               <Button size="lg" loading={logout.isPending} onClick={() => logout.mutate(undefined, { onSettled: () => (forgetInvite(), setWrongAccount(null), navigate(`/login${next}`)) })}>
-                <LogOut /> Sign out and use another account
+                <LogOut /> Log out and use another account
               </Button>
             ) : acceptFailed ? (
               <Button size="lg" onClick={() => (acceptingToken.current = null, setAcceptFailed(false))}>
@@ -187,14 +190,14 @@ export function InvitePage() {
             <Button size="lg" asChild>
               {/* M25 (V5): a new account for running the company (owner, admin, manager) is a company account */}
               <Link to={inv.role === 'learner' ? `/signup${next}` : `/signup${next}&as=org`} onClick={() => rememberInvite(here)}>
-                Create an account
+                Create an account to accept
               </Link>
             </Button>
             <Button size="lg" variant="secondary" asChild>
-              <Link to={`/login${next}`}>I already have an account</Link>
+              <Link to={`/login${next}`}>Log in to accept</Link>
             </Button>
             <p className="text-center text-xs text-muted">
-              Use the invited email. New to LearnHub? Confirm it once, then return here and we’ll finish joining you. Already have an account? Sign in with your usual password; you don’t need to reset it just for this invitation.
+              Use the email address the invitation was sent to. If you're new, confirm your email once and we'll finish joining you. If you already have an account, log in with your usual password.
             </p>
           </div>
         )}

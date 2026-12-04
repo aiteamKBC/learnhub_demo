@@ -70,7 +70,7 @@ function BuySeats() {
           <Minus />
         </Button>
         <div className="text-center" aria-live="polite">
-          <p className="text-lg font-semibold tabular">{n} seats</p>
+          <p className="text-lg font-semibold tabular">{n} {n === 1 ? 'seat' : 'seats'}</p>
           <p className="text-xs text-muted tabular">
             {money(team.amount_minor * n, team.currency, team.exponent)} / {team.interval}
           </p>
@@ -83,7 +83,7 @@ function BuySeats() {
         loading={subscribe.isPending}
         onClick={() => org && subscribe.mutate({ planId: team.plan_id, currency: team.currency, seats: n, orgId: org.org_id }, { onSuccess: (r) => leavePage(r.checkout_url), onError: fail })}
       >
-        <CreditCard /> Buy {n} seats
+        <CreditCard /> Buy {n} {n === 1 ? 'seat' : 'seats'}
       </Button>
       <p className="text-xs text-muted">At least {MIN_SEATS} seats. You pay securely with Stripe.</p>
     </div>
@@ -127,7 +127,7 @@ function Subscription() {
                 <Settings2 /> Manage billing
               </Button>
             </div>
-            <p className="text-xs text-muted">Change the number of seats, your card or billing details in the billing portal.</p>
+            <p className="text-xs text-muted">Change the number of seats, your card or your billing details. It opens our payment partner's secure page.</p>
           </div>
         ) : (
           <div className="grid gap-5">
@@ -189,7 +189,7 @@ function Invoices() {
                       {i.hosted_url ? (
                         <Button variant="ghost" size="sm" asChild>
                           <a href={i.hosted_url} target="_blank" rel="noreferrer">
-                            <FileText /> View <ExternalLink className="text-subtle" />
+                            <FileText /> View invoice <ExternalLink className="text-subtle" />
                             <span className="sr-only">(opens in a new tab)</span>
                           </a>
                         </Button>
@@ -210,7 +210,7 @@ export function BillingPage() {
   const admin = useIsOrgAdmin()
   return (
     <>
-      <PageHeader title="Billing" description="Your plan, seats and invoices." />
+      <PageHeader title="Billing" description="Your plan, how many seats are in use, and your invoices." />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <div className="grid min-w-0 content-start gap-6">
           {admin ? (
@@ -228,11 +228,11 @@ export function BillingPage() {
           <Seats />
           <Card className="p-5">
             <p className="inline-flex items-center gap-2 text-sm font-medium">
-              <Users className="size-4 text-muted" /> Need more people?
+              <Users className="size-4 text-muted" /> Running out of seats?
             </p>
-            <p className="mt-1 text-sm text-muted">Removing someone frees their seat straight away.</p>
+            <p className="mt-1 text-sm text-muted">Removing someone who has left frees their seat straight away. To add seats, use Manage billing.</p>
             <Button variant="link" size="sm" className="mt-2" asChild>
-              <Link to="/business/people">Manage people</Link>
+              <Link to="/business/people">Go to people</Link>
             </Button>
           </Card>
         </div>

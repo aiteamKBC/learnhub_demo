@@ -1,13 +1,15 @@
-import { AlertCircle, ArrowDown, ArrowUp, Check, ChevronDown, Eye, EyeOff, GripVertical, Info, Layers, ListTree, MoreHorizontal, Pencil, Plus, Trash2, UploadCloud, X } from 'lucide-react'
+import { AlertCircle, ArrowDown, ArrowUp, BookmarkPlus, CalendarPlus, Check, ChevronDown, Eye, EyeOff, GripVertical, Info, Layers, ListTree, MoreHorizontal, Pencil, Plus, Trash2, UploadCloud, X } from 'lucide-react'
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from '@/components/ui/menu'
+import { useLibraryAccess } from '@/features/library/api'
 import { LECTURE_KINDS, useCurriculum, type StudioCourse, type StudioLecture, type StudioModule, type StudioSection } from '@/features/studio/api'
 import { cn } from '@/lib/cn'
 import { reducedMotion } from '@/lib/motion'
+import { InsertWeekDialog, SaveWeekDialog } from '@/pages/staff/curriculum/library/WeekDialogs'
 
 import { KIND_META, errText, kindMeta, moved, type LectureKind } from './shared'
 
@@ -254,7 +256,7 @@ export function CourseContent({ course, selectedId, highlight, onSelect, onAdd, 
         <div className="flex items-start gap-2.5">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-soft-text"><ListTree className="size-5" aria-hidden /></span>
           <div className="min-w-0">
-            <h2 className="text-[17px] font-semibold tracking-tight">{program ? 'Program content' : 'Course content'}</h2>
+            <h2 className="text-base font-semibold">{program ? 'Programme content' : 'Course content'}</h2>
             <p className="text-[13px] text-muted">
               {program
                 ? editable
@@ -334,7 +336,7 @@ export function CourseContent({ course, selectedId, highlight, onSelect, onAdd, 
       </Card>
 
       {editable ? (
-        <Card className="grid gap-2.5 bg-primary-soft/25 p-4">
+        <Card className="grid gap-3 bg-primary-soft/25 p-4">
           <h3 className="flex items-center gap-2 text-sm font-semibold"><Info className="size-4 text-primary" aria-hidden /> Tips</h3>
           <ul className="grid gap-2 text-[13px]">
             <Tip>{program ? 'Drag weeks and components to reorder them. Drop a week on another module to move it there.' : 'Drag and drop modules and lessons to reorder them.'}</Tip>
@@ -404,13 +406,16 @@ function ModuleHeader({ section: s, index, words, canUp, canDown, open, editable
   onError: (e: unknown) => void
 }) {
   const c = useCurriculum(courseId)
+  const library = useLibraryAccess()
+  const n = s.lectures.length
+  const canSave = library.weeks && !!s.module_id && n > 0 // M33: a programme week with components
+  const [saving, setSaving] = useState(false)
   const [renaming, setRenaming] = useState<string | null>(null)
   const rename = () => {
     const title = renaming?.trim()
     if (!title) return
     c.renameSection.mutate({ sectionId: s.id, title, description: s.description }, { onSuccess: () => setRenaming(null), onError })
   }
-  const n = s.lectures.length
 
   if (renaming !== null)
     return (
@@ -450,6 +455,10 @@ function ModuleHeader({ section: s, index, words, canUp, canDown, open, editable
         <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-muted tabular">{n} {n === 1 ? words.lecture.toLowerCase() : words.lectures}</span>
         <ChevronDown className={cn('size-4 shrink-0 text-muted transition-transform duration-200 motion-reduce:transition-none', open ? 'rotate-180' : '-rotate-90')} aria-hidden />
       </button>
+      {canSave && !editable ? (
+        <Button type="button" size="icon-sm" variant="ghost" aria-label={`Save ${s.title} as a week template`} title="Save as week template" onClick={() => setSaving(true)}><BookmarkPlus /></Button>
+      ) : null}
+      {canSave ? <SaveWeekDialog open={saving} onOpenChange={setSaving} sectionId={s.id} weekTitle={s.title} /> : null}
       {editable ? (
         <Menu>
           <MenuTrigger asChild>
@@ -457,6 +466,7 @@ function ModuleHeader({ section: s, index, words, canUp, canDown, open, editable
           </MenuTrigger>
           <MenuContent>
             <MenuItem onSelect={() => setRenaming(s.title)}><Pencil aria-hidden /> Rename</MenuItem>
+            {canSave ? <MenuItem onSelect={() => setSaving(true)}><BookmarkPlus aria-hidden /> Save as week template</MenuItem> : null}
             <MenuItem disabled={!canUp} onSelect={() => onMove(-1)}><ArrowUp aria-hidden /> Move up</MenuItem>
             <MenuItem disabled={!canDown} onSelect={() => onMove(1)}><ArrowDown aria-hidden /> Move down</MenuItem>
             {moveTargets?.length ? (
@@ -502,6 +512,8 @@ function ModuleGroup({ module: m, index, count, editable, courseId, weeks, rende
   onError: (e: unknown) => void
 }) {
   const c = useCurriculum(courseId)
+  const library = useLibraryAccess()
+  const [inserting, setInserting] = useState(false) // M33: a week from the Library
   const [renaming, setRenaming] = useState<string | null>(null)
   const [newWeek, setNewWeek] = useState<string | null>(null)
   const rename = () => {
@@ -509,7 +521,7 @@ function ModuleGroup({ module: m, index, count, editable, courseId, weeks, rende
     if (title) c.renameModule.mutate({ moduleId: m.id, title }, { onSuccess: () => setRenaming(null), onError })
   }
   return (
-    <li className="min-w-0 rounded-xl border border-border bg-surface-2/50 p-2">
+    <li className="min-w-0 rounded-lg border border-border bg-surface-2/50 p-2">
       {renaming !== null ? (
         <div className="flex min-w-0 items-center gap-1.5 p-1">
           <Input
@@ -534,7 +546,7 @@ function ModuleGroup({ module: m, index, count, editable, courseId, weeks, rende
         <div className="flex min-w-0 items-center gap-2 px-1.5 py-1">
           <Layers className="size-4 shrink-0 text-primary" aria-hidden />
           <h3 className="min-w-0 flex-1 text-sm font-semibold break-words">
-            <span className="mr-1 text-xs font-medium tracking-wide text-muted uppercase">Module {index + 1}</span> {m.title}
+            <span className="mr-1 text-xs font-medium text-muted">Module {index + 1}</span> {m.title}
           </h3>
           <span className="shrink-0 text-[11px] text-muted tabular">{weeks.length} {weeks.length === 1 ? 'week' : 'weeks'}</span>
           {editable ? (
@@ -544,6 +556,7 @@ function ModuleGroup({ module: m, index, count, editable, courseId, weeks, rende
               </MenuTrigger>
               <MenuContent>
                 <MenuItem onSelect={() => setRenaming(m.title)}><Pencil aria-hidden /> Rename</MenuItem>
+                {library.weeks ? <MenuItem onSelect={() => setInserting(true)}><CalendarPlus aria-hidden /> Insert a week template</MenuItem> : null}
                 <MenuItem disabled={index === 0} onSelect={() => onMove(-1)}><ArrowUp aria-hidden /> Move up</MenuItem>
                 <MenuItem disabled={index === count - 1} onSelect={() => onMove(1)}><ArrowDown aria-hidden /> Move down</MenuItem>
                 <MenuSeparator />
@@ -559,6 +572,7 @@ function ModuleGroup({ module: m, index, count, editable, courseId, weeks, rende
           ) : null}
         </div>
       )}
+      {editable && library.weeks ? <InsertWeekDialog open={inserting} onOpenChange={setInserting} courseId={courseId} moduleId={m.id} moduleTitle={m.title} /> : null}
       {weeks.length ? <ol className="mt-1.5 grid gap-2" aria-label={`Weeks in ${m.title}`}>{weeks.map(renderWeek)}</ol> : <p className="px-2 py-2 text-[13px] text-muted">No weeks yet.</p>}
       {editable ? (
         newWeek === null ? (
@@ -671,7 +685,7 @@ function LessonRow({ lecture: l, number, noun, program, first, last, editable, c
                 <span className="sr-only">, {warning}</span>
               </span>
             ) : null}
-            {preview ? <span className="shrink-0 rounded-full bg-primary px-1.5 py-px text-[10px] font-semibold text-on-primary">Free</span> : null}
+            {preview ? <span className="shrink-0 rounded-full bg-primary px-1.5 py-px text-[11px] font-semibold text-on-primary">Free</span> : null}
           </button>
           {editable ? (
             <Menu>

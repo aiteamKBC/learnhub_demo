@@ -31,6 +31,9 @@ class ConsoleProgramOfferOut(Schema):
     token_price: int | None
     instalments_max: int
     is_active: bool
+    upgrade_tier_id: UUID | None  # M39: what recorded owners pay to add a live seat
+    upgrade_tier_name: str | None
+    upgrade_gbp_minor: int | None
 
 
 class ConsoleProgramOfferTierOut(Schema):
@@ -59,6 +62,7 @@ class ConsoleProgramOfferIn(Schema):
     token_price: int | None = Field(None, ge=1, le=100_000)
     instalments_max: int = Field(1, ge=1, le=24)
     is_active: bool = True
+    upgrade_tier_id: UUID | None = None
 
 
 class ConsoleProgramOfferPatchIn(Schema):
@@ -66,6 +70,7 @@ class ConsoleProgramOfferPatchIn(Schema):
     token_price: int | None = Field(None, ge=1, le=100_000)
     instalments_max: int | None = Field(None, ge=1, le=24)
     is_active: bool | None = None
+    upgrade_tier_id: UUID | None = None  # sent as null: no upgrade price
 
 
 def _program(program_id) -> Course:
@@ -81,13 +86,20 @@ def offers(request, program_id: UUID):
              .values_list("module_key", "title"))
         if program.live_version_id else {}
     )  # fmt: skip
-    rows = ProgramOffer.objects.filter(program=program).select_related("tier").order_by("created_at")
+    rows = (
+        ProgramOffer.objects.filter(program=program)
+        .select_related("tier", "upgrade_tier")
+        .order_by("created_at")
+    )
     return {
         "items": [
             {"id": o.id, "module_key": o.module_key, "module_title": titles.get(o.module_key) if o.module_key else None,
              "mode": o.mode, "tier_id": o.tier_id, "tier_name": o.tier.name if o.tier_id else None,
              "gbp_minor": o.tier.gbp_minor if o.tier_id else None, "token_price": o.token_price,
-             "instalments_max": o.instalments_max, "is_active": o.is_active}
+             "instalments_max": o.instalments_max, "is_active": o.is_active,
+             "upgrade_tier_id": o.upgrade_tier_id,
+             "upgrade_tier_name": o.upgrade_tier.name if o.upgrade_tier_id else None,
+             "upgrade_gbp_minor": o.upgrade_tier.gbp_minor if o.upgrade_tier_id else None}
             for o in rows
         ],
         "tiers": list(PriceTier.objects.filter(is_active=True).values("id", "name", "gbp_minor")),

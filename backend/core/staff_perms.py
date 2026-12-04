@@ -31,6 +31,9 @@ PERMISSIONS: dict[str, str] = {
     "support.manage": "Answer support tickets and moderate reviews",
     "companies.manage": "Manage companies, company packages, live training and company cases",
     "settings.manage": "Change platform settings and read the audit log",
+    # M29: staff invites and inclusion get their own codes
+    "people.invite": "Invite staff, change their roles and main area, and suspend them",
+    "inclusion.view": "See learners' inclusion answers and edit the questions",
 }
 
 # Console areas: (code to read, code to change). `common.staff(request, area)` picks one by
@@ -48,7 +51,9 @@ AREAS: dict[str, tuple[str, str]] = {
 # The console's defaults (and tests). identity migration 0006 seeds a FROZEN copy of
 # this list; the provider may reshape the roles afterwards.
 DEFAULT_ROLES: list[tuple[str, str, list[str]]] = [
-    ("Admin", "Everything, including staff roles.", list(PERMISSIONS)),
+    ("Super admin", "Everything, including staff roles.", list(PERMISSIONS)),
+    ("People manager", "Invites staff and gives roles; learners, instructors and companies.",
+     ["people.view", "people.manage", "people.invite", "roles.manage", "companies.manage"]),
     ("Curriculum designer", "Builds programs and courses. No money or people.",
      ["programs.build", "courses.manage", "reports.view"]),
     ("Cohort manager", "Runs cohorts, groups, learner placement and seat swaps.",
@@ -60,6 +65,50 @@ DEFAULT_ROLES: list[tuple[str, str, list[str]]] = [
      ["support.manage", "people.view"]),
     ("Company accounts", "Companies and everything sold to them.", ["companies.manage"]),
 ]  # fmt: skip
+
+
+# M28/M29: the staff areas and the codes that open each one. MUST match
+# frontend/src/lib/area-entry.ts (an area is open when any page of its menu is).
+AREA_ENTRY: dict[str, tuple[str, ...]] = {
+    "curriculum": (
+        "programs.build",
+        "cohorts.manage",
+        "courses.manage",
+        "seats.approve_swap",
+        "companies.manage",
+    ),
+    "teaching": ("groups.teach",),
+    "people": ("people.view", "people.invite", "companies.manage", "roles.manage"),
+    "finance": ("finance.view", "payouts.manage", "companies.manage"),
+    "support": ("support.manage",),
+    "admin": ("settings.manage", "inclusion.view"),
+}
+
+
+# M29: the codes that make an area someone's real job (frontend/src/lib/area-entry.ts `homeFor`).
+# Without a chosen main area, staff land in the first area whose codes they hold, so a People
+# manager (companies.manage also opens Curriculum's live training) lands in People.
+AREA_HOME: dict[str, tuple[str, ...]] = {
+    "curriculum": ("programs.build", "courses.manage", "cohorts.manage"),
+    "teaching": ("groups.teach",),
+    "people": ("people.manage", "people.invite", "roles.manage", "companies.manage"),
+    "finance": ("finance.view", "payouts.manage"),
+    "support": ("support.manage",),
+    "admin": ("settings.manage",),
+}
+
+
+def default_area(perms) -> str | None:
+    """The area to suggest or land in when none is chosen: the first that is their real job,
+    else the first they can open."""
+    held, opened = set(perms), areas_for(perms)
+    return next((a for a in opened if held.intersection(AREA_HOME[a])), opened[0] if opened else None)
+
+
+def areas_for(perms) -> list[str]:
+    """The staff areas these permission codes open, in landing order."""
+    held = set(perms)
+    return [area for area, codes in AREA_ENTRY.items() if held.intersection(codes)]
 
 
 def user_permissions(user) -> frozenset[str]:

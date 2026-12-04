@@ -128,3 +128,91 @@ def groups(cohort_id) -> list[Group]:
 
 def today_week(cohort: Cohort, today: date) -> calendar.WeekPlan | None:
     return schedule(cohort).week_for(today)
+
+
+# ---------------------------------------------------------------- live intakes (M37)
+def announce_audience(cohort: Cohort) -> dict:
+    """Who an announcement would reach (the confirm dialog's numbers), counted the same way
+    services.tell_intake_announced picks them. Staff requests only (the interest list and
+    company orders are staff-readable). Three counts, one query each."""
+    from apps.corporate.models import ProgramSeatLine, ProgramSeatOrder
+    from apps.learning.models import Enrollment
+    from apps.org.models import OrgMember
+
+    from .models import IntakeInterest
+
+    interest = (
+        IntakeInterest.objects.filter(program_id=cohort.program_id)
+        .exclude(last_told_cohort_id=cohort.id)
+        .count()
+    )
+    learners = (
+        Enrollment.objects.filter(
+            course_id=cohort.program_id,
+            org__isnull=True,
+            status=Enrollment.Status.ACTIVE,
+            cohort__isnull=True,
+        )
+        .values("user_id")
+        .distinct()
+        .count()
+    )
+    buyers = ProgramSeatLine.objects.filter(
+        offer__program_id=cohort.program_id, order__status=ProgramSeatOrder.Status.PAID
+    ).values("org_id")
+    admins = (
+        OrgMember.objects.filter(org_id__in=buyers, role__in=("owner", "admin"), removed_at__isnull=True)
+        .values("user_id")
+        .distinct()
+        .count()
+    )
+    return {"interest": interest, "learners": learners, "company_admins": admins}
+
+
+def on_interest_list(program_id, user) -> bool:
+    """Whether this signed-in person is on the programme's interest list (by account or email).
+    Their own row only, read under the staff key because the list is staff-only."""
+    from django.db.models import Q
+
+    from core.tenancy import tenant_context
+
+    from .models import IntakeInterest
+
+    with tenant_context(staff=True):
+        return IntakeInterest.objects.filter(
+            Q(user=user) | Q(email=(user.email or "").lower()), program_id=program_id
+        ).exists()
+
+
+def interest_title(token: str) -> str | None:
+    """The programme an unsubscribe link belongs to, or None. The list is staff-only, so this
+    one lookup by its secret token runs under the staff key; it returns the title only."""
+    from core.tenancy import tenant_context
+
+    from .models import IntakeInterest
+
+    if not token or len(token) > 64:
+        return None
+    with tenant_context(staff=True):
+        return (
+            IntakeInterest.objects.filter(unsubscribe_token=token)
+            .values_list("program__title", flat=True)
+            .first()
+        )
+
+
+def interest_list(program_id, *, before=None, limit: int | None = None) -> list:
+    """A programme's interest list, newest first (keyset on the uuidv7 id, which follows time),
+    with the account when there is one. Staff requests only (the table is staff-only)."""
+    from .models import IntakeInterest
+
+    qs = IntakeInterest.objects.filter(program_id=program_id).select_related("user").order_by("-id")
+    if before is not None:
+        qs = qs.filter(id__lt=before)
+    return list(qs[:limit] if limit is not None else qs)
+
+
+def interest_count(program_id) -> int:
+    from .models import IntakeInterest
+
+    return IntakeInterest.objects.filter(program_id=program_id).count()

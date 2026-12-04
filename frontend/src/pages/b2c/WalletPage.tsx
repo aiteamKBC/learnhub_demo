@@ -23,11 +23,11 @@ export function WalletPage() {
     <div className="relative isolate min-h-[70vh]">
       <div className="relative mx-auto max-w-5xl px-4 py-8 sm:px-6">
         <PageHeader
-          title="Your token wallet"
-          description="Spend tokens to unlock lectures, materials or whole courses. Prices are set by LearnHub and shown before you confirm."
+          title="Token wallet"
+          description="Spend tokens to unlock single lectures or whole courses. You always see the price before you confirm."
           actions={
             <div className="flex gap-2">
-              <Button variant="ghost" size="icon" onClick={refresh} aria-label="Refresh wallet">
+              <Button variant="ghost" size="icon" onClick={refresh} aria-label="Refresh the balance" title="Refresh the balance">
                 <RefreshCw />
               </Button>
               <Button asChild>
@@ -47,26 +47,26 @@ export function WalletPage() {
         ) : balance.error ? (
           <ErrorState message="We couldn't load your wallet." onRetry={() => void balance.refetch()} />
         ) : (
-          <>
+          <div className="grid gap-6">
             <div className="grid gap-4 sm:grid-cols-2">
               <StatCard
                 label="Available balance"
                 value={<CountUp value={balance.data?.balance ?? 0} />}
                 icon={<Coins />}
                 tone="primary"
-                hint="tokens ready to spend"
+                hint="Tokens ready to spend"
               />
               <StatCard
                 label="Expiring within 7 days"
                 value={<CountUp value={balance.data?.expiring_within_7_days ?? 0} />}
                 icon={<AlertTriangle />}
                 tone={balance.data?.expiring_within_7_days ? 'warning' : 'info'}
-                hint={balance.data?.expiring_within_7_days ? 'use these first' : 'nothing expiring soon'}
+                hint={balance.data?.expiring_within_7_days ? 'Spend these first' : 'Nothing expires soon'}
               />
             </div>
 
             {balance.data?.expiring_within_7_days ? (
-              <Card className="mt-4 border-warning/40 bg-warning-soft/40">
+              <Card className="border-warning/40 bg-warning-soft/40">
                 <CardBody className="flex items-start gap-3 py-4 text-sm">
                   <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
                   <p>
@@ -77,13 +77,13 @@ export function WalletPage() {
               </Card>
             ) : null}
 
-            <Tabs defaultValue="grants" className="mt-8">
+            <Tabs defaultValue="grants" className="mt-2">
               <TabsList>
                 <TabsTrigger value="grants">
-                  <Gift className="mr-1.5 size-4" /> Grants
+                  <Gift className="mr-1.5 size-4" /> Your tokens
                 </TabsTrigger>
                 <TabsTrigger value="ledger">
-                  <ReceiptText className="mr-1.5 size-4" /> History
+                  <ReceiptText className="mr-1.5 size-4" /> Activity
                 </TabsTrigger>
               </TabsList>
               <TabsContent value="grants">
@@ -93,7 +93,7 @@ export function WalletPage() {
                 <LedgerTab />
               </TabsContent>
             </Tabs>
-          </>
+          </div>
         )}
       </div>
     </div>
@@ -103,13 +103,13 @@ export function WalletPage() {
 function GrantsTab() {
   const { data, isLoading, error, refetch } = useWalletGrants()
   if (isLoading) return <Skeleton className="h-48 rounded-lg" />
-  if (error) return <ErrorState message="We couldn't load your grants." onRetry={() => void refetch()} />
+  if (error) return <ErrorState message="We couldn't load your tokens." onRetry={() => void refetch()} />
   if (!data?.length)
     return (
       <EmptyState
         icon={<Gift />}
-        title="No token grants yet"
-        body="Buy a token pack or top up a custom amount, and your grants will appear here."
+        title="No tokens yet"
+        body="Buy a token pack or a custom amount. Each purchase shows here with what's left and when it expires."
         action={
           <Button asChild>
             <Link to="/wallet/buy">
@@ -125,7 +125,7 @@ function GrantsTab() {
         {data.map((g) => {
           const spent = g.amount - g.remaining
           return (
-            <li key={g.id} className="flex flex-wrap items-center gap-3 p-4">
+            <li key={g.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-soft-text">
                 {g.source === 'bonus' ? <Gift className="size-4" /> : <Coins className="size-4" />}
               </span>
@@ -134,17 +134,17 @@ function GrantsTab() {
                   {GRANT_SOURCE_LABEL[g.source] ?? 'Tokens'} · {count(g.amount)} tokens
                 </p>
                 <p className="truncate text-xs text-muted">
-                  {g.note || 'Token grant'} · {relativeDate(g.granted_at)}
+                  {g.note || 'Tokens added'} · {relativeDate(g.granted_at)}
                 </p>
               </div>
-              <div className="text-right">
+              <div className="grid shrink-0 justify-items-end gap-1 text-right">
                 <p className="text-sm font-semibold tabular-nums">{count(g.remaining)} left</p>
                 {g.expires_at ? (
                   <Badge tone={isSoon(g.expires_at) ? 'warning' : 'neutral'}>Expires {shortDate(g.expires_at)}</Badge>
                 ) : (
                   <Badge tone="neutral">No expiry</Badge>
                 )}
-                {spent > 0 ? <p className="mt-0.5 text-xs text-muted">{count(spent)} spent</p> : null}
+                {spent > 0 ? <p className="text-xs text-muted">{count(spent)} spent</p> : null}
               </div>
             </li>
           )
@@ -166,24 +166,24 @@ const ledgerLabel = (kind: string) => LEDGER_KIND_LABEL[kind] ?? kind.replace(/_
 function LedgerTab() {
   const { data, isLoading, error, refetch } = useWalletLedger()
   if (isLoading) return <Skeleton className="h-48 rounded-lg" />
-  if (error) return <ErrorState message="We couldn't load your history." onRetry={() => void refetch()} />
+  if (error) return <ErrorState message="We couldn't load your activity." onRetry={() => void refetch()} />
   if (!data?.length)
-    return <EmptyState icon={<ReceiptText />} title="No activity yet" body="Every token you earn or spend will be listed here." />
+    return <EmptyState icon={<ReceiptText />} title="No activity yet" body="Every token you get or spend will be listed here." />
   return (
     <Card>
       <ul className="stagger divide-y divide-border">
         {data.map((e) => (
-          <li key={e.id} className="flex items-center gap-3 p-4">
+          <li key={e.id} className="flex items-center gap-3 px-4 py-3">
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">{e.note || ledgerLabel(e.kind)}</p>
               <p className="truncate text-xs text-muted">{relativeDate(e.created_at)}</p>
             </div>
-            <div className="text-right">
+            <div className="shrink-0 text-right">
               <p className={`text-sm font-semibold tabular-nums ${e.amount < 0 ? 'text-danger' : 'text-success'}`}>
                 {e.amount > 0 ? '+' : ''}
                 {count(e.amount)}
               </p>
-              <p className="text-xs text-muted tabular-nums">balance {count(e.balance_after)}</p>
+              <p className="text-xs text-muted tabular-nums">Balance {count(e.balance_after)}</p>
             </div>
             <Badge tone={LEDGER_TONE[e.kind] ?? 'neutral'} className="hidden sm:inline-flex">
               {ledgerLabel(e.kind)}

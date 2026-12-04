@@ -21,12 +21,12 @@ export function NotificationsPage() {
     <>
       <PageHeader
         title="Notifications"
-        description={unread ? `${unread} unread` : 'Answers to your questions, announcements, new training and more.'}
+        description={unread ? `You have ${unread} unread.` : 'Answers to your questions, course news, new training and more.'}
         actions={
           <>
             <Button variant="secondary" size="sm" asChild>
               <Link to="/account#notifications">
-                <Settings /> Settings
+                <Settings /> Notification settings
               </Link>
             </Button>
             {unread ? (
@@ -37,12 +37,12 @@ export function NotificationsPage() {
           </>
         }
       />
-      <div className="mb-4 flex gap-2">
-        <Button size="sm" variant={unreadOnly ? 'ghost' : 'soft'} onClick={() => setUnreadOnly(false)}>
+      <div role="group" aria-label="Show" className="mb-4 inline-flex gap-1 rounded-lg border border-border bg-surface p-1">
+        <Button size="sm" variant={unreadOnly ? 'ghost' : 'soft'} aria-pressed={!unreadOnly} onClick={() => setUnreadOnly(false)}>
           All
         </Button>
-        <Button size="sm" variant={unreadOnly ? 'soft' : 'ghost'} onClick={() => setUnreadOnly(true)}>
-          Unread
+        <Button size="sm" variant={unreadOnly ? 'soft' : 'ghost'} aria-pressed={unreadOnly} onClick={() => setUnreadOnly(true)}>
+          Unread{unread ? ` (${unread})` : ''}
         </Button>
       </div>
       {q.error ? (
@@ -50,16 +50,21 @@ export function NotificationsPage() {
       ) : q.isLoading ? (
         <div className="grid gap-3">
           {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-20 rounded-xl" />
+            <Skeleton key={i} className="h-20 rounded-lg" />
           ))}
         </div>
       ) : !items.length ? (
         <Card>
-          <EmptyState icon={<BellOff />} title={unreadOnly ? 'Nothing unread' : 'No notifications yet'} body="You're all caught up." />
+          <EmptyState
+            icon={<BellOff />}
+            title={unreadOnly ? 'Nothing unread' : 'No notifications yet'}
+            body={unreadOnly ? "You're all caught up." : 'Answers to your questions, course news and new training will show up here.'}
+            action={unreadOnly ? <Button variant="secondary" onClick={() => setUnreadOnly(false)}>Show all</Button> : undefined}
+          />
         </Card>
       ) : (
         <>
-          <ul className="stagger grid gap-2.5">
+          <ul className="stagger grid gap-3">
             {items.map((n) => (
               <li key={n.id}>
                 <NotificationRow n={n} onOpen={open} />

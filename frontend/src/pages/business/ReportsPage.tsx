@@ -65,7 +65,7 @@ function StackedRow({ r }: { r: RequirementSummary }) {
           const n = r[key]
           return n ? (
             <Tooltip key={key} content={`${STATUS[key].label}: ${n}`}>
-              <span className="h-full transition-[width] duration-700 ease-out" style={{ width: `${(n / r.total) * 100 * k}%`, background: STATUS[key].color }} />
+              <span className="h-full transition-[width] duration-300 ease-out motion-reduce:transition-none" style={{ width: `${(n / r.total) * 100 * k}%`, background: STATUS[key].color }} />
             </Tooltip>
           ) : null
         })}
@@ -121,7 +121,7 @@ function ByRequirement({ unitId, setUnitId }: { unitId: string; setUnitId: (v: s
   const { data: d, isLoading } = useDashboard()
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-      <Card className="flex flex-col items-center gap-5 p-6 text-center">
+      <Card className="flex flex-col items-center gap-5 p-5 text-center">
         {isLoading || !d ? (
           <>
             <Skeleton className="size-[160px] rounded-full" />
@@ -142,7 +142,7 @@ function ByRequirement({ unitId, setUnitId }: { unitId: string; setUnitId: (v: s
                 ] as const
               ).map(([label, n, cls]) => (
                 <div key={label} className="flex flex-col-reverse">
-                  <dt className="text-[11px] text-muted">{label}</dt>
+                  <dt className="text-xs text-muted">{label}</dt>
                   <dd className={cn('text-xl font-semibold tabular', n ? cls : '')}>
                     <CountUp value={n} />
                   </dd>

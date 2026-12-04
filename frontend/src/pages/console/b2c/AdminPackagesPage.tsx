@@ -38,31 +38,29 @@ export function AdminPackagesPage() {
   const start = (p: Pkg | null) => { setEdit(p); setOpen(true) }
 
   return (
-    <div className="space-y-6">
+    <div className="grid gap-6">
       <PageHeader
         title="Course packages"
         description="Bundle several courses for one price. Learners buy them on the Packages page."
+        actions={<Button onClick={() => start(null)}><Plus /> New package</Button>}
       />
       <Card>
-        <CardHeader
-          title="Packages"
-          action={<Button size="sm" onClick={() => start(null)}><Plus /> New package</Button>}
-        />
+        <CardHeader title="All packages" description="Inactive packages stay here but learners can't buy them." />
         {list.isLoading ? (
-          <Skeleton className="m-4 h-48 rounded-lg" />
+          <Skeleton className="m-5 h-48 rounded-lg" />
         ) : list.error ? (
-          <ErrorState message="We couldn't load packages." onRetry={() => void list.refetch()} />
+          <ErrorState message="Couldn't load the packages. Check your connection and try again." onRetry={() => void list.refetch()} />
         ) : !list.data?.length ? (
-          <EmptyState className="m-4" icon={<Package />} title="No packages yet" body="Create a bundle of courses to sell for one price." />
+          <EmptyState className="m-5" icon={<Package />} title="No packages yet" body="Create a bundle of courses to sell for one price." action={<Button onClick={() => start(null)}><Plus /> New package</Button>} />
         ) : (
-          <div className="overflow-x-auto">
+          <div className="mt-3">
             <Table>
               <thead>
                 <Tr>
                   <Th>Name</Th>
-                  <Th>Price</Th>
+                  <Th className="text-right">Price</Th>
                   <Th>Saving</Th>
-                  <Th>Courses</Th>
+                  <Th className="text-right">Courses</Th>
                   <Th>Status</Th>
                   <Th />
                 </Tr>
@@ -74,11 +72,11 @@ export function AdminPackagesPage() {
                   return (
                     <Tr key={p.id}>
                       <Td className="font-medium">{p.name}</Td>
-                      <Td className="tabular-nums">£{(p.price_gbp_minor / 100).toFixed(2)}</Td>
-                      <Td className="tabular-nums">
+                      <Td className="text-right tabular-nums">£{(p.price_gbp_minor / 100).toFixed(2)}</Td>
+                      <Td>
                         {save > 0 ? <Badge tone="success">Save {savePct}%</Badge> : <span className="text-muted">—</span>}
                       </Td>
-                      <Td className="tabular-nums">{p.course_count}</Td>
+                      <Td className="text-right tabular-nums">{p.course_count}</Td>
                       <Td><Badge tone={p.is_active ? 'success' : 'neutral'}>{p.is_active ? 'Active' : 'Inactive'}</Badge></Td>
                       <Td className="text-right">
                         <div className="flex justify-end gap-2">
@@ -120,7 +118,7 @@ function PackageDialog({ open, onOpenChange, pkg }: { open: boolean; onOpenChang
   // Remount on target change so the form resets to the package being edited.
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl" title={pkg ? 'Edit package' : 'New package'}>
+      <DialogContent size="md" title={pkg ? 'Edit package' : 'New package'}>
         {open ? <PackageForm key={pkg?.id ?? 'new'} pkg={pkg} onDone={() => onOpenChange(false)} /> : null}
       </DialogContent>
     </Dialog>
@@ -163,7 +161,7 @@ function PackageForm({ pkg, onDone }: { pkg: Pkg | null; onDone: () => void }) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="grid gap-4">
       <Field label="Name">
         {(p) => <Input {...p} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Care Essentials bundle" />}
       </Field>
@@ -179,12 +177,9 @@ function PackageForm({ pkg, onDone }: { pkg: Pkg | null; onDone: () => void }) {
         )}
       </Field>
 
-      <div>
-        <p className="mb-2 text-sm font-medium">Courses in this package <span className="text-muted">({picked.size} selected)</span></p>
-        <div className="relative mb-2">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search courses to add…" className="pl-9" aria-label="Search courses" />
-        </div>
+      <div className="grid gap-2">
+        <p className="text-sm font-medium">Courses in this package <span className="text-muted">({picked.size} selected)</span></p>
+        <Input icon={<Search />} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search courses to add…" aria-label="Search courses" />
         <div className="max-h-56 overflow-y-auto rounded-lg border border-border">
           {courses.isLoading ? (
             <Skeleton className="m-3 h-32 rounded-md" />
@@ -195,18 +190,18 @@ function PackageForm({ pkg, onDone }: { pkg: Pkg | null; onDone: () => void }) {
             <ul className="divide-y divide-border">
               {rows.map((c) => (
                 <li key={c.id}>
-                  <label className="flex cursor-pointer items-center gap-3 px-3 py-2 text-sm hover:bg-surface-2">
+                  <label className="flex min-h-10 cursor-pointer items-center gap-3 px-3 py-2 text-sm transition-colors duration-150 hover:bg-surface-2">
                     <Checkbox checked={picked.has(c.id)} onCheckedChange={() => toggle(c.id, c.title)} />
-                    <span>{c.title}</span>
+                    <span className="min-w-0 break-words">{c.title}</span>
                   </label>
                 </li>
               ))}
               {/* already-picked courses not in the current search results */}
               {[...picked].filter((id) => !rows.some((c) => c.id === id) && pickedTitles.has(id)).map((id) => (
                 <li key={id}>
-                  <label className="flex cursor-pointer items-center gap-3 px-3 py-2 text-sm hover:bg-surface-2">
+                  <label className="flex min-h-10 cursor-pointer items-center gap-3 px-3 py-2 text-sm transition-colors duration-150 hover:bg-surface-2">
                     <Checkbox checked onCheckedChange={() => toggle(id)} />
-                    <span>{pickedTitles.get(id)}</span>
+                    <span className="min-w-0 break-words">{pickedTitles.get(id)}</span>
                   </label>
                 </li>
               ))}
@@ -217,7 +212,7 @@ function PackageForm({ pkg, onDone }: { pkg: Pkg | null; onDone: () => void }) {
         </div>
       </div>
 
-      <div className="flex justify-end gap-2 pt-2">
+      <div className="flex flex-wrap justify-end gap-2">
         <DialogClose asChild><Button variant="secondary">Cancel</Button></DialogClose>
         <Button disabled={!valid} loading={saving} onClick={submit}>{pkg ? 'Save changes' : 'Create package'}</Button>
       </div>

@@ -47,8 +47,8 @@ export function DeliveryPicker({ value, onChange, live }: { value: Delivery; onC
               onClick={() => !o.disabled && onChange(o.id)}
               onKeyDown={(e) => radioKeyDown(e, i, options.length, (j) => !options[j]!.disabled && onChange(options[j]!.id))}
               className={cn(
-                'grid gap-1 rounded-xl border p-4 text-left transition-[border-color,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
-                selected ? 'border-primary shadow-md' : 'border-border',
+                'grid gap-1 rounded-lg border p-4 text-left transition-[border-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                selected ? 'border-primary shadow-sm ring-1 ring-primary' : 'border-border',
                 o.disabled ? 'cursor-not-allowed opacity-60' : 'hover:shadow-sm',
               )}
             >

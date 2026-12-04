@@ -1,4 +1,4 @@
-import { ArrowLeftRight, BarChart3, BookOpen, CalendarClock, ChevronRight, Copy, CreditCard, Crown, Globe, PauseCircle, Pencil, PlayCircle, Plus, Receipt, RefreshCw, Repeat, Settings2, Users } from 'lucide-react'
+import { ArrowLeftRight, BarChart3, BookOpen, CalendarClock, ChevronRight, Copy, CreditCard, Crown, Globe, PauseCircle, Pencil, PlayCircle, Plus, Receipt, RefreshCw, Repeat, Users } from 'lucide-react'
 import { type FormEvent, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -32,7 +32,7 @@ import {
   useSubsOverview,
   useUpdatePlan,
 } from '@/features/console/subscriptions'
-import { ConfirmDialog, DateRangeSelect, DetailSheet, gbp, gbpShort, InfoRow, KpiCard, LoadMore, StatusPill, useParam, usePatchParams, useRangeParam, useTabParam } from '@/features/console/ui'
+import { ConfirmDialog, DateRangeSelect, DetailActions, DetailSection, DetailSheet, gbp, gbpShort, InfoRow, KpiCard, LoadMore, StatusPill, useParam, usePatchParams, useRangeParam, useTabParam } from '@/features/console/ui'
 import { useDebounced } from '@/features/org/ui'
 import { cn } from '@/lib/cn'
 import { money } from '@/lib/format'
@@ -41,6 +41,10 @@ import { InvoicesCard } from './SalesPage'
 
 const TABS = ['overview', 'plans', 'subscribers', 'payments', 'changes', 'revenue'] as const
 type Tab = (typeof TABS)[number]
+
+/** The URL key each list reads its plan filter from (the plan sheet's links set it). */
+const PLAN_PARAM = { subscribers: 'subscribers_plan', changes: 'changes_plan', payments: 'payments_plan' } as const
+
 const COLORS = ['var(--chart-1)', 'var(--chart-5)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)']
 const cycle = (i: string) => (i === 'year' ? 'Yearly' : 'Monthly')
 const gbpPrice = (p: ConsolePlan) => p.prices.find((x) => x.currency === 'GBP')
@@ -82,7 +86,7 @@ function PlansCard({ onOpen }: { onOpen: (id: string) => void }) {
       ) : !plans.data ? (
         <div className="grid gap-2 px-5 pb-5">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-14" />)}</div>
       ) : plans.data.length === 0 ? (
-        <EmptyState icon={<Crown />} title="No plans" body="Create a plan to sell subscriptions." />
+        <EmptyState icon={<Crown />} title={text || status || currency ? 'No plans match' : 'No plans yet'} body={text || status || currency ? 'Try another name, or clear the filters.' : 'Use Create subscription plan, at the top of the page, to start selling subscriptions.'} />
       ) : (
         <Table className="animate-reveal">
           <thead>
@@ -142,46 +146,51 @@ function PlanSheet({ onEdit }: { onEdit: (p: ConsolePlan) => void }) {
             <TabsList aria-label="Plan details">
               <TabsTrigger value="overview">Overview</TabsTrigger>
               <TabsTrigger value="courses">Included courses</TabsTrigger>
-              <TabsTrigger value="pricing">Pricing</TabsTrigger>
-              <TabsTrigger value="settings">Settings</TabsTrigger>
+              <TabsTrigger value="pricing">Prices</TabsTrigger>
             </TabsList>
-            <TabsContent value="overview">
-              <InfoRow label="Subscribers">{p.subscribers.toLocaleString('en-GB')}</InfoRow>
-              <InfoRow label="Revenue (all time)">{gbp(p.revenue_gbp_minor)}</InfoRow>
-              <InfoRow label="Renewal type">{p.renewal === 'manual' ? 'Manual' : 'Automatic'}</InfoRow>
-              <InfoRow label="Billing cycle">{cycle(p.interval)}</InfoRow>
-              <InfoRow label="Price (GBP)">{gbpPrice(p) ? gbp(gbpPrice(p)!.amount_minor) : '—'}</InfoRow>
-              <InfoRow label="Available currencies">{p.prices.map((x) => x.currency).join(', ') || '—'}</InfoRow>
-              <InfoRow label="Created on">{day(p.created_at)}</InfoRow>
+            <TabsContent value="overview" className="grid gap-6">
+              <DetailSection title="Sales">
+                <div>
+                  <InfoRow label="Subscribers">{p.subscribers.toLocaleString('en-GB')}</InfoRow>
+                  <InfoRow label="Revenue (all time)">{gbp(p.revenue_gbp_minor)}</InfoRow>
+                  <InfoRow label="Price (GBP)">{gbpPrice(p) ? gbp(gbpPrice(p)!.amount_minor) : '—'}</InfoRow>
+                  <InfoRow label="Available currencies">{p.prices.map((x) => x.currency).join(', ') || '—'}</InfoRow>
+                </div>
+              </DetailSection>
+              <DetailSection title="How the plan works">
+                <div>
+                  <InfoRow label="For">{p.audience === 'team' ? 'Companies (per seat)' : 'One person'}</InfoRow>
+                  <InfoRow label="Billing cycle">{cycle(p.interval)}</InfoRow>
+                  <InfoRow label="Renewal">{p.renewal === 'manual' ? 'Manual' : 'Automatic'}</InfoRow>
+                  <InfoRow label="Free trial">{p.trial_days ? `${p.trial_days} days` : 'None'}</InfoRow>
+                  <InfoRow label="Minimum seats">{p.min_seats}</InfoRow>
+                  <InfoRow label="Code">{p.code}</InfoRow>
+                  <InfoRow label="Created on">{day(p.created_at)}</InfoRow>
+                </div>
+              </DetailSection>
             </TabsContent>
             <TabsContent value="courses"><PlanCourses plan={p} /></TabsContent>
             <TabsContent value="pricing"><PlanPrices plan={p} /></TabsContent>
-            <TabsContent value="settings">
-              <InfoRow label="Code">{p.code}</InfoRow>
-              <InfoRow label="Audience">{p.audience === 'team' ? 'Companies (per seat)' : 'One person'}</InfoRow>
-              <InfoRow label="Free trial">{p.trial_days ? `${p.trial_days} days` : 'None'}</InfoRow>
-              <InfoRow label="Minimum seats">{p.min_seats}</InfoRow>
-            </TabsContent>
           </Tabs>
-          <section aria-label="Plan actions" className="grid gap-2 sm:grid-cols-3">
-            <Button variant="secondary" onClick={() => onEdit(p)}><Pencil /> Edit plan</Button>
-            <Button variant="secondary" loading={duplicate.isPending} onClick={() => duplicate.mutate(p.id, { onSuccess: (r) => (toast.success('Copy created, switched off. Check its prices, then activate it.'), setId(r.id)), onError: (e) => toast.error((e as Error).message) })}>
+          <DetailActions
+            danger={p.is_active ? <Button size="sm" variant="secondary" className="text-danger hover:bg-danger-soft" onClick={() => setConfirm(true)}><PauseCircle /> Stop selling</Button> : null}
+          >
+            <Button size="sm" onClick={() => onEdit(p)}><Pencil /> Edit plan</Button>
+            <Button size="sm" variant="secondary" loading={duplicate.isPending} onClick={() => duplicate.mutate(p.id, { onSuccess: (r) => (toast.success('Copy created, switched off. Check its prices, then activate it.'), setId(r.id)), onError: (e) => toast.error((e as Error).message) })}>
               <Copy /> Duplicate
             </Button>
-            {p.is_active ? (
-              <Button variant="secondary" className="text-danger" onClick={() => setConfirm(true)}><PauseCircle /> Deactivate</Button>
-            ) : (
-              <Button variant="secondary" loading={status.isPending} onClick={() => status.mutate({ id: p.id, is_active: true, reason: '' }, { onSuccess: () => toast.success('Plan is on sale again.'), onError: (e) => toast.error((e as Error).message) })}>
-                <PlayCircle /> Activate
+            {p.is_active ? null : (
+              <Button size="sm" variant="secondary" loading={status.isPending} onClick={() => status.mutate({ id: p.id, is_active: true, reason: '' }, { onSuccess: () => toast.success('Plan is on sale again.'), onError: (e) => toast.error((e as Error).message) })}>
+                <PlayCircle /> Start selling again
               </Button>
             )}
-          </section>
+          </DetailActions>
           <section aria-labelledby="quick-links">
-            <h3 id="quick-links" className="mb-1 text-sm font-semibold">Quick links</h3>
+            <h3 id="quick-links" className="mb-1 text-sm font-semibold">Related</h3>
             <ul className="divide-y divide-border">
-              {([['subscribers', <Users key="u" />, `View subscribers (${p.subscribers})`], ['changes', <ArrowLeftRight key="c" />, 'View plan changes'], ['payments', <Receipt key="p" />, 'View payments'], ['revenue', <BarChart3 key="r" />, 'View revenue']] as const).map(([t, icon, label]) => (
+              {([['subscribers', <Users key="u" />, `Subscribers to this plan (${p.subscribers})`], ['changes', <ArrowLeftRight key="c" />, 'Changes to this plan'], ['payments', <Receipt key="p" />, 'Payments for this plan'], ['revenue', <BarChart3 key="r" />, 'Revenue by plan']] as const).map(([t, icon, label]) => (
                 <li key={t}>
-                  <button type="button" onClick={() => go(t)} className="flex w-full items-center gap-3 rounded-md px-1 py-2.5 text-left text-sm hover:bg-surface-2 [&_svg]:size-4">
+                  <button type="button" onClick={() => (t === 'revenue' ? go(t) : patchParams({ plan: '', subscription: '', tab: t, [PLAN_PARAM[t]]: p.id }))} className="flex w-full items-center gap-3 rounded-md px-1 py-2.5 text-left text-sm hover:bg-surface-2 [&_svg]:size-4">
                     <span className="text-primary">{icon}</span>
                     <span className="flex-1">{label}</span>
                     <ChevronRight className="text-muted" aria-hidden />
@@ -193,12 +202,12 @@ function PlanSheet({ onEdit }: { onEdit: (p: ConsolePlan) => void }) {
           <ConfirmDialog
             open={confirm}
             onOpenChange={setConfirm}
-            title={`Deactivate ${p.name}?`}
-            body="Nobody new can subscribe. Current subscribers keep the plan until they cancel."
+            title={`Stop selling ${p.name}?`}
+            body="Nobody new can subscribe. Current subscribers keep the plan until they cancel. You can start selling it again later."
             reason="required"
-            confirmLabel="Deactivate"
+            confirmLabel="Stop selling"
             loading={status.isPending}
-            onConfirm={(reason) => status.mutate({ id: p.id, is_active: false, reason }, { onSuccess: () => (toast.success('Plan deactivated.'), setConfirm(false)), onError: (e) => toast.error((e as Error).message) })}
+            onConfirm={(reason) => status.mutate({ id: p.id, is_active: false, reason }, { onSuccess: () => (toast.success('Plan taken off sale.'), setConfirm(false)), onError: (e) => toast.error((e as Error).message) })}
           />
         </div>
       )}
@@ -398,7 +407,7 @@ function PlanForm({ plan, onDone }: { plan: ConsolePlan | null; onDone: (id?: st
 function SubscribersCard({ highlight }: { highlight?: string }) {
   const plans = usePlans()
   const [text, setText] = useUrlState('subscribers_q')
-  const [plan, setPlan] = useUrlState('subscribers_plan')
+  const [plan, setPlan] = useUrlState(PLAN_PARAM.subscribers)
   const [status, setStatus] = useUrlState('subscribers_status')
   const q = useDebounced(text, 300)
   const list = useSubscribers({ q: q.trim(), plan, status })
@@ -424,11 +433,11 @@ function SubscribersCard({ highlight }: { highlight?: string }) {
       ) : !list.data ? (
         <div className="grid gap-2 px-5 pb-5">{Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-12" />)}</div>
       ) : rows.length === 0 ? (
-        <EmptyState icon={<Users />} title="No subscribers match" />
+        <EmptyState icon={<Users />} title={text || plan || status ? 'No subscribers match' : 'No subscribers yet'} body={text || plan || status ? 'Try another name, or clear the filters.' : 'People and companies appear here once they subscribe.'} action={text || plan || status ? <Button variant="secondary" onClick={() => (setText(''), setPlan(''), setStatus(''))}>Clear filters</Button> : undefined} />
       ) : (
         <>
           <Table className="animate-reveal">
-            <thead><tr><Th>Subscriber</Th><Th>Plan</Th><Th>Seats</Th><Th>Status</Th><Th>Renews or ends</Th><Th>Started</Th><Th><span className="sr-only">Actions</span></Th></tr></thead>
+            <thead><tr><Th>Subscriber</Th><Th>Plan</Th><Th className="text-right">Seats</Th><Th>Status</Th><Th>Renews or ends</Th><Th>Started</Th><Th><span className="sr-only">Actions</span></Th></tr></thead>
             <tbody className="stagger">
               {rows.map((s) => (
                 <Tr key={s.id} className={cn(s.id === highlight && 'bg-primary-soft')} aria-current={s.id === highlight ? 'true' : undefined}>
@@ -437,13 +446,13 @@ function SubscribersCard({ highlight }: { highlight?: string }) {
                     <span className="block max-w-52 truncate text-xs text-muted">{s.email}</span>
                   </Td>
                   <Td>{s.plan}</Td>
-                  <Td className="tabular">{s.seats}</Td>
+                  <Td className="text-right tabular">{s.seats}</Td>
                   <Td><StatusPill status={s.status} label={SUB_STATUSES[s.status]} /></Td>
                   <Td className="whitespace-nowrap">{s.current_period_end ? `${s.cancel_at_period_end ? 'Ends' : 'Renews'} ${day(s.current_period_end)}` : '—'}</Td>
                   <Td className="whitespace-nowrap text-muted">{day(s.started_at)}</Td>
                   <Td className="text-right">
                     {['active', 'trialing', 'past_due'].includes(s.status) && !s.cancel_at_period_end ? (
-                      <Button size="sm" variant="secondary" onClick={() => setTarget({ id: s.id, name: s.company || s.name || s.email, end: s.current_period_end })}>Cancel</Button>
+                      <Button size="sm" variant="secondary" onClick={() => setTarget({ id: s.id, name: s.company || s.name || s.email, end: s.current_period_end })}>End at renewal</Button>
                     ) : null}
                   </Td>
                 </Tr>
@@ -457,10 +466,10 @@ function SubscribersCard({ highlight }: { highlight?: string }) {
       <ConfirmDialog
         open={!!target}
         onOpenChange={(o) => !o && setTarget(null)}
-        title="Cancel at the end of the period?"
+        title={`End ${target?.name ?? 'this subscription'} at renewal?`}
         body={target ? <>{target.name} keeps access until {target.end ? day(target.end) : 'the end of the paid period'}, then the subscription stops. They get a notification.</> : null}
         reason="required"
-        confirmLabel="Cancel subscription"
+        confirmLabel="End at renewal"
         loading={cancel.isPending}
         onConfirm={(reason) => target && cancel.mutate({ id: target.id, reason }, { onSuccess: () => (toast.success('Subscription will end at the end of the period.'), setTarget(null)), onError: (e) => toast.error((e as Error).message) })}
       />
@@ -469,13 +478,17 @@ function SubscribersCard({ highlight }: { highlight?: string }) {
 }
 
 function PaymentsCard() {
-  return <InvoicesCard kind="subscription" title="Subscription payments" description="Every Stripe invoice for a subscription." />
+  const plans = usePlans()
+  return <InvoicesCard kind="subscription" title="Subscription payments" description="Every Stripe invoice for a subscription." plans={plans.data ?? []} />
 }
 
 function ChangesCard() {
+  const plans = usePlans()
   const [kind, setKind] = useUrlState('type')
-  const list = useSubEvents(kind)
+  const [plan, setPlan] = useUrlState(PLAN_PARAM.changes)
+  const list = useSubEvents(kind, plan)
   const rows = list.data?.pages.flatMap((p) => p.items) ?? []
+  const filtered = !!(kind || plan)
   return (
     <Card>
       <CardHeader title="Plan changes" description="Starts, upgrades, seat changes, renewals, cancellations and failed payments." />
@@ -484,13 +497,17 @@ function ChangesCard() {
           <option value="">All changes</option>
           {Object.entries(EVENT_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </NativeSelect>
+        <NativeSelect aria-label="Plan" value={plan} onChange={(e) => setPlan(e.target.value)} className="w-full sm:w-48">
+          <option value="">All plans</option>
+          {(plans.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+        </NativeSelect>
       </Toolbar>
       {list.error ? (
         <ErrorState message={(list.error as Error).message} onRetry={() => void list.refetch()} />
       ) : !list.data ? (
         <div className="grid gap-2 px-5 pb-5">{Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-12" />)}</div>
       ) : rows.length === 0 ? (
-        <EmptyState icon={<ArrowLeftRight />} title="No changes yet" body="Stripe tells us about each change; they appear here." />
+        <EmptyState icon={<ArrowLeftRight />} title={filtered ? 'No changes match' : 'No changes yet'} body={filtered ? 'Try another type or plan, or clear the filters.' : 'Starts, upgrades, renewals and cancellations appear here as they happen.'} action={filtered ? <Button variant="secondary" onClick={() => (setKind(''), setPlan(''))}>Clear filters</Button> : undefined} />
       ) : (
         <>
           <Table className="animate-reveal">
@@ -598,7 +615,7 @@ export function ConsoleSubscriptionsPage() {
     <>
       <PageHeader
         title="Subscriptions"
-        description="Create and manage plans, included courses, prices, renewals and subscribers."
+        description="Sell plans that include many courses, and look after the people and companies who subscribe."
         actions={
           <>
             {tab === 'overview' || tab === 'revenue' ? <DateRangeSelect value={range} onChange={setRange} /> : null}
@@ -613,9 +630,9 @@ export function ConsoleSubscriptionsPage() {
           <TabsTrigger value="subscribers"><Users aria-hidden /> Subscribers</TabsTrigger>
           <TabsTrigger value="payments"><CreditCard aria-hidden /> Payments</TabsTrigger>
           <TabsTrigger value="changes"><ArrowLeftRight aria-hidden /> Plan changes</TabsTrigger>
-          <TabsTrigger value="revenue"><Settings2 aria-hidden /> Revenue</TabsTrigger>
+          <TabsTrigger value="revenue"><Repeat aria-hidden /> Revenue</TabsTrigger>
         </TabsList>
-        <TabsContent value="overview" className="grid gap-5">
+        <TabsContent value="overview" className="grid gap-6">
           <OverviewTiles />
           <PlansCard onOpen={setPlan} />
         </TabsContent>

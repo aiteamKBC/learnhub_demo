@@ -1,9 +1,8 @@
 import { Loader2 } from 'lucide-react'
-import { type ReactNode, useEffect } from 'react'
+import type { ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 
 import { useMe } from '@/features/identity/auth'
-import { SHOP_PATHS, useVisibility } from '@/features/identity/visibility'
 import { useWorkspace } from '@/features/identity/workspace'
 
 export function PageSpinner() {
@@ -41,26 +40,18 @@ export function RequireManager({ children }: { children: ReactNode }) {
   return <Navigate to={me ? '/learn' : '/login'} replace />
 }
 
+const STUDIO_BUILDER = /^\/studio\/courses\/([^/]+)(\/.*)?$/
+
 export function RequireRole({ allowed, children }: { allowed: 'instructor' | 'staff'; children: ReactNode }) {
   const { data: me } = useMe()
-  // staff open the course builder for platform-owned courses made in the console
-  const ok = allowed === 'staff' ? me?.is_staff : me?.is_instructor || me?.is_staff
+  const { pathname, search, hash } = useLocation()
+  // M28 (R4): the Instructor studio is for marketplace instructors only. Staff build the provider's
+  // courses and programmes in Curriculum, so an old studio builder link opens there instead.
+  const ok = allowed === 'staff' ? me?.is_staff : me?.is_instructor
+  if (ok) return children
+  const built = allowed === 'instructor' && me?.is_staff ? STUDIO_BUILDER.exec(pathname) : null
+  if (built) return <Navigate to={`/curriculum/build/${built[1]}${built[2] ?? ''}${search}${hash}`} replace />
   // someone who isn't an approved instructor yet goes to the "teach" page (apply / pending)
-  return ok ? children : <Navigate to={allowed === 'instructor' ? '/teach' : '/learn'} replace />
+  return <Navigate to={allowed === 'instructor' ? (me?.is_staff ? '/curriculum' : '/teach') : '/learn'} replace />
 }
 
-/** M25 (V1): a company account never opens the shop pages (they go to the workspace), and it
- * always learns inside its company, so a company is selected for it. The server refuses shop
- * actions for company accounts anyway; this keeps them off pages that would fail. */
-export function CompanyAccountGate({ children }: { children: ReactNode }) {
-  const { company } = useVisibility()
-  const { org, memberships, switchTo } = useWorkspace()
-  const { pathname } = useLocation()
-  useEffect(() => {
-    if (company && !org && memberships.length) switchTo(memberships[0].org_id)
-  }, [company, org, memberships, switchTo])
-  if (company && isShopPath(pathname)) return <Navigate to="/business" replace />
-  return children
-}
-
-const isShopPath = (path: string) => SHOP_PATHS.some((p) => path === p || (p !== '/teach' && path.startsWith(`${p}/`)))

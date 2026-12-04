@@ -5,6 +5,8 @@ import { api, unwrap } from '@/api/client'
 // Console > Companies: status, seats, add-ons (entitlements), admins and subscriptions.
 
 export const COMPANY_STATUSES: Record<string, string> = { trial: 'Trial', active: 'Active', suspended: 'Suspended', cancelled: 'Cancelled' }
+export type CompanyBilling = '' | 'awaiting_payment' | 'payment_failed'
+export const COMPANY_BILLING: Record<Exclude<CompanyBilling, ''>, string> = { awaiting_payment: 'Waiting for first payment', payment_failed: 'Subscription payment failed' }
 
 export function useCompanyKpis() {
   return useQuery({ queryKey: ['console', 'companies', 'kpis'], queryFn: () => unwrap(api.GET('/api/v1/console/companies/kpis')) })
@@ -14,10 +16,12 @@ export function useCompanyFeatures() {
   return useQuery({ queryKey: ['console', 'companies', 'features'], queryFn: () => unwrap(api.GET('/api/v1/console/companies/features')), staleTime: 5 * 60_000 })
 }
 
-export function useCompanies(f: { q?: string; status?: string }) {
+/** `billing`: by payment state (the People home's counts use the same filter). */
+export function useCompanies(f: { q?: string; status?: string; billing?: string }) {
+  const billing = f.billing && f.billing in COMPANY_BILLING ? (f.billing as CompanyBilling) : undefined
   return useQuery({
-    queryKey: ['console', 'companies', 'list', f],
-    queryFn: () => unwrap(api.GET('/api/v1/console/companies', { params: { query: { q: f.q || undefined, status: f.status || undefined } } })),
+    queryKey: ['console', 'companies', 'list', f.q ?? '', f.status ?? '', billing ?? ''],
+    queryFn: () => unwrap(api.GET('/api/v1/console/companies', { params: { query: { q: f.q || undefined, status: f.status || undefined, billing } } })),
     placeholderData: keepPreviousData,
   })
 }

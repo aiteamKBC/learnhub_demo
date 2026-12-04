@@ -16,8 +16,8 @@ export function useNavWho(): NavWho {
       perms: new Set(me?.staff_permissions ?? []),
       admin: !!org && (org.role === 'owner' || org.role === 'admin'),
       inCompany: !!me?.memberships.length,
-      // M25: a company account has no shop (features/identity/visibility.ts)
-      shop: me?.account_kind !== 'company',
+      // everyone shops (user decision 2026-12-02; features/identity/visibility.ts)
+      shop: true,
       instructor: !!me?.is_instructor,
     }),
     [me, org],

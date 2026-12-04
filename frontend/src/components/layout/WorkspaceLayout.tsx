@@ -4,7 +4,7 @@ import { Outlet, useLocation } from 'react-router-dom'
 
 import { Backdrop, type BackdropVariant } from '@/components/art/backdrops'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent } from '@/components/ui/dialog'
+import { Dialog, DialogContent, MenuPanel } from '@/components/ui/dialog'
 import { Logo } from '@/components/ui/logo'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { Tooltip } from '@/components/ui/tooltip'
@@ -79,7 +79,7 @@ function EntryLink({ entry, counts, isActive, rail, onNavigate }: { entry: NavEn
 /** Titled groups fold away (remembered per area); the group with the current page stays open. */
 function SideNav({ area, home, groups, counts, active, switcher, action, rail, onRail, onNavigate }: SideNavProps) {
   const [closed, setClosed] = useStored<string[]>(`lh:nav:${area}:closed`, [])
-  // the sidebar is drawn twice below 1024 px (hidden desktop copy + drawer): unique ids
+  // the sidebar is drawn twice below 1024 px (hidden desktop copy + pop-up menu): unique ids
   const uid = useId()
   return (
     <div className="flex h-full flex-col bg-nav text-nav-text">
@@ -102,7 +102,7 @@ function SideNav({ area, home, groups, counts, active, switcher, action, rail, o
               {g.title && !rail ? (
                 <button
                   type="button"
-                  className="flex w-full items-center gap-1 rounded px-3 pb-1.5 text-[11px] font-medium tracking-wider text-nav-text/60 uppercase transition-colors hover:text-nav-text disabled:cursor-default disabled:hover:text-nav-text/60"
+                  className="flex w-full items-center gap-1 rounded px-3 pb-1.5 text-xs font-medium text-nav-text/60 transition-colors duration-150 hover:text-nav-text disabled:cursor-default disabled:hover:text-nav-text/60"
                   aria-expanded={open}
                   aria-controls={id}
                   disabled={holdsActive}
@@ -143,7 +143,7 @@ function SideNav({ area, home, groups, counts, active, switcher, action, rail, o
 }
 
 /** Instructor, business and admin areas: navy sidebar on desktop (it can shrink to icons),
- * hamburger drawer on phones (approved navigation decision). `groups` is already filtered to
+ * a pop-up menu from the menu button on phones (2026-12-02: no side drawers). `groups` is already filtered to
  * what this person can open. Pages that share an entry get tabs; detail pages a breadcrumb.
  * `art` is the area's default artwork; a page can choose its own with `handle: { art }`. */
 export function WorkspaceLayout({
@@ -191,12 +191,10 @@ export function WorkspaceLayout({
         </aside>
       </div>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent title={`${area} menu`} side="left" className="border-none bg-nav p-0 [&>div:first-child]:hidden [&>div:last-child]:h-full">
-          {/* the drawer renders in a portal, outside the root above: carry the branding over */}
-          <div className="h-full" style={style}>
-            <SideNav {...nav} onNavigate={() => setOpen(false)} />
-          </div>
-        </DialogContent>
+        {/* the pop-up menu renders in a portal, outside the root above: carry the branding over */}
+        <MenuPanel title={`${area} menu`} style={style} className="h-[min(680px,calc(100dvh-80px))] border-nav bg-nav">
+          <SideNav {...nav} onNavigate={() => setOpen(false)} />
+        </MenuPanel>
       </Dialog>
       {search ? (
         <Dialog open={searching} onOpenChange={setSearching}>

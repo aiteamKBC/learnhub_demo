@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 
 import { ApiError } from '@/api/client'
 import { cn } from '@/lib/cn'
+import { Link } from '@/lib/router'
 
 import { Button } from './button'
 import { CountUp } from './count-up'
@@ -10,7 +11,7 @@ import { Card } from './card'
 
 export function PageHeader({ title, description, actions, back }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; back?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-4 [.grid>&]:mb-0">
       <div className="min-w-0">
         {back}
         <h1 className="text-2xl font-semibold tracking-tight text-text sm:text-[26px]">{title}</h1>
@@ -30,10 +31,11 @@ const statTones = {
 }
 
 /** A KPI tile: label, big number, optional context line and trend. */
-export function StatCard({ label, value, icon, tone = 'primary', hint, trend }: { label: string; value: ReactNode; icon: ReactNode; tone?: keyof typeof statTones; hint?: ReactNode; trend?: { value: string; up: boolean; good?: boolean } }) {
+/** A headline figure. With `to`, the whole card links to the list behind the number. */
+export function StatCard({ label, value, icon, tone = 'primary', hint, trend, to }: { label: string; value: ReactNode; icon: ReactNode; tone?: keyof typeof statTones; hint?: ReactNode; trend?: { value: string; up: boolean; good?: boolean }; to?: string }) {
   const good = trend ? (trend.good ?? trend.up) : undefined
-  return (
-    <Card className="p-5">
+  const body = (
+    <>
       <div className="flex items-start justify-between gap-3">
         <p className="text-[13px] font-medium text-muted">{label}</p>
         <span className={cn('flex size-9 items-center justify-center rounded-lg [&_svg]:size-[18px]', statTones[tone])}>{icon}</span>
@@ -45,7 +47,16 @@ export function StatCard({ label, value, icon, tone = 'primary', hint, trend }: 
           {hint}
         </p>
       ) : null}
-    </Card>
+    </>
+  )
+  if (!to) return <Card className="p-5">{body}</Card>
+  return (
+    <Link
+      to={to}
+      className="block min-w-0 rounded-lg border border-border bg-surface p-5 shadow-sm transition-colors duration-150 hover:border-border-strong focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+    >
+      {body}
+    </Link>
   )
 }
 

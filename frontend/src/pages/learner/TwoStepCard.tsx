@@ -104,6 +104,7 @@ export function TwoStepCard() {
   return (
     <Card id="two-step">
       <CardHeader
+        level={2}
         title="2-step sign-in"
         description="After your password, enter a code from an authenticator app on your phone. It keeps your account safe even if someone learns your password."
         action={on ? <Badge tone="success"><ShieldCheck /> On</Badge> : <Badge tone="neutral">Off</Badge>}

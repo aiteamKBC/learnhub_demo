@@ -186,6 +186,7 @@ class SeatLineOut(Schema):
     held: int  # kept for people invited with a seat (M24)
     unit_minor: int
     total_minor: int
+    refunded_at: datetime | None = None  # M38: refunded in full (its intake was cancelled)
 
 
 class SeatOrderOut(Schema):
@@ -339,6 +340,7 @@ def _line_out(ln: ProgramSeatLine, module_title, used: int, held: int = 0) -> di
         "cohort_name": ln.cohort.name if ln.cohort_id else None,
         "cohort_start": ln.cohort.start_date if ln.cohort_id else None,
         "seats": ln.seats, "used": used, "held": held, "unit_minor": ln.unit_minor, "total_minor": ln.total_minor,
+        "refunded_at": ln.refunded_at,
     }  # fmt: skip
 
 
@@ -594,3 +596,202 @@ def top_up(request, line_id: UUID, body: SeatTopUpIn):
 def checklist(request):
     scope = org_scope(request, OrgRole.ADMIN)
     return wizard.checklist(scope.org_id)
+
+
+# ---------------------------------------------------------------- weekly slots (M38, Q-L4)
+class SeatSlotChoiceOut(Schema):
+    id: UUID
+    label: str
+    tutor_name: str | None = None
+    full: bool
+
+
+class SeatSlotRowOut(Schema):
+    enrollment_id: UUID
+    name: str
+    email: str
+    program_id: UUID
+    program: str
+    cohort_id: UUID
+    intake: str
+    start_date: date
+    slot_deadline: date | None
+    group_id: UUID | None
+    slot: str | None
+    slots: list[SeatSlotChoiceOut]
+
+
+class SeatSlotsOut(Schema):
+    can_choose: bool
+    items: list[SeatSlotRowOut]
+
+
+class SeatSlotIn(Schema):
+    enrollment_id: UUID
+    group_id: UUID
+
+
+@router.get("/slots", response=SeatSlotsOut)
+def slots(request):
+    """The company's people on live intakes that haven't started, with their weekly slot."""
+    from . import live_intakes
+
+    scope = org_scope(request)
+    in_area = scope.members(OrgMember.objects.all()).values_list("user_id", flat=True)
+    rows = live_intakes.company_slots(scope.org_id)
+    if not scope.is_admin:
+        allowed = set(in_area)  # a manager sees the people in their units, read only
+        rows = [r for r in rows if r["user_id"] in allowed]
+    return {"can_choose": scope.is_admin, "items": rows}
+
+
+@router.post("/slots", response=SeatSlotsOut)
+def choose_slot(request, body: SeatSlotIn):
+    from . import live_intakes
+
+    scope = org_scope(request, OrgRole.ADMIN)
+    live_intakes.company_choose_slot(org_id=scope.org_id, enrollment_id=body.enrollment_id, group_id=body.group_id,
+                                     by=request.user)  # fmt: skip
+    return {"can_choose": True, "items": live_intakes.company_slots(scope.org_id)}
+
+
+# ---------------------------------------------------------------- private intakes (M40, plan L5, L9)
+class SeatIntakeOfferOut(Schema):
+    offer_id: UUID
+    program_id: UUID
+    program_title: str
+    module_title: str | None
+    min_seats: int
+
+
+class SeatIntakeRequestOut(Schema):
+    id: UUID
+    program_title: str
+    module_title: str | None
+    seats: int
+    earliest_start: date
+    times: str
+    notes: str
+    status: str
+    created_at: datetime
+    currency: str
+    exponent: int
+    cohort_name: str | None
+    cohort_start: date | None
+    quote_minor: int | None
+    quote_per_seat: bool
+    quote_valid_until: date | None
+    quoted_at: datetime | None
+    quote_expired: bool
+    quote_note: str
+    pay_by: str
+    invoice_url: str
+    staff_note: str
+
+
+class SeatIntakeRequestsOut(Schema):
+    currency: str
+    exponent: int
+    offers: list[SeatIntakeOfferOut]
+    items: list[SeatIntakeRequestOut]
+
+
+class SeatIntakeRequestIn(Schema):
+    offer_id: UUID
+    seats: int = Field(..., ge=1, le=500)
+    earliest_start: date
+    times: str = Field("", max_length=300)
+    notes: str = Field("", max_length=2000)
+
+
+class SeatIntakeAcceptIn(Schema):
+    pay_by: Literal["card", "invoice"]
+    quoted_at: datetime  # the quote the company saw (a newer one is refused)
+
+
+def _intake_requests(org: Organization) -> dict:
+    from django.utils import timezone
+
+    from . import private_intakes
+
+    items = private_intakes.company_requests(org.id)
+    titles = svc._titles({r.program for r in items}) if items else {}
+    today = timezone.localdate()
+    return {
+        "currency": org.billing_currency, "exponent": _exponent(org.billing_currency),
+        "offers": private_intakes.offers(org),
+        "items": [{
+            "id": r.id, "program_title": r.program.title,
+            "module_title": titles.get((r.program_id, r.offer.module_key)) if r.offer.module_key else None,
+            "seats": r.seats, "earliest_start": r.earliest_start, "times": r.times, "notes": r.notes,
+            "status": r.status, "created_at": r.created_at, "currency": r.currency,
+            "exponent": _exponent(r.currency),
+            "cohort_name": r.cohort.name if r.cohort_id and r.status != "submitted" else None,
+            "cohort_start": r.cohort.start_date if r.cohort_id and r.status != "submitted" else None,
+            "quote_minor": r.quote_minor if r.quoted_at else None, "quote_per_seat": r.quote_per_seat,
+            "quote_valid_until": r.quote_valid_until, "quoted_at": r.quoted_at,
+            "quote_expired": bool(r.status == "quoted" and r.quote_valid_until and r.quote_valid_until < today),
+            "quote_note": r.quote_note, "pay_by": r.pay_by, "invoice_url": r.invoice_url, "staff_note": r.staff_note,
+        } for r in items],
+    }  # fmt: skip
+
+
+@router.get("/intake-requests", response=SeatIntakeRequestsOut)
+def intake_requests(request):
+    return _intake_requests(_org(request, allow_setup=False))
+
+
+@router.post("/intake-requests", response=SeatIntakeRequestsOut)
+def request_intake(request, body: SeatIntakeRequestIn):
+    from . import private_intakes
+
+    org = _org(request, allow_setup=False)
+    private_intakes.request_intake(org=org, user=request.user, offer_id=body.offer_id, seats_wanted=body.seats,
+                                   earliest_start=body.earliest_start, times=body.times, notes=body.notes)  # fmt: skip
+    return _intake_requests(org)
+
+
+@router.post("/intake-requests/{request_id}/withdraw", response=SeatIntakeRequestsOut)
+def withdraw_intake_request(request, request_id: UUID):
+    from . import private_intakes
+
+    org = _org(request, allow_setup=False)
+    private_intakes.withdraw(org_id=org.id, request_id=request_id, user=request.user)
+    return _intake_requests(org)
+
+
+@router.post("/intake-requests/{request_id}/decline", response=SeatIntakeRequestsOut)
+def decline_intake_quote(request, request_id: UUID):
+    from . import private_intakes
+
+    org = _org(request, allow_setup=False)
+    private_intakes.decline(org_id=org.id, request_id=request_id, user=request.user)
+    return _intake_requests(org)
+
+
+@router.post("/intake-requests/{request_id}/accept", response=SeatIntakeRequestsOut)
+def accept_intake_quote(request, request_id: UUID, body: SeatIntakeAcceptIn):
+    from . import private_intakes
+
+    org = _org(request, allow_setup=False)
+    private_intakes.accept(org=org, request_id=request_id, user=request.user, pay_by=body.pay_by,
+                           quoted_at=body.quoted_at)  # fmt: skip
+    return _intake_requests(org)
+
+
+@router.post("/intake-requests/{request_id}/send-invoice", response=SeatIntakeRequestsOut)
+def send_intake_invoice(request, request_id: UUID):
+    """An accepted invoice quote whose invoice didn't go out (Stripe was down): send it again."""
+    from . import private_intakes
+
+    org = _org(request, allow_setup=False)
+    private_intakes.send_invoice(request_id, org_id=org.id)
+    return _intake_requests(org)
+
+
+@router.post("/intake-requests/{request_id}/pay", response=SeatCheckoutOut)
+def pay_intake_quote(request, request_id: UUID):
+    from . import private_intakes
+
+    org = _org(request, allow_setup=False)
+    return private_intakes.pay_by_card(org=org, request_id=request_id, user=request.user)

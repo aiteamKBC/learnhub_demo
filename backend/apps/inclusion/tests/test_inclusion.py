@@ -18,7 +18,7 @@ seed_migration = importlib.import_module("apps.inclusion.migrations.0002_seed_qu
 
 class InclusionBase(SchemaTransactionTestCase):
     def setUp(self):
-        self.staff, self.teacher, self.sara, self.omar = f.users()  # staff holds the Admin role
+        self.staff, self.teacher, self.sara, self.omar = f.users()  # staff holds the Super admin role
         self.tutor = User.objects.create_user("tia@learnhub.example.com", "x", is_staff=True, full_name="Tia")
         with tenant_context(staff=True):
             seed_migration.seed(django_apps, None)

@@ -61,7 +61,7 @@ export function AreaChart({ points, format, height = 220, label, color = 'var(--
                 <stop offset="1" stopColor={color} stopOpacity="0.02" />
               </linearGradient>
               <clipPath id={`${id}c`}>
-                <rect x="0" y="-10" height={H + 20} width={W * k} className="transition-[width] duration-700 ease-out motion-reduce:transition-none" />
+                <rect x="0" y="-10" height={H + 20} width={W * k} className="transition-[width] duration-300 ease-out motion-reduce:transition-none" />
               </clipPath>
             </defs>
             <g clipPath={`url(#${id}c)`}>
@@ -87,7 +87,7 @@ export function AreaChart({ points, format, height = 220, label, color = 'var(--
             <>
               <span className="pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface shadow" style={{ left: `${(xy[active]!.x / W) * 100}%`, top: `${(xy[active]!.y / H) * 100}%`, background: color }} aria-hidden />
               <div
-                className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs shadow-md"
+                className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs shadow-lg"
                 style={{ left: `${Math.min(88, Math.max(12, (xy[active]!.x / W) * 100))}%`, top: `${(xy[active]!.y / H) * 100 - 4}%` }}
               >
                 <p className="text-muted">{dayLabel(a.day)}</p>
@@ -125,7 +125,7 @@ export function Donut({ slices, centre, centreLabel, format, size = 168 }: { sli
           {total > 0
             ? slices.map((s) => {
                 const share = (Math.max(0, s.value) / total) * 100 * k
-                const el = <circle key={s.label} cx="18" cy="18" r={r} fill="none" stroke={s.color} strokeWidth="4.2" strokeDasharray={`${share} ${100 - share}`} strokeDashoffset={-offset} className="transition-[stroke-dasharray] duration-700 ease-out motion-reduce:transition-none" />
+                const el = <circle key={s.label} cx="18" cy="18" r={r} fill="none" stroke={s.color} strokeWidth="4.2" strokeDasharray={`${share} ${100 - share}`} strokeDashoffset={-offset} className="transition-[stroke-dasharray] duration-300 ease-out motion-reduce:transition-none" />
                 offset += (Math.max(0, s.value) / total) * 100 * k
                 return el
               })
@@ -163,7 +163,7 @@ export function BarList({ rows, format }: { rows: { label: string; value: number
             <span className="shrink-0 font-medium tabular">{format(r.value)}</span>
           </div>
           <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-2">
-            <div className="h-full rounded-full bg-primary transition-[width] duration-700 ease-out motion-reduce:transition-none" style={{ width: seen ? `${(r.value / top) * 100}%` : 0 }} />
+            <div className="h-full rounded-full bg-primary transition-[width] duration-300 ease-out motion-reduce:transition-none" style={{ width: seen ? `${(r.value / top) * 100}%` : 0 }} />
           </div>
         </li>
       ))}

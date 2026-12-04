@@ -1,5 +1,11 @@
 # Design reference: approved mockups and screen specs
 
+> **Updated 3 December 2026.** Two patterns below are out of date. Since 2 December 2026:
+> * every "sheet" or "right-hand panel" in this file is a **centred dialog** (no side panels);
+> * the phone "drawer" for workspaces is a **pop-up menu** from the top-left button.
+>
+> Designers new to the project: start with `../ui-handover/README.md`.
+
 `mockups/` holds every approved mockup, compressed to ~250 KB each. The originals are in
 `E:\Kent\LearnHub screens`. The file names say which milestone and screen each belongs to.
 **Open the relevant mockups before building a screen, and compare your screenshot with them
@@ -27,7 +33,7 @@ These differences are **intentional**. Don't copy the mockup in these ways:
 
 Navigation decisions (09, 10, 16, 17, 41):
 - learner: bottom nav on phones;
-- instructor and admin: a hamburger drawer on phones and a sidebar on desktop;
+- instructor, company and staff workspaces: a pop-up menu on phones (was a drawer) and a sidebar on desktop;
 - the player: focus mode.
 
 `49` in the originals folder is an unrelated Arabic project: ignore it.
@@ -76,7 +82,7 @@ Same family as the mockups:
 - workspace layout (dark sidebar, header);
 - a KPI row of `StatCard`s;
 - a filter bar, then a table or cards;
-- a right-hand detail sheet;
+- details in a centred dialog (was a right-hand sheet);
 - artwork at the top.
 Compare with the closest mockup named below.
 

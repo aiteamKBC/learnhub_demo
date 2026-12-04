@@ -69,16 +69,16 @@ function UnitDialog({ action, onClose, onCreated }: { action: UnitAction; onClos
       create.mutate({ parent_id: u.id, kind, name: name.trim(), code: code.trim() }, { onSuccess: (r) => (toast.success(`${r.name} added`), onCreated(r.id), onClose()), onError: fail })
     } else if (action.kind === 'rename') {
       if (!name.trim()) return
-      update.mutate({ unitId: u.id, name: name.trim() }, { onSuccess: done('Unit renamed'), onError: fail })
+      update.mutate({ unitId: u.id, name: name.trim() }, { onSuccess: done('Name saved'), onError: fail })
     } else if (action.kind === 'code') {
       update.mutate({ unitId: u.id, code: code.trim() }, { onSuccess: done('Code saved'), onError: fail })
     }
   }
 
-  const titles = { add: `Add a unit under ${u.name}`, rename: `Rename ${u.name}`, code: `Code for ${u.name}`, archive: `Archive ${u.name}?` }
+  const titles = { add: `Add a location or team under ${u.name}`, rename: `Rename ${u.name}`, code: `Code for ${u.name}`, archive: `Archive ${u.name}?` }
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent title={titles[action.kind]} description={action.kind === 'archive' ? 'It disappears from the tree, filters and reports. Units below it are archived too. Only empty units can be archived.' : undefined}>
+      <DialogContent size="sm" title={titles[action.kind]} description={action.kind === 'archive' ? 'It disappears from the structure, filters and reports, and so does everything inside it. You can only archive it once nobody is in it.' : undefined}>
         {action.kind === 'archive' ? (
           <div className="flex flex-wrap justify-end gap-2">
             <DialogClose asChild>
@@ -116,7 +116,7 @@ function UnitDialog({ action, onClose, onCreated }: { action: UnitAction; onClos
                 </Button>
               </DialogClose>
               <Button type="submit" loading={create.isPending || update.isPending}>
-                {action.kind === 'add' ? 'Add unit' : 'Save'}
+                {action.kind === 'add' ? 'Add' : 'Save'}
               </Button>
             </div>
           </form>
@@ -126,7 +126,7 @@ function UnitDialog({ action, onClose, onCreated }: { action: UnitAction; onClos
   )
 }
 
-/** Pick the unit's managers from the people list (side sheet). */
+/** Pick the unit's managers from the people list (a modal). */
 function ManagersSheet({ unit, open, onOpenChange }: { unit: Unit; open: boolean; onOpenChange: (o: boolean) => void }) {
   const [q, setQ] = useState('')
   const debounced = useDebounced(q)
@@ -148,8 +148,8 @@ function ManagersSheet({ unit, open, onOpenChange }: { unit: Unit; open: boolean
         onOpenChange(o)
       }}
     >
-      <DialogContent side="right" title={`Managers of ${unit.name}`} description="Managers see and remind the people in this unit and every unit below it." className="w-[min(600px,100vw)]">
-        <div className="grid gap-4 p-4">
+      <DialogContent size="md" title={`Managers of ${unit.name}`} description="Managers see and remind the people here and in every team inside it.">
+        <div className="grid gap-4">
           {selected.length ? (
             <ul className="flex flex-wrap gap-1.5" aria-label="Chosen managers">
               {selected.map((id) => (
@@ -176,7 +176,7 @@ function ManagersSheet({ unit, open, onOpenChange }: { unit: Unit; open: boolean
             search={{ value: q, onChange: setQ, placeholder: 'Search people' }}
             empty="Nobody matches."
             render={(p) => (
-              <span className="flex min-w-0 items-center gap-2.5">
+              <span className="flex min-w-0 items-center gap-3">
                 <Avatar name={p.name || p.email} size="sm" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{p.name || p.email}</span>
@@ -254,7 +254,7 @@ function UnitRow({ u, level, selected, onSelect, onAction, admin }: { u: Unit; l
           </MenuTrigger>
           <MenuContent>
             <MenuItem onSelect={() => onAction({ kind: 'add', unit: u })}>
-              <Plus /> Add a unit below
+              <Plus /> Add a location or team inside
             </MenuItem>
             <MenuItem onSelect={() => onAction({ kind: 'rename', unit: u })}>
               <Pencil /> Rename
@@ -342,12 +342,12 @@ function Detail({ unit, units, admin, onAction }: { unit: Unit; units: Unit[]; a
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-lg border border-border p-3.5">
+          <div className="rounded-lg border border-border p-3">
             <p className="text-xs text-muted">People</p>
             <p className="mt-1 text-2xl font-semibold tabular">{unit.people}</p>
-            <p className="text-[11px] text-subtle">directly in this unit</p>
+            <p className="text-xs text-subtle">directly in here</p>
           </div>
-          <div className="rounded-lg border border-border p-3.5">
+          <div className="rounded-lg border border-border p-3">
             <p className="text-xs text-muted">Compliance</p>
             {summary.error ? (
               <p className="mt-1 text-sm text-muted">Couldn't load the figures.</p>
@@ -357,7 +357,7 @@ function Detail({ unit, units, admin, onAction }: { unit: Unit; units: Unit[]; a
               <div className="animate-reveal">
                 <p className="mt-1 text-2xl font-semibold tabular">{stats.pct.toFixed(0)}%</p>
                 <Progress value={stats.pct} tone={complianceTone(stats.pct)} className="mt-1.5" label={`${unit.name} compliance`} />
-                <p className="mt-1 text-[11px] text-subtle">{stats.late ? `${stats.late} overdue or expired` : 'nothing overdue'}, including units below</p>
+                <p className="mt-1 text-xs text-subtle">{stats.late ? `${stats.late} overdue or expired` : 'nothing overdue'}, including the teams inside</p>
               </div>
             ) : (
               <p className="mt-1 text-sm text-muted">No required training here yet</p>
@@ -379,19 +379,19 @@ function Detail({ unit, units, admin, onAction }: { unit: Unit; units: Unit[]; a
           {unit.managers.length ? (
             <ul className="stagger grid gap-2">
               {unit.managers.map((m) => (
-                <li key={m} className="flex items-center gap-2.5 text-sm">
+                <li key={m} className="flex items-center gap-3 text-sm">
                   <Avatar name={m} size="sm" /> {m}
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-muted">Nobody manages this unit yet.</p>
+            <p className="text-sm text-muted">Nobody manages this yet.</p>
           )}
         </section>
 
         {children.length ? (
           <section>
-            <h3 className="mb-2 text-sm font-semibold">Units below</h3>
+            <h3 className="mb-2 text-sm font-semibold">Inside it</h3>
             <div className="flex flex-wrap gap-1.5">
               {children.map((c) => (
                 <Badge key={c.id} tone="outline">
@@ -405,12 +405,12 @@ function Detail({ unit, units, admin, onAction }: { unit: Unit; units: Unit[]; a
         <div className="flex flex-wrap gap-2 border-t border-border pt-4">
           <Button variant="secondary" size="sm" asChild>
             <Link to={`/business/matrix?unit=${unit.id}`}>
-              <ClipboardCheck /> Training matrix
+              <ClipboardCheck /> See their training
             </Link>
           </Button>
           <Button variant="secondary" size="sm" asChild>
             <Link to={`/business/people?unit=${unit.id}`}>
-              <Users /> People
+              <Users /> See their people
             </Link>
           </Button>
         </div>
@@ -464,7 +464,7 @@ function JobRoleRow({ r, admin }: { r: JobRole; admin: boolean }) {
             <Archive />
           </Button>
           <Dialog open={confirm} onOpenChange={setConfirm}>
-            <DialogContent title={`Archive ${r.name}?`} description="It disappears from filters and requirement targets. Only roles nobody has can be archived.">
+            <DialogContent size="sm" title={`Archive ${r.name}?`} description="It disappears from filters and from who requirements apply to. You can only archive a role nobody has.">
               <div className="flex flex-wrap justify-end gap-2">
                 <DialogClose asChild>
                   <Button variant="secondary">Cancel</Button>
@@ -500,7 +500,7 @@ function JobRoles({ admin }: { admin: boolean }) {
           >
             <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="New job role" aria-label="New job role name" maxLength={120} />
             <Button type="submit" loading={create.isPending} disabled={!name.trim()}>
-              <Plus /> Add
+              <Plus /> Add role
             </Button>
           </form>
         ) : null}
@@ -547,9 +547,9 @@ export function UnitsPage() {
     )
   else if (units.length === 0)
     body = admin ? (
-      <EmptyState icon={<Network />} title="No units yet" body="Your company's locations and teams will show here." />
+      <EmptyState icon={<Network />} title="No locations or teams yet" body="Your company's sites, departments and teams will show here." />
     ) : (
-      <EmptyState icon={<Network />} title="No units to show" body="You don't manage any locations or teams yet. An admin can make you a manager of one." />
+      <EmptyState icon={<Network />} title="Nothing to show yet" body="You don't manage any locations or teams yet. An admin can make you a manager of one." />
     )
   else
     body = (
@@ -563,10 +563,10 @@ export function UnitsPage() {
 
   return (
     <>
-      <PageHeader title="Locations & teams" description={admin ? 'How your company is organised: regions, sites, departments and teams.' : 'The units you manage and the units below them.'} />
+      <PageHeader title="Locations and teams" description={admin ? 'How your company is organised: regions, sites, departments and teams. Choose one to see its people, managers and training.' : 'The locations and teams you manage, and the teams inside them.'} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <Card className="self-start">
-          <CardHeader title={admin ? 'Structure' : 'Your units'} description={units ? `${units.length} ${units.length === 1 ? 'unit' : 'units'}` : undefined} />
+          <CardHeader title={admin ? 'Your company' : 'What you manage'} description={units ? `${units.length} ${units.length === 1 ? 'location or team' : 'locations and teams'}` : undefined} />
           <div className="mt-2">{body}</div>
         </Card>
         <div className="grid min-w-0 content-start gap-6">

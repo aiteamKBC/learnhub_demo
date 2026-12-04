@@ -89,12 +89,12 @@ const KSB_STATUS: Record<string, { label: string; icon: typeof Circle; className
 }
 
 export function KsbGrid({ ksbs }: { ksbs: Ksb[] }) {
-  if (!ksbs.length) return <EmptyState icon={<CircleDashed />} title="No KSBs for this program" body="The provider hasn't linked a standard yet." />
+  if (!ksbs.length) return <EmptyState icon={<CircleDashed />} title="No KSBs for this programme" body="The provider hasn't linked a standard yet." />
   const met = ksbs.filter((k) => k.status === 'met').length
   return (
     <div className="grid gap-3">
       <div className="flex items-center gap-3">
-        <Progress value={(met / ksbs.length) * 100} tone="success" label="KSBs met" />
+        <Progress value={(met / ksbs.length) * 100} tone="success" label="KSBs met" className="min-w-0 flex-1" />
         <span className="shrink-0 text-sm text-muted tabular">
           {met} of {ksbs.length} met
         </span>
@@ -105,15 +105,15 @@ export function KsbGrid({ ksbs }: { ksbs: Ksb[] }) {
           const Icon = s.icon
           return (
             <li key={k.id} className="flex gap-3 rounded-lg border border-border bg-surface p-3">
-              <Icon className={`mt-0.5 size-[18px] shrink-0 ${s.className}`} aria-hidden />
+              <Icon className={`mt-0.5 size-4.5 shrink-0 ${s.className}`} aria-hidden />
               <div className="min-w-0 text-sm">
                 <p className="font-semibold">
                   {k.code} <span className="sr-only">: {s.label}</span>
                 </p>
-                <p className="text-muted">{k.text}</p>
+                <p className="break-words text-muted">{k.text}</p>
                 <p className="mt-1 text-xs text-muted">
                   {s.label}
-                  {k.total ? ` · ${k.done} of ${k.total} components` : ''}
+                  {k.total ? `, ${k.done} of ${k.total} components` : ''}
                 </p>
               </div>
             </li>
@@ -125,7 +125,7 @@ export function KsbGrid({ ksbs }: { ksbs: Ksb[] }) {
 }
 
 export function CpdList({ cpd }: { cpd: Cpd }) {
-  if (!cpd.available_min) return <EmptyState icon={<Award />} title="No CPD set for this program" />
+  if (!cpd.available_min) return <EmptyState icon={<Award />} title="No CPD set for this programme" />
   return (
     <div className="grid gap-4">
       <p className="text-sm text-muted">
@@ -157,10 +157,10 @@ export function ModuleCertificates({ certificates }: { certificates: Cert[] }) {
           <Card className="flex gap-3 p-4">
             <Award className="size-6 shrink-0 text-primary" aria-hidden />
             <div className="min-w-0 text-sm">
-              <p className="font-semibold">{c.module_title}</p>
+              <p className="font-semibold break-words">{c.module_title}</p>
               <p className="text-muted">
                 Issued {shortDate(c.issued_at)}
-                {c.cpd_min ? ` · ${hours(c.cpd_min)} CPD` : ''}
+                {c.cpd_min ? `, ${hours(c.cpd_min)} CPD` : ''}
               </p>
               <p className="mt-1 font-mono text-xs text-muted">{c.verification_code}</p>
             </div>

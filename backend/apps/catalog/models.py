@@ -23,6 +23,7 @@ Prices live in commerce.course_prices (commerce may reference catalog, never the
 
 from django.conf import settings
 from django.contrib.postgres.fields import ArrayField
+from django.contrib.postgres.indexes import GinIndex
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
@@ -728,3 +729,56 @@ class InstructorPermission(BaseModel):
 
     class Meta:
         db_table = table(SCHEMA, "instructor_permissions")
+
+
+# ---------------------------------------------------------------- library (M33)
+class BankQuestion(BaseModel):
+    """The provider's question bank (Curriculum > Library). Staff only: provider-wide, no company.
+    A quiz gets a COPY (services.add_question), never a link, so a published quiz never changes
+    underneath learners when the bank question is edited.
+
+    `options` holds the same fields as QuizOption: [{"body", "is_correct", "match_text",
+    "blank_index"}]. They are answers: only the console reads this table."""
+
+    kind = models.CharField(max_length=20, choices=QuizQuestion.Kind.choices)
+    prompt = models.TextField(max_length=5000)  # sanitised rich text, as QuizQuestion.prompt
+    explanation = models.TextField(blank=True, max_length=5000)
+    points = models.PositiveSmallIntegerField(
+        default=1, validators=[MinValueValidator(1), MaxValueValidator(100)]
+    )
+    options = models.JSONField(default=list, blank=True)
+    case_sensitive = models.BooleanField(default=False)  # fill_blank / short_answer, as QuizQuestion
+    media = models.ForeignKey(MediaAsset, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    tags = ArrayField(models.CharField(max_length=40), default=list, blank=True)  # lower case
+    use_count = models.PositiveIntegerField(default=0)  # times copied into a quiz
+    created_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
+    archived_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = table(SCHEMA, "bank_questions")
+        indexes = [
+            models.Index(fields=["archived_at", "id"], name="ix_bank_questions_live"),
+            GinIndex(fields=["tags"], name="ix_bank_questions_tags"),
+        ]
+
+
+class WeekTemplate(BaseModel):
+    """A reusable programme week (Curriculum > Library): saved from a week of any programme and
+    inserted into a module of another as a NEW week with new lecture keys. `content` is a
+    snapshot, so later edits to the source programme never change the template:
+    [{"kind", "title", "body", ..., "resources": [...], "quiz": {...}, "assignment": {...}}]."""
+
+    title = models.CharField(max_length=200)
+    description = models.TextField(blank=True, max_length=2000)  # plain text
+    source = models.CharField(max_length=400, blank=True)  # "Programme › Week 3: …", for people
+    content = models.JSONField(default=list)
+    # {"kinds": [{"kind", "count"}], "otj_min", "cpd_min"}: lists read this, never the (large) content
+    summary = models.JSONField(default=dict)
+    component_count = models.PositiveSmallIntegerField(default=0)
+    use_count = models.PositiveIntegerField(default=0)
+    created_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
+    archived_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = table(SCHEMA, "week_templates")
+        indexes = [models.Index(fields=["archived_at", "title", "id"], name="ix_week_templates_live")]

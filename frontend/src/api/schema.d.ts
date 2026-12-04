@@ -162,6 +162,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/identity/staff-invites/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Preview Staff Invite */
+        get: operations["apps_identity_staff_invite_api_preview_staff_invite"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/identity/staff-invites/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept Staff Invite */
+        post: operations["apps_identity_staff_invite_api_accept_staff_invite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/org/company": {
         parameters: {
             query?: never;
@@ -341,6 +375,27 @@ export interface paths {
          *     admin pages, so only admins get those counts.
          */
         get: operations["apps_org_api_nav_counts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/org/upcoming-intakes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Upcoming Intakes
+         * @description The business dashboard notice: announced public intakes of the programmes this company
+         *     has paid seats on, soonest first. Same role as the dashboard (managers and up).
+         */
+        get: operations["apps_org_api_upcoming_intakes"];
         put?: never;
         post?: never;
         delete?: never;
@@ -627,6 +682,72 @@ export interface paths {
         get: operations["apps_catalog_api_preview"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/programs/{program_id}/interest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Join Interest
+         * @description "Tell me about the next intake". Public and rate-limited. The answer is the same whether
+         *     or not the email was already listed, so the list can't be used to discover addresses.
+         */
+        post: operations["apps_catalog_api_join_interest"];
+        /**
+         * Leave Interest
+         * @description "Stop telling me": a signed-in person leaves the list from the programme page.
+         */
+        delete: operations["apps_catalog_api_leave_interest"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/programs/{program_id}/interest/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Interest Status
+         * @description Whether the signed-in person is on this programme's interest list (their own row only).
+         */
+        get: operations["apps_catalog_api_interest_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/interest/unsubscribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Unsubscribe Check
+         * @description What an unsubscribe link points at, without changing anything (mail scanners open links).
+         */
+        get: operations["apps_catalog_api_unsubscribe_check"];
+        put?: never;
+        /** Unsubscribe */
+        post: operations["apps_catalog_api_unsubscribe"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2401,6 +2522,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/engagement/help/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Help Categories
+         * @description Categories with at least one published article, in the order staff see them.
+         */
+        get: operations["apps_engagement_api_help_categories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/engagement/help/articles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Help Articles
+         * @description Published help articles by title; `q` matches every word in the title, summary or body.
+         */
+        get: operations["apps_engagement_api_help_articles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/engagement/help/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Help Suggestions
+         * @description Up to three published articles for a support request's subject: any meaningful word.
+         */
+        get: operations["apps_engagement_api_help_suggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/engagement/help/articles/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Help Article */
+        get: operations["apps_engagement_api_help_article"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/settings": {
         parameters: {
             query?: never;
@@ -3185,6 +3383,184 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/corporate/program-seats/slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Slots
+         * @description The company's people on live intakes that haven't started, with their weekly slot.
+         */
+        get: operations["apps_corporate_program_seats_api_slots"];
+        put?: never;
+        /** Choose Slot */
+        post: operations["apps_corporate_program_seats_api_choose_slot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/program-seats/intake-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Intake Requests */
+        get: operations["apps_corporate_program_seats_api_intake_requests"];
+        put?: never;
+        /** Request Intake */
+        post: operations["apps_corporate_program_seats_api_request_intake"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/program-seats/intake-requests/{request_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw Intake Request */
+        post: operations["apps_corporate_program_seats_api_withdraw_intake_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/program-seats/intake-requests/{request_id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline Intake Quote */
+        post: operations["apps_corporate_program_seats_api_decline_intake_quote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/program-seats/intake-requests/{request_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept Intake Quote */
+        post: operations["apps_corporate_program_seats_api_accept_intake_quote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/program-seats/intake-requests/{request_id}/send-invoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Intake Invoice
+         * @description An accepted invoice quote whose invoice didn't go out (Stripe was down): send it again.
+         */
+        post: operations["apps_corporate_program_seats_api_send_intake_invoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/program-seats/intake-requests/{request_id}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pay Intake Quote */
+        post: operations["apps_corporate_program_seats_api_pay_intake_quote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/intakes/programs/{program_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mine */
+        get: operations["apps_corporate_intakes_api_mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/intakes/programs/{program_id}/slot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Choose */
+        post: operations["apps_corporate_intakes_api_choose"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/intakes/programs/{program_id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move */
+        post: operations["apps_corporate_intakes_api_move"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/integrations/hr": {
         parameters: {
             query?: never;
@@ -3658,7 +4034,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** My Courses */
+        /**
+         * My Courses
+         * @description My courses with their sections, lessons, sales and earnings (mockups 01, 19).
+         */
         get: operations["apps_catalog_studio_my_courses"];
         put?: never;
         /** Create Course */
@@ -4357,6 +4736,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/studio/courses/{course_id}/students/{enrollment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Student Detail
+         * @description One learner's progress, quizzes and assignments on one of MY courses (mockup 24).
+         */
+        get: operations["apps_catalog_studio_student_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/studio/questions": {
         parameters: {
             query?: never;
@@ -4506,6 +4905,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/studio/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recent Activity
+         * @description The latest enrolments, reviews, questions and hand-ins on my courses (mockup 19).
+         */
+        get: operations["apps_catalog_studio_recent_activity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/studio/revenue": {
         parameters: {
             query?: never;
@@ -4513,8 +4932,31 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** My Revenue */
+        /**
+         * My Revenue
+         * @description Earnings by month and course, and the last `days` days against the days before them.
+         */
         get: operations["apps_catalog_studio_my_revenue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/studio/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Transactions
+         * @description My latest sales and refunds, newest first (mockup 01). Keyset paged by `next_cursor`.
+         */
+        get: operations["apps_catalog_studio_my_transactions"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5281,7 +5723,8 @@ export interface paths {
         /**
          * Tickets
          * @description The queue, newest activity first (keyset). `status=active` is open + in progress +
-         *     waiting; search matches the reference, subject or the requester's name or email.
+         *     waiting; `unassigned` keeps tickets nobody has picked up; search matches the reference,
+         *     subject or the requester's name or email.
          */
         get: operations["apps_platform_console_communications_tickets"];
         put?: never;
@@ -5625,6 +6068,26 @@ export interface paths {
          * @description Name, seats and status. Suspending needs a reason; the admins are told.
          */
         patch: operations["apps_platform_console_companies_update_company"];
+        trace?: never;
+    };
+    "/api/v1/console/companies/{org_id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Company Members
+         * @description A company's current members, for picking who gets a seat (search by name or email).
+         */
+        get: operations["apps_platform_console_companies_company_members"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/console/companies/{org_id}/entitlements": {
@@ -6617,26 +7080,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/console/courses/{course_id}/unpublish": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Unpublish
-         * @description Kept for older screens: the same as status action "unpublish" (reason required).
-         */
-        post: operations["apps_platform_console_courses_unpublish"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/console/courses/{course_id}/duplicate": {
         parameters: {
             query?: never;
@@ -6648,26 +7091,6 @@ export interface paths {
         put?: never;
         /** Duplicate */
         post: operations["apps_platform_console_courses_duplicate"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/console/courses/{course_id}/delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Delete
-         * @description Soft delete (refused while learners are enrolled).
-         */
-        post: operations["apps_platform_console_courses_delete"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6768,6 +7191,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/console/curriculum/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Curriculum Home */
+        get: operations["apps_platform_console_curriculum_curriculum_home"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/curriculum/catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Catalogue
+         * @description Keyset by (title, id). Programmes for programs.build or cohorts.manage; the provider's
+         *     short courses for courses.manage. `price=free` (M33, Library > Free courses): the provider's
+         *     free short courses.
+         */
+        get: operations["apps_platform_console_curriculum_catalogue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/console/overview": {
         parameters: {
             query?: never;
@@ -6785,26 +7247,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/console/activity": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Activity
-         * @description The latest things that happened on the platform, newest first, each with a link.
-         */
-        get: operations["apps_platform_console_dashboard_activity"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/console/health": {
         parameters: {
             query?: never;
@@ -6814,9 +7256,234 @@ export interface paths {
         };
         /**
          * Health
-         * @description Background machinery and outside services: anything stuck or failing shows up here.
+         * @description Background machinery and outside services: anything stuck or failing shows up here. The
+         *     Admin console's home shows it (M35); finance staff kept it from the old dashboard.
          */
         get: operations["apps_platform_console_dashboard_health"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/delivery/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Delivery Overview */
+        get: operations["apps_platform_console_delivery_delivery_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/delivery/cohorts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Delivery Cohorts
+         * @description Every cohort, newest start first.
+         */
+        get: operations["apps_platform_console_delivery_delivery_cohorts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/delivery/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Delivery Groups
+         * @description Every active group of the current cohorts (planned, open, running), by cohort start.
+         */
+        get: operations["apps_platform_console_delivery_delivery_groups"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/delivery/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Delivery Calendar
+         * @description Live sessions and workshops from `start` to `end` (inclusive, at most 42 days), with the
+         *     bank holidays and closures in the range.
+         */
+        get: operations["apps_platform_console_delivery_delivery_calendar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/delivery/placement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Delivery Unplaced
+         * @description Learners on a programme who hold a place but have no group, newest first.
+         */
+        get: operations["apps_platform_console_delivery_delivery_unplaced"];
+        put?: never;
+        /**
+         * Delivery Place
+         * @description Put learners (by enrolment) into a group: someone with no group is placed, someone in
+         *     another group is moved. Capacity and company seats follow learning.placement.
+         */
+        post: operations["apps_platform_console_delivery_delivery_place"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/finance/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Finance Overview
+         * @description Finance home (plan §2): revenue by stream against the previous period, and what waits.
+         */
+        get: operations["apps_platform_console_finance_finance_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/finance/company-billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Company Billing */
+        get: operations["apps_platform_console_finance_company_billing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/finance/company-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Company Orders
+         * @description Every company order, newest first: seat packages (courses) and programme seat orders (M22).
+         *     Two tables, one keyset: each gives its next `limit` rows and the merge keeps the newest.
+         */
+        get: operations["apps_platform_console_finance_company_orders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/finance/company-instalments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Company Instalments
+         * @description Company instalments across every purchase, by due date (oldest first: the most pressing).
+         *     upcoming = not sent or sent, not yet due; overdue = unpaid past its due date.
+         */
+        get: operations["apps_platform_console_finance_company_instalments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/finance/company-refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Company Refunds
+         * @description Company cancellations and refunds (not postponements), newest first. Decisions and refunds
+         *     are made in Finance › Refunds and departures (companies.manage).
+         */
+        get: operations["apps_platform_console_finance_company_refunds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/finance/monthly-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Monthly Plans
+         * @description Learners paying a programme place monthly (M21), newest first; `status=past_due` lists the
+         *     overdue ones (the Overview links there).
+         */
+        get: operations["apps_platform_console_finance_monthly_plans"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6974,6 +7641,299 @@ export interface paths {
         get: operations["apps_platform_console_inclusion_inclusion_result"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/intake-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Intake Requests */
+        get: operations["apps_platform_console_intake_requests_intake_requests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/intake-requests/{request_id}/build": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Build Intake */
+        post: operations["apps_platform_console_intake_requests_build_intake"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/intake-requests/{request_id}/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Quote */
+        post: operations["apps_platform_console_intake_requests_quote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/intake-requests/{request_id}/refuse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refuse */
+        post: operations["apps_platform_console_intake_requests_refuse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/admin/integrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Integrations */
+        get: operations["apps_platform_console_integrations_integrations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/library/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overview */
+        get: operations["apps_platform_console_library_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/library/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Questions
+         * @description Newest first (keyset on the uuid7 id).
+         */
+        get: operations["apps_platform_console_library_questions"];
+        put?: never;
+        /** Create Question */
+        post: operations["apps_platform_console_library_create_question"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/library/questions/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Question Tags */
+        get: operations["apps_platform_console_library_question_tags"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/library/questions/{question_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Question */
+        put: operations["apps_platform_console_library_update_question"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/library/questions/{question_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive Question */
+        post: operations["apps_platform_console_library_archive_question"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/library/questions/from-quiz": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Question From Quiz
+         * @description "Save to the bank" in the builder: the caller must be able to edit that course.
+         */
+        post: operations["apps_platform_console_library_question_from_quiz"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/library/questions/add-to-quiz": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add To Quiz
+         * @description Copies bank questions to the end of a draft quiz the caller may edit.
+         */
+        post: operations["apps_platform_console_library_add_to_quiz"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/library/week-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Week Templates
+         * @description By name (keyset on title, id).
+         */
+        get: operations["apps_platform_console_library_week_templates"];
+        put?: never;
+        /**
+         * Save Week Template
+         * @description "Save as a week template" in the builder: any version of a programme the caller may edit.
+         */
+        post: operations["apps_platform_console_library_save_week_template"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/library/week-templates/{template_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Week Template */
+        get: operations["apps_platform_console_library_week_template"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Week Template */
+        patch: operations["apps_platform_console_library_update_week_template"];
+        trace?: never;
+    };
+    "/api/v1/console/library/week-templates/{template_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive Week Template */
+        post: operations["apps_platform_console_library_archive_week_template"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/library/week-templates/{template_id}/insert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Insert Week Template
+         * @description Adds the template as a new week, last in a module of a draft programme.
+         */
+        post: operations["apps_platform_console_library_insert_week_template"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8032,7 +8992,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Invoices */
+        /**
+         * Invoices
+         * @description `plan`: only the invoices of subscriptions to that plan (console > Subscriptions > Payments).
+         */
         get: operations["apps_platform_console_sales_invoices"];
         put?: never;
         post?: never;
@@ -8684,6 +9647,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/console/programs/{program_id}/interest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Interest
+         * @description Who asked to hear about the programme's next intake. Emails are personal data, so only
+         *     cohort managers (the people who announce) see them. Keyset by id, newest first.
+         */
+        get: operations["apps_platform_console_programs_interest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/console/programs/{program_id}/cohorts": {
         parameters: {
             query?: never;
@@ -8717,6 +9701,47 @@ export interface paths {
         head?: never;
         /** Update Cohort */
         patch: operations["apps_platform_console_programs_update_cohort"];
+        trace?: never;
+    };
+    "/api/v1/console/program-cohorts/{cohort_id}/announce-audience": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Announce Audience
+         * @description The numbers for the Announce confirm dialog (M37).
+         */
+        get: operations["apps_platform_console_programs_announce_audience"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/program-cohorts/{cohort_id}/announce": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Announce
+         * @description M37: make the intake public and tell the interest list, recorded learners and company
+         *     admins (queued). Once only.
+         */
+        post: operations["apps_platform_console_programs_announce"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/console/program-cohorts/{cohort_id}/modules/{module_key}/start": {
@@ -8878,6 +9903,89 @@ export interface paths {
          * @description Fetch GOV.UK bank holidays now (also runs monthly).
          */
         post: operations["apps_platform_console_programs_sync_holidays"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/program-cohorts/{cohort_id}/live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Intake Live
+         * @description M38: who is waiting for a weekly slot, and where the intake stands against its minimum.
+         */
+        get: operations["apps_platform_console_programs_intake_live"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/program-cohorts/{cohort_id}/ask-slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Intake Ask Slots
+         * @description M38: the groups are ready; ask everyone booked without a slot to choose one.
+         */
+        post: operations["apps_platform_console_programs_intake_ask_slots"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/program-cohorts/{cohort_id}/minimum-decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Intake Minimum Decision
+         * @description M38 (L6, Q-L1): run anyway, move everyone to a later intake, or cancel and refund in
+         *     full. Cancelling again retries only the refunds that didn't go through. Cancelling moves
+         *     money, so it also needs finance.manage.
+         */
+        post: operations["apps_platform_console_programs_intake_minimum_decision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/program-cohorts/{cohort_id}/refunded-by-hand": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Intake Refunded By Hand
+         * @description M38: a booking of a cancelled intake was refunded outside the app (in Stripe, or by bank
+         *     transfer): record it and end the place.
+         */
+        post: operations["apps_platform_console_programs_intake_refunded_by_hand"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9204,23 +10312,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/console/coupons/{coupon_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Stop Coupon */
-        delete: operations["apps_platform_console_promotions_stop_coupon"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/console/promotions-options": {
         parameters: {
             query?: never;
@@ -9239,6 +10330,323 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/quality/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overview */
+        get: operations["apps_platform_console_quality_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/quality/ksb-coverage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ksb Coverage Report
+         * @description Every programme linked to a standard, the KSBs no component evidences listed by code. Gaps
+         *     first, then by title. 6 queries.
+         */
+        get: operations["apps_platform_console_quality_ksb_coverage_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/quality/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Content
+         * @description What is live, from which version, and what is waiting. Keyset by (title, id).
+         */
+        get: operations["apps_platform_console_quality_content"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/quality/content/{course_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Versions
+         * @description Every version, newest first: who sent it, who reviewed it, when it went live, what changed.
+         */
+        get: operations["apps_platform_console_quality_versions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/quality/reports/cohorts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cohort Report
+         * @description One row per cohort: learners holding a place, completion, average progress, OTJ against the
+         *     target (as the learner's record counts it) and attendance. A fixed number of queries per page
+         *     plus each cohort's schedule (cached).
+         */
+        get: operations["apps_platform_console_quality_cohort_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/quality/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Templates
+         * @description A provider has a handful of forms: the whole list, by name (at most 200).
+         */
+        get: operations["apps_platform_console_quality_templates"];
+        put?: never;
+        /** Create Template */
+        post: operations["apps_platform_console_quality_create_template"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/quality/templates/{template_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Template */
+        put: operations["apps_platform_console_quality_update_template"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/quality/templates/{template_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive Template */
+        post: operations["apps_platform_console_quality_archive_template"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/quality/programmes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Programmes
+         * @description Every programme by title, for the pickers (start a check, filter the report). Up to 500:
+         *     a provider has tens, and the catalogue list pages in 25s.
+         */
+        get: operations["apps_platform_console_quality_programmes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/quality/targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Targets */
+        get: operations["apps_platform_console_quality_targets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/quality/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Checks
+         * @description Newest first (keyset on the uuid7 id). `open`: not signed off yet.
+         */
+        get: operations["apps_platform_console_quality_checks"];
+        put?: never;
+        /** Start Check */
+        post: operations["apps_platform_console_quality_start_check"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/quality/checks/{check_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Check Detail */
+        get: operations["apps_platform_console_quality_check_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/quality/checks/{check_id}/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Results */
+        put: operations["apps_platform_console_quality_save_results"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/quality/checks/{check_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete */
+        post: operations["apps_platform_console_quality_complete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/quality/checks/{check_id}/sign-off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign Off */
+        post: operations["apps_platform_console_quality_sign_off"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/quality/checks/{check_id}/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Action */
+        post: operations["apps_platform_console_quality_add_action"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/quality/actions/{action_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Action */
+        delete: operations["apps_platform_console_quality_delete_action"];
+        options?: never;
+        head?: never;
+        /** Update Action */
+        patch: operations["apps_platform_console_quality_update_action"];
         trace?: never;
     };
     "/api/v1/console/reports": {
@@ -9440,6 +10848,167 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/console/people/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** People Overview */
+        get: operations["apps_platform_console_staff_people_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/people/staff/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Staff Options */
+        get: operations["apps_platform_console_staff_staff_options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/people/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Staff List
+         * @description Staff accounts, newest first, by keyset on id. `no_role` keeps active, non-super staff
+         *     holding no role: the same people the People home counts as "with no role".
+         */
+        get: operations["apps_platform_console_staff_staff_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/people/staff/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Staff */
+        patch: operations["apps_platform_console_staff_update_staff"];
+        trace?: never;
+    };
+    "/api/v1/console/people/staff/{user_id}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suspend Staff */
+        post: operations["apps_platform_console_staff_suspend_staff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/people/staff/{user_id}/reactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reactivate Staff */
+        post: operations["apps_platform_console_staff_reactivate_staff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/people/staff/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Staff Invites
+         * @description Invitations not yet accepted or revoked, newest first (expired ones too, to resend).
+         */
+        get: operations["apps_platform_console_staff_staff_invites"];
+        put?: never;
+        /** Invite Staff */
+        post: operations["apps_platform_console_staff_invite_staff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/people/staff/invites/{invite_id}/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resend Staff Invite */
+        post: operations["apps_platform_console_staff_resend_staff_invite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/people/staff/invites/{invite_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Staff Invite */
+        post: operations["apps_platform_console_staff_cancel_staff_invite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/console/subscriptions/overview": {
         parameters: {
             query?: never;
@@ -9608,15 +11177,20 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/console/subscription-payments": {
+    "/api/v1/console/subscription-events": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Subscription Payments */
-        get: operations["apps_platform_console_subscriptions_subscription_payments"];
+        /**
+         * Subscription Events
+         * @description `plan`: the events about that plan. Starts, cancellations, upgrades and downgrades store
+         *     the plan code at the time (so a move from one plan to another shows under both); seat
+         *     changes, renewals and failed payments store none, so they follow the subscription's plan.
+         */
+        get: operations["apps_platform_console_subscriptions_subscription_events"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9625,15 +11199,284 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/console/subscription-events": {
+    "/api/v1/console/support/overview": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Subscription Events */
-        get: operations["apps_platform_console_subscriptions_subscription_events"];
+        /** Support Overview */
+        get: operations["apps_platform_console_support_support_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/help/articles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Help Articles
+         * @description Every article, last changed first (archived ones only when asked for).
+         */
+        get: operations["apps_platform_console_support_help_articles"];
+        put?: never;
+        /** Create Help Article */
+        post: operations["apps_platform_console_support_create_help_article"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/help/articles/{article_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Help Article */
+        get: operations["apps_platform_console_support_help_article"];
+        /** Update Help Article */
+        put: operations["apps_platform_console_support_update_help_article"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/help/articles/{article_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Help Article Status */
+        post: operations["apps_platform_console_support_help_article_status"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/teaching/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Teaching Today */
+        get: operations["apps_platform_console_teaching_teaching_today"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/teaching/groups/{group_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Teaching Group */
+        get: operations["apps_platform_console_teaching_teaching_group"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/teaching/groups/{group_id}/learners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Teaching Learners
+         * @description Learners holding a place in my group: progress, attendance and OTJ, in a fixed number of
+         *     queries per page.
+         */
+        get: operations["apps_platform_console_teaching_teaching_learners"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/teaching/groups/{group_id}/message": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Teaching Message
+         * @description A notification (and email, by the template's switch) to every learner holding a place in
+         *     my group, and nobody else.
+         */
+        post: operations["apps_platform_console_teaching_teaching_message"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/teaching/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Teaching Calendar
+         * @description My groups' sessions and the workshops of their cohorts (or programme-wide) from `start`
+         *     to `end` (inclusive, at most 42 days), with bank holidays and closures.
+         */
+        get: operations["apps_platform_console_teaching_teaching_calendar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/teaching/registers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Teaching Registers
+         * @description My groups' sessions that have started, newest first. "to_take": nobody marked yet; "done":
+         *     marked (by hand or from Teams).
+         */
+        get: operations["apps_platform_console_teaching_teaching_registers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/teaching/recordings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Teaching Recordings
+         * @description My groups' sessions that have started, with their recording state. "missing": no recording
+         *     yet (or the copy failed).
+         */
+        get: operations["apps_platform_console_teaching_teaching_recordings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/teaching/marking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Teaching Marking
+         * @description Hand-ins and essay answers from learners in my groups, oldest first.
+         */
+        get: operations["apps_platform_console_teaching_teaching_marking"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/teaching/marking/submissions/{submission_id}/grade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Teaching Grade Submission */
+        post: operations["apps_platform_console_teaching_teaching_grade_submission"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/teaching/marking/attempts/{attempt_id}/grade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Teaching Grade Essay */
+        post: operations["apps_platform_console_teaching_teaching_grade_essay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/teaching/marking/files/{file_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Teaching Submission File
+         * @description A short-lived read link for a hand-in from my group.
+         */
+        get: operations["apps_platform_console_teaching_teaching_submission_file"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9983,7 +11826,9 @@ export interface components {
              * Staff Permissions
              * @default []
              */
-            staff_permissions: ("programs.build" | "cohorts.manage" | "groups.teach" | "roles.manage" | "reports.view" | "seats.approve_swap" | "courses.manage" | "people.view" | "people.manage" | "finance.view" | "finance.manage" | "payouts.manage" | "support.manage" | "companies.manage" | "settings.manage")[];
+            staff_permissions: ("programs.build" | "cohorts.manage" | "groups.teach" | "roles.manage" | "reports.view" | "seats.approve_swap" | "courses.manage" | "people.view" | "people.manage" | "people.invite" | "finance.view" | "finance.manage" | "payouts.manage" | "support.manage" | "companies.manage" | "settings.manage" | "inclusion.view")[];
+            /** Staff Main Area */
+            staff_main_area?: string | null;
         };
         /** MembershipOut */
         MembershipOut: {
@@ -10047,6 +11892,34 @@ export interface components {
         };
         /** InstructorInviteIn */
         InstructorInviteIn: {
+            /** Token */
+            token: string;
+        };
+        /** StaffInvitePreviewOut */
+        StaffInvitePreviewOut: {
+            /** Email */
+            email: string;
+            /** Name */
+            name: string;
+            /** Invited By */
+            invited_by: string;
+            /** Roles */
+            roles: string[];
+            /** Main Area */
+            main_area: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
+        /** StaffInviteAcceptedOut */
+        StaffInviteAcceptedOut: {
+            /** Main Area */
+            main_area: string;
+        };
+        /** StaffInviteIn */
+        StaffInviteIn: {
             /** Token */
             token: string;
         };
@@ -10268,6 +12141,52 @@ export interface components {
              * @default 0
              */
             cancellations_open: number;
+        };
+        /**
+         * OrgUpcomingIntakeOut
+         * @description M37: an announced live intake of a programme the company has bought seats on.
+         */
+        OrgUpcomingIntakeOut: {
+            /**
+             * Program Id
+             * Format: uuid
+             */
+            program_id: string;
+            /** Program Title */
+            program_title: string;
+            /** Program Slug */
+            program_slug: string;
+            /**
+             * Cohort Id
+             * Format: uuid
+             */
+            cohort_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** Booking Opens On */
+            booking_opens_on: string | null;
+            /** Booking Closes On */
+            booking_closes_on: string | null;
+            /** Booking Open */
+            booking_open: boolean;
+            /** Places Left */
+            places_left: number | null;
+            /** Has Groups */
+            has_groups: boolean;
+        };
+        /** OrgUpcomingIntakesOut */
+        OrgUpcomingIntakesOut: {
+            /** Items */
+            items: components["schemas"]["OrgUpcomingIntakeOut"][];
+            /** Can Book */
+            can_book: boolean;
+            /** Has Programmes */
+            has_programmes: boolean;
         };
         /** InviteOut */
         InviteOut: {
@@ -10586,6 +12505,13 @@ export interface components {
              * @default false
              */
             price_from: boolean;
+            /**
+             * Live Only
+             * @default false
+             */
+            live_only: boolean;
+            /** Next Intake On */
+            next_intake_on?: string | null;
         };
         /** CoursePage */
         CoursePage: {
@@ -10646,6 +12572,13 @@ export interface components {
              * @default false
              */
             price_from: boolean;
+            /**
+             * Live Only
+             * @default false
+             */
+            live_only: boolean;
+            /** Next Intake On */
+            next_intake_on?: string | null;
             /** Description */
             description: string;
             /** Cpd Hours */
@@ -10787,6 +12720,8 @@ export interface components {
             module_keys: string[];
             /** Live */
             live: boolean;
+            /** Live Module Keys */
+            live_module_keys?: string[] | null;
             /** Cohort Id */
             cohort_id: string | null;
             /**
@@ -10799,6 +12734,27 @@ export interface components {
              * @default false
              */
             paying_monthly: boolean;
+        };
+        /**
+         * ProgramIntakeGroupOut
+         * @description A weekly group slot of an intake (M37; the slot is chosen at checkout from M38).
+         */
+        ProgramIntakeGroupOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Weekday */
+            weekday: number | null;
+            /** Starts At */
+            starts_at: string | null;
+            /** Ends At */
+            ends_at: string | null;
+            /** Tutor Name */
+            tutor_name: string | null;
+            /** Full */
+            full: boolean;
         };
         /** ProgramIntakeOut */
         ProgramIntakeOut: {
@@ -10818,6 +12774,25 @@ export interface components {
             end_date: string | null;
             /** Places Left */
             places_left: number | null;
+            /** Booking Opens On */
+            booking_opens_on?: string | null;
+            /** Booking Closes On */
+            booking_closes_on?: string | null;
+            /**
+             * Booking Open
+             * @default true
+             */
+            booking_open: boolean;
+            /**
+             * Has Groups
+             * @default true
+             */
+            has_groups: boolean;
+            /**
+             * Groups
+             * @default []
+             */
+            groups: components["schemas"]["ProgramIntakeGroupOut"][];
         };
         /**
          * ProgramOfferOut
@@ -10838,6 +12813,7 @@ export interface components {
             token_price: number | null;
             /** Instalments Max */
             instalments_max: number;
+            upgrade_price?: components["schemas"]["PriceOut"] | null;
         };
         /** SectionOut */
         SectionOut: {
@@ -10890,6 +12866,36 @@ export interface components {
             expires_at: number | null;
             /** Duration Sec */
             duration_sec: number;
+        };
+        /** CatalogInterestOut */
+        CatalogInterestOut: {
+            /** Ok */
+            ok: boolean;
+        };
+        /**
+         * CatalogInterestIn
+         * @description Tell me about the next intake. Signed in: nothing needed. Otherwise an email and consent.
+         */
+        CatalogInterestIn: {
+            /** Email */
+            email?: string | null;
+            /**
+             * Consent
+             * @default false
+             */
+            consent: boolean;
+        };
+        /** CatalogInterestMeOut */
+        CatalogInterestMeOut: {
+            /** On List */
+            on_list: boolean;
+        };
+        /** CatalogUnsubscribeOut */
+        CatalogUnsubscribeOut: {
+            /** Found */
+            found: boolean;
+            /** Program Title */
+            program_title?: string | null;
         };
         /** MyCourse */
         MyCourse: {
@@ -12542,6 +14548,8 @@ export interface components {
             currency: string;
             /** Cohort Id */
             cohort_id?: string | null;
+            /** Group Id */
+            group_id?: string | null;
             /**
              * Instalments
              * @default 1
@@ -12689,6 +14697,14 @@ export interface components {
             current_period_end: string | null;
             /** Cancel At Period End */
             cancel_at_period_end: boolean;
+            /** Interval */
+            interval: string;
+            /** Unit Amount Minor */
+            unit_amount_minor: number | null;
+            /** Amount Minor */
+            amount_minor: number | null;
+            /** Exponent */
+            exponent: number;
         };
         /** SubscribeOut */
         SubscribeOut: {
@@ -13014,6 +15030,12 @@ export interface components {
             status: string;
             /** Interval */
             interval: string;
+            /** Currency */
+            currency: string;
+            /** Amount Minor */
+            amount_minor: number | null;
+            /** Exponent */
+            exponent: number;
             /** Current Period End */
             current_period_end?: string | null;
             /** Cancel At Period End */
@@ -13153,6 +15175,10 @@ export interface components {
             paid_at: string | null;
             /** Payout Id */
             payout_id: string | null;
+            /** Earnings From */
+            earnings_from?: string | null;
+            /** Earnings To */
+            earnings_to?: string | null;
         };
         /** PayoutsRequestIn */
         PayoutsRequestIn: {
@@ -13661,6 +15687,62 @@ export interface components {
             target_id: string;
             /** Reason */
             reason: string;
+        };
+        /** HelpCategoryOut */
+        HelpCategoryOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Count */
+            count: number;
+        };
+        /** HelpArticlePageOut */
+        HelpArticlePageOut: {
+            /** Items */
+            items: components["schemas"]["HelpArticleRowOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** HelpArticleRowOut */
+        HelpArticleRowOut: {
+            /** Title */
+            title: string;
+            /** Slug */
+            slug: string;
+            /** Category */
+            category: string;
+            /** Category Label */
+            category_label: string;
+            /** Summary */
+            summary: string;
+        };
+        /** HelpSuggestionsOut */
+        HelpSuggestionsOut: {
+            /** Items */
+            items: components["schemas"]["HelpArticleRowOut"][];
+        };
+        /** HelpArticleOut */
+        HelpArticleOut: {
+            /** Title */
+            title: string;
+            /** Slug */
+            slug: string;
+            /** Category */
+            category: string;
+            /** Category Label */
+            category_label: string;
+            /** Summary */
+            summary: string;
+            /** Body */
+            body: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Related */
+            related: components["schemas"]["HelpArticleRowOut"][];
         };
         /** PlatformBannerOut */
         PlatformBannerOut: {
@@ -14356,6 +16438,8 @@ export interface components {
             unit_minor: number;
             /** Total Minor */
             total_minor: number;
+            /** Refunded At */
+            refunded_at?: string | null;
         };
         /** SeatOrderOut */
         SeatOrderOut: {
@@ -14797,6 +16881,320 @@ export interface components {
             done: boolean;
             /** Items */
             items: components["schemas"]["SeatChecklistItemOut"][];
+        };
+        /** SeatSlotChoiceOut */
+        SeatSlotChoiceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Tutor Name */
+            tutor_name?: string | null;
+            /** Full */
+            full: boolean;
+        };
+        /** SeatSlotRowOut */
+        SeatSlotRowOut: {
+            /**
+             * Enrollment Id
+             * Format: uuid
+             */
+            enrollment_id: string;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+            /**
+             * Program Id
+             * Format: uuid
+             */
+            program_id: string;
+            /** Program */
+            program: string;
+            /**
+             * Cohort Id
+             * Format: uuid
+             */
+            cohort_id: string;
+            /** Intake */
+            intake: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** Slot Deadline */
+            slot_deadline: string | null;
+            /** Group Id */
+            group_id: string | null;
+            /** Slot */
+            slot: string | null;
+            /** Slots */
+            slots: components["schemas"]["SeatSlotChoiceOut"][];
+        };
+        /** SeatSlotsOut */
+        SeatSlotsOut: {
+            /** Can Choose */
+            can_choose: boolean;
+            /** Items */
+            items: components["schemas"]["SeatSlotRowOut"][];
+        };
+        /** SeatSlotIn */
+        SeatSlotIn: {
+            /**
+             * Enrollment Id
+             * Format: uuid
+             */
+            enrollment_id: string;
+            /**
+             * Group Id
+             * Format: uuid
+             */
+            group_id: string;
+        };
+        /** SeatIntakeOfferOut */
+        SeatIntakeOfferOut: {
+            /**
+             * Offer Id
+             * Format: uuid
+             */
+            offer_id: string;
+            /**
+             * Program Id
+             * Format: uuid
+             */
+            program_id: string;
+            /** Program Title */
+            program_title: string;
+            /** Module Title */
+            module_title: string | null;
+            /** Min Seats */
+            min_seats: number;
+        };
+        /** SeatIntakeRequestOut */
+        SeatIntakeRequestOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Program Title */
+            program_title: string;
+            /** Module Title */
+            module_title: string | null;
+            /** Seats */
+            seats: number;
+            /**
+             * Earliest Start
+             * Format: date
+             */
+            earliest_start: string;
+            /** Times */
+            times: string;
+            /** Notes */
+            notes: string;
+            /** Status */
+            status: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Currency */
+            currency: string;
+            /** Exponent */
+            exponent: number;
+            /** Cohort Name */
+            cohort_name: string | null;
+            /** Cohort Start */
+            cohort_start: string | null;
+            /** Quote Minor */
+            quote_minor: number | null;
+            /** Quote Per Seat */
+            quote_per_seat: boolean;
+            /** Quote Valid Until */
+            quote_valid_until: string | null;
+            /** Quoted At */
+            quoted_at: string | null;
+            /** Quote Expired */
+            quote_expired: boolean;
+            /** Quote Note */
+            quote_note: string;
+            /** Pay By */
+            pay_by: string;
+            /** Invoice Url */
+            invoice_url: string;
+            /** Staff Note */
+            staff_note: string;
+        };
+        /** SeatIntakeRequestsOut */
+        SeatIntakeRequestsOut: {
+            /** Currency */
+            currency: string;
+            /** Exponent */
+            exponent: number;
+            /** Offers */
+            offers: components["schemas"]["SeatIntakeOfferOut"][];
+            /** Items */
+            items: components["schemas"]["SeatIntakeRequestOut"][];
+        };
+        /** SeatIntakeRequestIn */
+        SeatIntakeRequestIn: {
+            /**
+             * Offer Id
+             * Format: uuid
+             */
+            offer_id: string;
+            /** Seats */
+            seats: number;
+            /**
+             * Earliest Start
+             * Format: date
+             */
+            earliest_start: string;
+            /**
+             * Times
+             * @default
+             */
+            times: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+        };
+        /** SeatIntakeAcceptIn */
+        SeatIntakeAcceptIn: {
+            /**
+             * Pay By
+             * @enum {string}
+             */
+            pay_by: "card" | "invoice";
+            /**
+             * Quoted At
+             * Format: date-time
+             */
+            quoted_at: string;
+        };
+        /** LiveIntakeLaterOut */
+        LiveIntakeLaterOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** Places Left */
+            places_left: number | null;
+            /** Has Groups */
+            has_groups: boolean;
+            /** Slots */
+            slots: components["schemas"]["LiveIntakeLaterSlotOut"][];
+        };
+        /** LiveIntakeLaterSlotOut */
+        LiveIntakeLaterSlotOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Full */
+            full: boolean;
+        };
+        /** LiveIntakeMineOut */
+        LiveIntakeMineOut: {
+            place: components["schemas"]["LiveIntakePlaceOut"] | null;
+        };
+        /**
+         * LiveIntakePlaceOut
+         * @description `place` is null when the learner has no live place on the programme.
+         */
+        LiveIntakePlaceOut: {
+            /**
+             * Enrollment Id
+             * Format: uuid
+             */
+            enrollment_id: string;
+            /**
+             * Cohort Id
+             * Format: uuid
+             */
+            cohort_id: string;
+            /** Intake */
+            intake: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** Slot Deadline */
+            slot_deadline: string | null;
+            /** Group Id */
+            group_id: string | null;
+            /** Slot */
+            slot: string | null;
+            /** Can Choose */
+            can_choose: boolean;
+            /** Slots */
+            slots: components["schemas"]["LiveIntakeSlotOut"][];
+            /** Can Move */
+            can_move: boolean;
+            /**
+             * Move Until
+             * Format: date
+             */
+            move_until: string;
+            /** Later Intakes */
+            later_intakes: components["schemas"]["LiveIntakeLaterOut"][];
+        };
+        /** LiveIntakeSlotOut */
+        LiveIntakeSlotOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Weekday */
+            weekday?: number | null;
+            /** Starts At */
+            starts_at?: string | null;
+            /** Ends At */
+            ends_at?: string | null;
+            /** Tutor Name */
+            tutor_name?: string | null;
+            /** Full */
+            full: boolean;
+        };
+        /** LiveIntakeSlotIn */
+        LiveIntakeSlotIn: {
+            /**
+             * Group Id
+             * Format: uuid
+             */
+            group_id: string;
+        };
+        /** LiveIntakeMoveIn */
+        LiveIntakeMoveIn: {
+            /**
+             * Cohort Id
+             * Format: uuid
+             */
+            cohort_id: string;
+            /** Group Id */
+            group_id?: string | null;
         };
         /** HrConnectionOut */
         HrConnectionOut: {
@@ -15451,6 +17849,28 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /**
+             * Thumbnail Url
+             * @default
+             */
+            thumbnail_url: string;
+            /** Category */
+            category?: string | null;
+            /**
+             * Section Count
+             * @default 0
+             */
+            section_count: number;
+            /**
+             * Lecture Count
+             * @default 0
+             */
+            lecture_count: number;
+            /**
+             * Sales
+             * @default 0
+             */
+            sales: number;
         };
         /** StudioCourseCreateOut */
         StudioCourseCreateOut: {
@@ -16378,8 +18798,15 @@ export interface components {
         };
         /** StudioStudentOut */
         StudioStudentOut: {
+            /**
+             * Enrollment Id
+             * Format: uuid
+             */
+            enrollment_id: string;
             /** Name */
             name: string;
+            /** Email */
+            email: string;
             /** Progress Pct */
             progress_pct: number;
             /** Status */
@@ -16391,6 +18818,137 @@ export interface components {
             enrolled_at: string;
             /** Last Accessed At */
             last_accessed_at?: string | null;
+            /** Quizzes Passed */
+            quizzes_passed: number;
+            /** Quizzes Total */
+            quizzes_total: number;
+            /** Assignments Done */
+            assignments_done: number;
+            /** Assignments Total */
+            assignments_total: number;
+            /** Certificate */
+            certificate: string;
+        };
+        /** StudioStudentAssignmentOut */
+        StudioStudentAssignmentOut: {
+            /**
+             * Lecture Key
+             * Format: uuid
+             */
+            lecture_key: string;
+            /** Title */
+            title: string;
+            /** Status */
+            status: string;
+            /** Attempts */
+            attempts: number;
+            /** Score */
+            score?: number | null;
+            /** Max Score */
+            max_score: number;
+            /** Passed */
+            passed?: boolean | null;
+            /** Submitted At */
+            submitted_at?: string | null;
+        };
+        /** StudioStudentDetailOut */
+        StudioStudentDetailOut: {
+            /**
+             * Enrollment Id
+             * Format: uuid
+             */
+            enrollment_id: string;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+            /** Status */
+            status: string;
+            /** Progress Pct */
+            progress_pct: number;
+            /**
+             * Enrolled At
+             * Format: date-time
+             */
+            enrolled_at: string;
+            /** Last Accessed At */
+            last_accessed_at?: string | null;
+            /** Completed At */
+            completed_at?: string | null;
+            /** Lessons Done */
+            lessons_done: number;
+            /** Lessons Total */
+            lessons_total: number;
+            /** Quizzes Passed */
+            quizzes_passed: number;
+            /** Quizzes Total */
+            quizzes_total: number;
+            /** Assignments Done */
+            assignments_done: number;
+            /** Assignments Total */
+            assignments_total: number;
+            /** Certificate */
+            certificate: string;
+            /** Certificate Issued At */
+            certificate_issued_at?: string | null;
+            /** Sections */
+            sections: components["schemas"]["StudioStudentSectionOut"][];
+            /** Quizzes */
+            quizzes: components["schemas"]["StudioStudentQuizOut"][];
+            /** Assignments */
+            assignments: components["schemas"]["StudioStudentAssignmentOut"][];
+            /** Recent */
+            recent: components["schemas"]["StudioStudentEventOut"][];
+        };
+        /** StudioStudentEventOut */
+        StudioStudentEventOut: {
+            /** Kind */
+            kind: string;
+            /** Title */
+            title: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Passed */
+            passed?: boolean | null;
+        };
+        /** StudioStudentQuizOut */
+        StudioStudentQuizOut: {
+            /**
+             * Lecture Key
+             * Format: uuid
+             */
+            lecture_key: string;
+            /** Title */
+            title: string;
+            /** Attempts */
+            attempts: number;
+            /** Best Pct */
+            best_pct?: number | null;
+            /** Passed */
+            passed: boolean;
+            /** Waiting */
+            waiting: boolean;
+            /** Pass Mark Pct */
+            pass_mark_pct: number;
+            /** Last At */
+            last_at?: string | null;
+        };
+        /** StudioStudentSectionOut */
+        StudioStudentSectionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Done */
+            done: number;
+            /** Total */
+            total: number;
         };
         /** StudioQuestionInboxOut */
         StudioQuestionInboxOut: {
@@ -16633,6 +19191,39 @@ export interface components {
             to_mark: number;
             /** Unanswered */
             unanswered: number;
+            /** Earned Prev Period Gbp Minor */
+            earned_prev_period_gbp_minor: number;
+            /** New Students This Month */
+            new_students_this_month: number;
+            /** New Students Prev Period */
+            new_students_prev_period: number;
+            /** Sales This Month */
+            sales_this_month: number;
+            /** Sales Prev Period */
+            sales_prev_period: number;
+        };
+        /** StudioActivityOut */
+        StudioActivityOut: {
+            /** Kind */
+            kind: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Course Title */
+            course_title: string;
+            /** Who */
+            who: string;
+            /** Title */
+            title: string;
+            /** Rating */
+            rating?: number | null;
         };
         /** StudioRevenueBalanceOut */
         StudioRevenueBalanceOut: {
@@ -16678,6 +19269,82 @@ export interface components {
             platform_fee_pct: number;
             /** Fee Is Custom */
             fee_is_custom: boolean;
+            period: components["schemas"]["StudioRevenuePeriodOut"];
+        };
+        /**
+         * StudioRevenuePeriodOut
+         * @description The chosen range (the last `days` days) and the same length of time before it.
+         */
+        StudioRevenuePeriodOut: {
+            /** Days */
+            days: number;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * Prev Start
+             * Format: date-time
+             */
+            prev_start: string;
+            /** Earned */
+            earned: number;
+            /** Earned Prev */
+            earned_prev: number;
+            /** Gross */
+            gross: number;
+            /** Gross Prev */
+            gross_prev: number;
+            /** Sales */
+            sales: number;
+            /** Sales Prev */
+            sales_prev: number;
+            /** Refunds */
+            refunds: number;
+            /** Refunds Prev */
+            refunds_prev: number;
+        };
+        /** StudioTransactionOut */
+        StudioTransactionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Course Title */
+            course_title: string;
+            /** Buyer */
+            buyer: string;
+            /** Order Ref */
+            order_ref: string;
+            /** Sale Gbp Minor */
+            sale_gbp_minor: number;
+            /** Earned Gbp Minor */
+            earned_gbp_minor: number;
+            /** Available */
+            available: boolean;
+            /** Paid Out */
+            paid_out: boolean;
+        };
+        /** StudioTransactionPageOut */
+        StudioTransactionPageOut: {
+            /** Items */
+            items: components["schemas"]["StudioTransactionOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
         };
         /** StudioPayoutOut */
         StudioPayoutOut: {
@@ -16691,6 +19358,10 @@ export interface components {
              * Format: date
              */
             period_end: string;
+            /** Earnings From */
+            earnings_from?: string | null;
+            /** Earnings To */
+            earnings_to?: string | null;
             /** Amount Gbp Minor */
             amount_gbp_minor: number;
             /** Status */
@@ -18261,6 +20932,30 @@ export interface components {
              */
             reason: string;
         };
+        /** ConsoleCompanyMemberOut */
+        ConsoleCompanyMemberOut: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+            /** Role */
+            role: string;
+            /**
+             * Has Seat
+             * @default false
+             */
+            has_seat: boolean;
+        };
+        /** ConsoleCompanyMembersOut */
+        ConsoleCompanyMembersOut: {
+            /** Items */
+            items: components["schemas"]["ConsoleCompanyMemberOut"][];
+        };
         /** ConsoleGrantIn */
         ConsoleGrantIn: {
             /** Feature */
@@ -18573,6 +21268,32 @@ export interface components {
             /** Url */
             url: string;
         };
+        /**
+         * ConsoleCancellationBookingOut
+         * @description The live-training booking a postponement is about: where the places are now.
+         */
+        ConsoleCancellationBookingOut: {
+            /**
+             * Cohort Id
+             * Format: uuid
+             */
+            cohort_id: string;
+            /** Cohort Title */
+            cohort_title: string;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Course Title */
+            course_title: string;
+            /** Starts */
+            starts?: string | null;
+            /** Approved Seats */
+            approved_seats: number;
+            /** Unused Seats */
+            unused_seats: number;
+        };
         /** ConsoleCancellationOut */
         ConsoleCancellationOut: {
             /**
@@ -18628,6 +21349,7 @@ export interface components {
              * @default false
              */
             paid_by_invoice: boolean;
+            booking?: components["schemas"]["ConsoleCancellationBookingOut"] | null;
         };
         /** ConsoleCancellationReview */
         ConsoleCancellationReview: {
@@ -19889,6 +22611,126 @@ export interface components {
             /** Ids */
             ids: string[];
         };
+        /** ConsoleCurriculumAttentionOut */
+        ConsoleCurriculumAttentionOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "no_tutor" | "no_timetable" | "unpublished" | "ksb_gaps" | "hours" | "seat_swaps" | "approvals" | "live_training";
+            /** Title */
+            title: string;
+            /** Detail */
+            detail: string;
+            /** Url */
+            url: string;
+            /** Count */
+            count: number;
+            /**
+             * Tone
+             * @enum {string}
+             */
+            tone: "danger" | "warning" | "info";
+        };
+        /** ConsoleCurriculumFiguresOut */
+        ConsoleCurriculumFiguresOut: {
+            /** Programmes */
+            programmes: number | null;
+            /** Programmes Published */
+            programmes_published: number | null;
+            /** Courses */
+            courses: number | null;
+            /** Courses Published */
+            courses_published: number | null;
+            /** Cohorts Running */
+            cohorts_running: number | null;
+            /** Learners On Programmes */
+            learners_on_programmes: number | null;
+        };
+        /** ConsoleCurriculumHomeOut */
+        ConsoleCurriculumHomeOut: {
+            figures: components["schemas"]["ConsoleCurriculumFiguresOut"];
+            /** Attention */
+            attention: components["schemas"]["ConsoleCurriculumAttentionOut"][];
+            links: components["schemas"]["ConsoleCurriculumLinksOut"];
+        };
+        /** ConsoleCurriculumLinksOut */
+        ConsoleCurriculumLinksOut: {
+            /** Catalogue */
+            catalogue: boolean;
+            /** New Programme */
+            new_programme: boolean;
+            /** New Course */
+            new_course: boolean;
+            /** Certificates */
+            certificates: boolean;
+            /** Workshops */
+            workshops: boolean;
+            /** Hours */
+            hours: boolean;
+            /** Seat Swaps */
+            seat_swaps: boolean;
+            /** Live Training */
+            live_training: boolean;
+            /** Closures */
+            closures: boolean;
+        };
+        /** ConsoleCatalogueCountsOut */
+        ConsoleCatalogueCountsOut: {
+            /** Programmes */
+            programmes: number | null;
+            /** Courses */
+            courses: number | null;
+        };
+        /** ConsoleCataloguePageOut */
+        ConsoleCataloguePageOut: {
+            /** Items */
+            items: components["schemas"]["ConsoleCatalogueRowOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            counts: components["schemas"]["ConsoleCatalogueCountsOut"];
+            /** Can Create Programme */
+            can_create_programme: boolean;
+            /** Can Create Course */
+            can_create_course: boolean;
+        };
+        /** ConsoleCatalogueRowOut */
+        ConsoleCatalogueRowOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "program" | "course";
+            /** Title */
+            title: string;
+            /** Slug */
+            slug: string;
+            /** Thumbnail Url */
+            thumbnail_url: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "in_review" | "published" | "unlisted" | "archived";
+            /** Unpublished Changes */
+            unpublished_changes: boolean;
+            /** Cohorts Running */
+            cohorts_running: number;
+            /** Learners */
+            learners: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Url */
+            url: string;
+        };
         /** ConsoleApprovalCountsOut */
         ConsoleApprovalCountsOut: {
             /** New Courses */
@@ -19983,25 +22825,6 @@ export interface components {
             /** Series */
             series: components["schemas"]["ConsolePointOut"][];
         };
-        /** ConsoleDashboardActivityListOut */
-        ConsoleDashboardActivityListOut: {
-            /** Items */
-            items: components["schemas"]["ConsoleDashboardActivityOut"][];
-        };
-        /** ConsoleDashboardActivityOut */
-        ConsoleDashboardActivityOut: {
-            /** Kind */
-            kind: string;
-            /** Text */
-            text: string;
-            /**
-             * At
-             * Format: date-time
-             */
-            at: string;
-            /** Url */
-            url: string;
-        };
         /** ConsoleHealthOut */
         ConsoleHealthOut: {
             /** Tiles */
@@ -20054,6 +22877,570 @@ export interface components {
             type: string;
             /** Error */
             error: string;
+        };
+        /** ConsoleDeliveryCohortFigOut */
+        ConsoleDeliveryCohortFigOut: {
+            /** Planned */
+            planned: number;
+            /** Open */
+            open: number;
+            /** Running */
+            running: number;
+        };
+        /** ConsoleDeliveryGroupFigOut */
+        ConsoleDeliveryGroupFigOut: {
+            /** Active */
+            active: number;
+            /** No Tutor */
+            no_tutor: number;
+            /** Full */
+            full: number;
+        };
+        /** ConsoleDeliveryHolidayOut */
+        ConsoleDeliveryHolidayOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * ConsoleDeliveryOverviewOut
+         * @description Each field is null when the caller can't open the page its card links to.
+         */
+        ConsoleDeliveryOverviewOut: {
+            cohorts: components["schemas"]["ConsoleDeliveryCohortFigOut"] | null;
+            groups: components["schemas"]["ConsoleDeliveryGroupFigOut"] | null;
+            /** Sessions Next 7 Days */
+            sessions_next_7_days: number | null;
+            /** Closures Upcoming */
+            closures_upcoming: number | null;
+            next_holiday: components["schemas"]["ConsoleDeliveryHolidayOut"] | null;
+            /** Teams Connected */
+            teams_connected: boolean | null;
+            /** Workshops Next 30 Days */
+            workshops_next_30_days: number | null;
+            /** Unplaced */
+            unplaced: number | null;
+            /** Hours Waiting */
+            hours_waiting: number | null;
+            /** Seat Swaps Waiting */
+            seat_swaps_waiting: number | null;
+            /** Live Training Waiting */
+            live_training_waiting: number | null;
+        };
+        /** ConsoleDeliveryCohortPageOut */
+        ConsoleDeliveryCohortPageOut: {
+            /** Items */
+            items: components["schemas"]["ConsoleDeliveryCohortRowOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Programmes */
+            programmes: components["schemas"]["ConsoleDeliveryProgrammeOptOut"][];
+        };
+        /** ConsoleDeliveryCohortRowOut */
+        ConsoleDeliveryCohortRowOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Programme Id
+             * Format: uuid
+             */
+            programme_id: string;
+            /** Programme Title */
+            programme_title: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** End Date */
+            end_date: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "planned" | "open" | "running" | "finished" | "cancelled";
+            /** Capacity */
+            capacity: number | null;
+            /** Groups */
+            groups: number;
+            /** Groups Without Tutor */
+            groups_without_tutor: number;
+            /** Learners */
+            learners: number;
+            /** Sessions Planned */
+            sessions_planned: boolean;
+            /** Url */
+            url: string;
+        };
+        /** ConsoleDeliveryProgrammeOptOut */
+        ConsoleDeliveryProgrammeOptOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+        };
+        /** ConsoleDeliveryGroupPageOut */
+        ConsoleDeliveryGroupPageOut: {
+            /** Items */
+            items: components["schemas"]["ConsoleDeliveryGroupRowOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Can Manage */
+            can_manage: boolean;
+        };
+        /** ConsoleDeliveryGroupRowOut */
+        ConsoleDeliveryGroupRowOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Cohort Id
+             * Format: uuid
+             */
+            cohort_id: string;
+            /** Cohort Name */
+            cohort_name: string;
+            /**
+             * Cohort Status
+             * @enum {string}
+             */
+            cohort_status: "planned" | "open" | "running";
+            /**
+             * Cohort Start
+             * Format: date
+             */
+            cohort_start: string;
+            /**
+             * Programme Id
+             * Format: uuid
+             */
+            programme_id: string;
+            /** Programme Title */
+            programme_title: string;
+            /** Tutor Id */
+            tutor_id: string | null;
+            /** Tutor Name */
+            tutor_name: string | null;
+            /** Weekday */
+            weekday: number | null;
+            /** Starts At */
+            starts_at: string | null;
+            /** Ends At */
+            ends_at: string | null;
+            /** Capacity */
+            capacity: number | null;
+            /** Learners */
+            learners: number;
+            /** Needs Tutor */
+            needs_tutor: boolean;
+            /** Full */
+            full: boolean;
+        };
+        /** ConsoleDeliveryCalendarOut */
+        ConsoleDeliveryCalendarOut: {
+            /** Events */
+            events: components["schemas"]["ConsoleDeliveryEventOut"][];
+            /** Days Off */
+            days_off: components["schemas"]["ConsoleDeliveryDayOffOut"][];
+            /** Truncated */
+            truncated: boolean;
+        };
+        /** ConsoleDeliveryDayOffOut */
+        ConsoleDeliveryDayOffOut: {
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            /** Title */
+            title: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "holiday" | "closure";
+            /** Cohort Name */
+            cohort_name: string | null;
+        };
+        /** ConsoleDeliveryEventOut */
+        ConsoleDeliveryEventOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "session" | "workshop";
+            /** Title */
+            title: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /** Duration Min */
+            duration_min: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "scheduled" | "cancelled";
+            /** Programme Title */
+            programme_title: string;
+            /** Cohort Id */
+            cohort_id: string | null;
+            /** Cohort Name */
+            cohort_name: string | null;
+            /** Group Name */
+            group_name: string | null;
+            /** Tutor Name */
+            tutor_name: string | null;
+            /** Online */
+            online: boolean;
+            /** Url */
+            url: string | null;
+        };
+        /** ConsoleDeliveryUnplacedOut */
+        ConsoleDeliveryUnplacedOut: {
+            /**
+             * Enrollment Id
+             * Format: uuid
+             */
+            enrollment_id: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+            /**
+             * Programme Id
+             * Format: uuid
+             */
+            programme_id: string;
+            /** Programme Title */
+            programme_title: string;
+            /** Company */
+            company: string | null;
+            /**
+             * Enrolled At
+             * Format: date-time
+             */
+            enrolled_at: string;
+        };
+        /** ConsoleDeliveryUnplacedPageOut */
+        ConsoleDeliveryUnplacedPageOut: {
+            /** Items */
+            items: components["schemas"]["ConsoleDeliveryUnplacedOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number | null;
+            /** Programmes */
+            programmes: components["schemas"]["ConsoleDeliveryProgrammeOptOut"][];
+        };
+        /** ConsoleDeliveryPlacedOut */
+        ConsoleDeliveryPlacedOut: {
+            /** Placed */
+            placed: number;
+        };
+        /** ConsoleDeliveryPlaceIn */
+        ConsoleDeliveryPlaceIn: {
+            /**
+             * Group Id
+             * Format: uuid
+             */
+            group_id: string;
+            /** Enrollment Ids */
+            enrollment_ids: string[];
+        };
+        /** ConsoleFinanceAttentionOut */
+        ConsoleFinanceAttentionOut: {
+            /** Key */
+            key: string;
+            /** Count */
+            count: number;
+            /** Title */
+            title: string;
+            /** Detail */
+            detail: string;
+            /** Url */
+            url: string;
+            /**
+             * Tone
+             * @enum {string}
+             */
+            tone: "warning" | "danger" | "info";
+        };
+        /** ConsoleFinanceOverviewOut */
+        ConsoleFinanceOverviewOut: {
+            range: components["schemas"]["ConsoleRangeOut"];
+            revenue: components["schemas"]["ConsoleKpiOut"];
+            refunds: components["schemas"]["ConsoleKpiOut"];
+            /** Streams */
+            streams: components["schemas"]["ConsoleFinanceStreamOut"][];
+            /** Series */
+            series: components["schemas"]["ConsolePointOut"][];
+            waiting: components["schemas"]["ConsoleFinanceWaitingOut"];
+            /** Attention */
+            attention: components["schemas"]["ConsoleFinanceAttentionOut"][];
+        };
+        /** ConsoleFinanceStreamOut */
+        ConsoleFinanceStreamOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            value: components["schemas"]["ConsoleKpiOut"];
+        };
+        /** ConsoleFinanceWaitingOut */
+        ConsoleFinanceWaitingOut: {
+            /** Payouts Pending */
+            payouts_pending: number;
+            /** Payouts Gbp Minor */
+            payouts_gbp_minor: number;
+            /** Learner Plans Past Due */
+            learner_plans_past_due: number;
+            /** Company Instalments Failed */
+            company_instalments_failed: number;
+            /** Company Instalments Overdue */
+            company_instalments_overdue: number;
+            /** Company Outstanding Gbp Minor */
+            company_outstanding_gbp_minor: number;
+            /** Company Refunds To Process */
+            company_refunds_to_process: number;
+            /** Company Refunds To Review */
+            company_refunds_to_review: number;
+            /** Failed Payments 7D */
+            failed_payments_7d: number;
+        };
+        /** ConsoleCompanyBillingOut */
+        ConsoleCompanyBillingOut: {
+            /** Paid 12M Gbp Minor */
+            paid_12m_gbp_minor: number;
+            /** Instalments Unpaid */
+            instalments_unpaid: number;
+            /** Outstanding Gbp Minor */
+            outstanding_gbp_minor: number;
+            /** Instalments Failed */
+            instalments_failed: number;
+            /** Instalments Overdue */
+            instalments_overdue: number;
+            /** Awaiting Payment */
+            awaiting_payment: number;
+            /** Refunds To Process */
+            refunds_to_process: number;
+            /** Refunds To Review */
+            refunds_to_review: number;
+        };
+        /** ConsoleCompanyOrderOut */
+        ConsoleCompanyOrderOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "package" | "programme";
+            /**
+             * Org Id
+             * Format: uuid
+             */
+            org_id: string;
+            /** Org Name */
+            org_name: string;
+            /** Title */
+            title: string;
+            /** Seats */
+            seats: number;
+            /** Currency */
+            currency: string;
+            /** Exponent */
+            exponent: number;
+            /** Total Minor */
+            total_minor: number;
+            /** Status */
+            status: string;
+            /** Payment Plan */
+            payment_plan: string;
+            /** Paid At */
+            paid_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ConsoleCompanyOrderPageOut */
+        ConsoleCompanyOrderPageOut: {
+            /** Items */
+            items: components["schemas"]["ConsoleCompanyOrderOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** ConsoleCompanyInstalmentOut */
+        ConsoleCompanyInstalmentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Purchase Id
+             * Format: uuid
+             */
+            purchase_id: string;
+            /**
+             * Org Id
+             * Format: uuid
+             */
+            org_id: string;
+            /** Org Name */
+            org_name: string;
+            /** Title */
+            title: string;
+            /** Sequence */
+            sequence: number;
+            /** Amount Minor */
+            amount_minor: number;
+            /** Currency */
+            currency: string;
+            /** Exponent */
+            exponent: number;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            /** State */
+            state: string;
+            /** Paid At */
+            paid_at: string | null;
+        };
+        /** ConsoleCompanyInstalmentPageOut */
+        ConsoleCompanyInstalmentPageOut: {
+            /** Items */
+            items: components["schemas"]["ConsoleCompanyInstalmentOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** ConsoleCompanyRefundOut */
+        ConsoleCompanyRefundOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Org Id
+             * Format: uuid
+             */
+            org_id: string;
+            /** Org Name */
+            org_name: string;
+            /** Type */
+            type: string;
+            /** Status */
+            status: string;
+            /** Reason */
+            reason: string;
+            /** Amount Minor */
+            amount_minor: number | null;
+            /** Currency */
+            currency: string;
+            /** Exponent */
+            exponent: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Refunded At */
+            refunded_at: string | null;
+        };
+        /** ConsoleCompanyRefundPageOut */
+        ConsoleCompanyRefundPageOut: {
+            /** Items */
+            items: components["schemas"]["ConsoleCompanyRefundOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** ConsoleMonthlyPlanOut */
+        ConsoleMonthlyPlanOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+            /** Titles */
+            titles: string[];
+            /** Count */
+            count: number;
+            /** Paid Count */
+            paid_count: number;
+            /** Amount Minor */
+            amount_minor: number;
+            /** Currency */
+            currency: string;
+            /** Exponent */
+            exponent: number;
+            /** Status */
+            status: string;
+            /** Grace Until */
+            grace_until: string | null;
+            /** Last Failed At */
+            last_failed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ConsoleMonthlyPlanPageOut */
+        ConsoleMonthlyPlanPageOut: {
+            /** Items */
+            items: components["schemas"]["ConsoleMonthlyPlanOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /** ConsoleInclusionEditorOut */
         ConsoleInclusionEditorOut: {
@@ -20135,6 +23522,497 @@ export interface components {
             required?: boolean | null;
             /** Is Active */
             is_active?: boolean | null;
+        };
+        /** ConsoleIntakeRequestOut */
+        ConsoleIntakeRequestOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Org Id
+             * Format: uuid
+             */
+            org_id: string;
+            /** Org Name */
+            org_name: string;
+            /**
+             * Program Id
+             * Format: uuid
+             */
+            program_id: string;
+            /** Program Title */
+            program_title: string;
+            /** Module Title */
+            module_title: string | null;
+            /** Seats */
+            seats: number;
+            /**
+             * Earliest Start
+             * Format: date
+             */
+            earliest_start: string;
+            /** Times */
+            times: string;
+            /** Notes */
+            notes: string;
+            /** Status */
+            status: string;
+            /** Requested By */
+            requested_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Currency */
+            currency: string;
+            /** Exponent */
+            exponent: number;
+            /** Cohort Id */
+            cohort_id: string | null;
+            /** Cohort Name */
+            cohort_name: string | null;
+            /** Cohort Start */
+            cohort_start: string | null;
+            /** Quote Minor */
+            quote_minor: number | null;
+            /** Quote Per Seat */
+            quote_per_seat: boolean;
+            /** Quote Valid Until */
+            quote_valid_until: string | null;
+            /** Quote Note */
+            quote_note: string;
+            /** Pay By */
+            pay_by: string;
+            /** Staff Note */
+            staff_note: string;
+            /** Decided At */
+            decided_at: string | null;
+        };
+        /** ConsoleIntakeRequestsOut */
+        ConsoleIntakeRequestsOut: {
+            /** Can Build */
+            can_build: boolean;
+            /** Items */
+            items: components["schemas"]["ConsoleIntakeRequestOut"][];
+        };
+        /** ConsoleIntakeBuildIn */
+        ConsoleIntakeBuildIn: {
+            /** Name */
+            name: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** Booking Closes On */
+            booking_closes_on?: string | null;
+            /** Slot Deadline */
+            slot_deadline?: string | null;
+        };
+        /** ConsoleIntakeRequestOneOut */
+        ConsoleIntakeRequestOneOut: {
+            item: components["schemas"]["ConsoleIntakeRequestOut"];
+        };
+        /** ConsoleIntakeQuoteIn */
+        ConsoleIntakeQuoteIn: {
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Per Seat
+             * @default false
+             */
+            per_seat: boolean;
+            /**
+             * Valid Until
+             * Format: date
+             */
+            valid_until: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** ConsoleIntakeRefuseIn */
+        ConsoleIntakeRefuseIn: {
+            /** Note */
+            note: string;
+        };
+        /** ConsoleHrProblemOut */
+        ConsoleHrProblemOut: {
+            /**
+             * Org Id
+             * Format: uuid
+             */
+            org_id: string;
+            /** Org Name */
+            org_name: string;
+            /** Status */
+            status: string;
+            /** Last Error */
+            last_error: string;
+            /** Last Sync At */
+            last_sync_at: string | null;
+        };
+        /** ConsoleHrSummaryOut */
+        ConsoleHrSummaryOut: {
+            /** Connected */
+            connected: number;
+            /** Attention */
+            attention: number;
+            /** Paused */
+            paused: number;
+            /** Last Sync At */
+            last_sync_at: string | null;
+            /** Problems */
+            problems: components["schemas"]["ConsoleHrProblemOut"][];
+        };
+        /** ConsoleIntegrationTileOut */
+        ConsoleIntegrationTileOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "warning" | "down";
+            /** Detail */
+            detail: string;
+            /** Latency Ms */
+            latency_ms: number | null;
+        };
+        /** ConsoleIntegrationsOut */
+        ConsoleIntegrationsOut: {
+            /** Tiles */
+            tiles: components["schemas"]["ConsoleIntegrationTileOut"][];
+            hr: components["schemas"]["ConsoleHrSummaryOut"];
+            /** Teams Organiser Set */
+            teams_organiser_set: boolean;
+            /**
+             * Mail Mode
+             * @enum {string}
+             */
+            mail_mode: "graph" | "console" | "other";
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+        };
+        /**
+         * ConsoleLibraryOverviewOut
+         * @description None: the caller can't open that page (the card is hidden).
+         */
+        ConsoleLibraryOverviewOut: {
+            /** Questions */
+            questions: number | null;
+            /** Tags */
+            tags: number | null;
+            /** Week Templates */
+            week_templates: number | null;
+            /** Ksb Standards */
+            ksb_standards: number | null;
+            /** Free Courses */
+            free_courses: number | null;
+        };
+        /** ConsoleBankOptionOut */
+        ConsoleBankOptionOut: {
+            /** Body */
+            body: string;
+            /** Is Correct */
+            is_correct: boolean;
+            /** Match Text */
+            match_text: string;
+            /** Blank Index */
+            blank_index: number;
+        };
+        /** ConsoleBankPageOut */
+        ConsoleBankPageOut: {
+            /** Items */
+            items: components["schemas"]["ConsoleBankQuestionOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** ConsoleBankQuestionOut */
+        ConsoleBankQuestionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Prompt */
+            prompt: string;
+            /** Explanation */
+            explanation: string;
+            /** Points */
+            points: number;
+            /** Options */
+            options: components["schemas"]["ConsoleBankOptionOut"][];
+            /** Case Sensitive */
+            case_sensitive: boolean;
+            /** Tags */
+            tags: string[];
+            /** Use Count */
+            use_count: number;
+            /** Archived */
+            archived: boolean;
+            /** Created By */
+            created_by: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ConsoleLibraryIdOut */
+        ConsoleLibraryIdOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /** ConsoleBankOptionIn */
+        ConsoleBankOptionIn: {
+            /**
+             * Body
+             * @default
+             */
+            body: string;
+            /**
+             * Is Correct
+             * @default false
+             */
+            is_correct: boolean;
+            /**
+             * Match Text
+             * @default
+             */
+            match_text: string;
+            /**
+             * Blank Index
+             * @default 0
+             */
+            blank_index: number;
+        };
+        /** ConsoleBankQuestionIn */
+        ConsoleBankQuestionIn: {
+            /** Kind */
+            kind: string;
+            /** Prompt */
+            prompt: string;
+            /**
+             * Explanation
+             * @default
+             */
+            explanation: string;
+            /**
+             * Points
+             * @default 1
+             */
+            points: number;
+            /** Options */
+            options?: components["schemas"]["ConsoleBankOptionIn"][];
+            /** Case Sensitive */
+            case_sensitive?: boolean | null;
+            /** Tags */
+            tags?: string[];
+        };
+        /** ConsoleBankTagOut */
+        ConsoleBankTagOut: {
+            /** Tag */
+            tag: string;
+            /** Count */
+            count: number;
+        };
+        /** ConsoleLibraryOkOut */
+        ConsoleLibraryOkOut: {
+            /** Ok */
+            ok: boolean;
+        };
+        /** ConsoleArchiveIn */
+        ConsoleArchiveIn: {
+            /** Archived */
+            archived: boolean;
+        };
+        /** ConsoleBankFromQuizIn */
+        ConsoleBankFromQuizIn: {
+            /**
+             * Question Id
+             * Format: uuid
+             */
+            question_id: string;
+            /** Tags */
+            tags?: string[];
+        };
+        /** ConsoleBankToQuizOut */
+        ConsoleBankToQuizOut: {
+            /** Added */
+            added: number;
+        };
+        /** ConsoleBankToQuizIn */
+        ConsoleBankToQuizIn: {
+            /**
+             * Quiz Id
+             * Format: uuid
+             */
+            quiz_id: string;
+            /** Ids */
+            ids: string[];
+        };
+        /** ConsoleWeekKindOut */
+        ConsoleWeekKindOut: {
+            /** Kind */
+            kind: string;
+            /** Count */
+            count: number;
+        };
+        /** ConsoleWeekTemplateOut */
+        ConsoleWeekTemplateOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /** Source */
+            source: string;
+            /** Component Count */
+            component_count: number;
+            /** Kinds */
+            kinds: components["schemas"]["ConsoleWeekKindOut"][];
+            /** Otj Min */
+            otj_min: number;
+            /** Cpd Min */
+            cpd_min: number;
+            /** Use Count */
+            use_count: number;
+            /** Archived */
+            archived: boolean;
+            /** Created By */
+            created_by: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ConsoleWeekTemplatePageOut */
+        ConsoleWeekTemplatePageOut: {
+            /** Items */
+            items: components["schemas"]["ConsoleWeekTemplateOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** ConsoleWeekTemplateIn */
+        ConsoleWeekTemplateIn: {
+            /**
+             * Section Id
+             * Format: uuid
+             */
+            section_id: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+        };
+        /** ConsoleWeekComponentOut */
+        ConsoleWeekComponentOut: {
+            /** Kind */
+            kind: string;
+            /** Title */
+            title: string;
+            /** Duration Sec */
+            duration_sec: number;
+            /** Expected Otj Min */
+            expected_otj_min: number;
+            /** Cpd Min */
+            cpd_min: number;
+            /** Questions */
+            questions: number;
+            /** Files */
+            files: number;
+        };
+        /** ConsoleWeekTemplateDetailOut */
+        ConsoleWeekTemplateDetailOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /** Source */
+            source: string;
+            /** Component Count */
+            component_count: number;
+            /** Kinds */
+            kinds: components["schemas"]["ConsoleWeekKindOut"][];
+            /** Otj Min */
+            otj_min: number;
+            /** Cpd Min */
+            cpd_min: number;
+            /** Use Count */
+            use_count: number;
+            /** Archived */
+            archived: boolean;
+            /** Created By */
+            created_by: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Components */
+            components: components["schemas"]["ConsoleWeekComponentOut"][];
+        };
+        /** ConsoleWeekTemplatePatch */
+        ConsoleWeekTemplatePatch: {
+            /** Title */
+            title?: string | null;
+            /** Description */
+            description?: string | null;
+        };
+        /** ConsoleWeekInsertOut */
+        ConsoleWeekInsertOut: {
+            /**
+             * Section Id
+             * Format: uuid
+             */
+            section_id: string;
+            /** Components */
+            components: number;
+        };
+        /** ConsoleWeekInsertIn */
+        ConsoleWeekInsertIn: {
+            /**
+             * Module Id
+             * Format: uuid
+             */
+            module_id: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
         };
         /** ConsoleModSummaryOut */
         ConsoleModSummaryOut: {
@@ -22206,6 +26084,8 @@ export interface components {
             group_count: number;
             /** Learner Count */
             learner_count: number;
+            /** Announced At */
+            announced_at?: string | null;
         };
         /** ConsoleProgramDetailOut */
         ConsoleProgramDetailOut: {
@@ -22258,6 +26138,37 @@ export interface components {
             /** Title */
             title: string;
         };
+        /**
+         * ConsoleInterestPageOut
+         * @description A programme's "Tell me about the next intake" list (M37), newest first.
+         */
+        ConsoleInterestPageOut: {
+            /** Items */
+            items: components["schemas"]["ConsoleInterestRowOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
+        };
+        /** ConsoleInterestRowOut */
+        ConsoleInterestRowOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string;
+            /** Name */
+            name: string | null;
+            /**
+             * Signed Up At
+             * Format: date-time
+             */
+            signed_up_at: string;
+            /** Last Told At */
+            last_told_at: string | null;
+        };
         /** ConsoleProgramCohortIn */
         ConsoleProgramCohortIn: {
             /** Name */
@@ -22271,6 +26182,14 @@ export interface components {
             calendar?: string | null;
             /** Capacity */
             capacity?: number | null;
+            /** Booking Opens On */
+            booking_opens_on?: string | null;
+            /** Booking Closes On */
+            booking_closes_on?: string | null;
+            /** Min Learners */
+            min_learners?: number | null;
+            /** Slot Deadline */
+            slot_deadline?: string | null;
         };
         /** ConsoleCohortBreakOut */
         ConsoleCohortBreakOut: {
@@ -22352,6 +26271,22 @@ export interface components {
             learner_count: number;
             /** Can Manage */
             can_manage: boolean;
+            /** Booking Opens On */
+            booking_opens_on: string | null;
+            /** Booking Closes On */
+            booking_closes_on: string | null;
+            /** Booking Open */
+            booking_open: boolean;
+            /** Min Learners */
+            min_learners: number | null;
+            /** Slot Deadline */
+            slot_deadline: string | null;
+            /** Announced At */
+            announced_at: string | null;
+            /** Announced By Name */
+            announced_by_name: string | null;
+            /** Private Org Name */
+            private_org_name: string | null;
             /** Modules */
             modules: components["schemas"]["ConsoleCohortModuleOut"][];
             /** Breaks */
@@ -22443,6 +26378,34 @@ export interface components {
             capacity?: number | null;
             /** Status */
             status?: string | null;
+            /** Booking Opens On */
+            booking_opens_on?: string | null;
+            /** Booking Closes On */
+            booking_closes_on?: string | null;
+            /** Min Learners */
+            min_learners?: number | null;
+            /** Slot Deadline */
+            slot_deadline?: string | null;
+        };
+        /**
+         * ConsoleCohortAudienceOut
+         * @description Who an announcement reaches (each person hears once, so the total may be smaller).
+         */
+        ConsoleCohortAudienceOut: {
+            /** Interest */
+            interest: number;
+            /** Learners */
+            learners: number;
+            /** Company Admins */
+            company_admins: number;
+        };
+        /** ConsoleCohortAnnounceOut */
+        ConsoleCohortAnnounceOut: {
+            /**
+             * Announced At
+             * Format: date-time
+             */
+            announced_at: string;
         };
         /** ConsoleModuleStartIn */
         ConsoleModuleStartIn: {
@@ -22540,6 +26503,150 @@ export interface components {
             /** Saved */
             saved: number;
         };
+        /**
+         * ConsoleIntakeLiveOut
+         * @description Slots and the minimum for the intake page. `targets` and `refunds` are filled only while
+         *     a below-minimum decision is due (or a cancellation still has refunds to retry).
+         */
+        ConsoleIntakeLiveOut: {
+            /** Count */
+            count: number;
+            /** Minimum */
+            minimum: number | null;
+            /** Below */
+            below: boolean;
+            /** Booking Closed */
+            booking_closed: boolean;
+            /** Decision */
+            decision: string;
+            /** Decided At */
+            decided_at: string | null;
+            /** Moved To Id */
+            moved_to_id: string | null;
+            /** Waiting For Slot */
+            waiting_for_slot: number;
+            /** Slots Asked At */
+            slots_asked_at: string | null;
+            /** Waiting */
+            waiting: components["schemas"]["ConsoleIntakeWaitingOut"][];
+            /** Targets */
+            targets: components["schemas"]["ConsoleIntakeTargetOut"][];
+            /** Refunds */
+            refunds: components["schemas"]["ConsoleIntakeRefundRowOut"][];
+            /** Can Refund */
+            can_refund: boolean;
+        };
+        /** ConsoleIntakeRefundRowOut */
+        ConsoleIntakeRefundRowOut: {
+            /** Kind */
+            kind: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Who */
+            who: string;
+            /** Amount Minor */
+            amount_minor: number;
+            /** Currency */
+            currency: string;
+            /** Exponent */
+            exponent: number;
+            /** Automatic */
+            automatic: boolean;
+            /** Refunded */
+            refunded: boolean;
+            /** Why */
+            why: string;
+        };
+        /** ConsoleIntakeTargetOut */
+        ConsoleIntakeTargetOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** Places Left */
+            places_left: number | null;
+            /** Fits */
+            fits: boolean;
+        };
+        /** ConsoleIntakeWaitingOut */
+        ConsoleIntakeWaitingOut: {
+            /**
+             * Enrollment Id
+             * Format: uuid
+             */
+            enrollment_id: string;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+            /** Company */
+            company: string | null;
+        };
+        /** ConsoleIntakeAskOut */
+        ConsoleIntakeAskOut: {
+            /** Learners */
+            learners: number;
+            /** Company Admins */
+            company_admins: number;
+            /** Waiting */
+            waiting: number;
+        };
+        /** ConsoleIntakeDecisionOut */
+        ConsoleIntakeDecisionOut: {
+            /** Decision */
+            decision: string;
+            /** Moved */
+            moved: number;
+            /** Refunds Started */
+            refunds_started: boolean;
+        };
+        /** ConsoleIntakeDecisionIn */
+        ConsoleIntakeDecisionIn: {
+            /** Decision */
+            decision: string;
+            /** Target Id */
+            target_id?: string | null;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
+        /** ConsoleIntakeByHandOut */
+        ConsoleIntakeByHandOut: {
+            /** Kind */
+            kind: string;
+            /** Id */
+            id: string;
+            /** To Do */
+            to_do: number;
+        };
+        /** ConsoleIntakeByHandIn */
+        ConsoleIntakeByHandIn: {
+            /** Kind */
+            kind: string;
+            /**
+             * Booking Id
+             * Format: uuid
+             */
+            booking_id: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
         /** ConsoleProgramOfferModuleOut */
         ConsoleProgramOfferModuleOut: {
             /**
@@ -22575,6 +26682,12 @@ export interface components {
             instalments_max: number;
             /** Is Active */
             is_active: boolean;
+            /** Upgrade Tier Id */
+            upgrade_tier_id: string | null;
+            /** Upgrade Tier Name */
+            upgrade_tier_name: string | null;
+            /** Upgrade Gbp Minor */
+            upgrade_gbp_minor: number | null;
         };
         /** ConsoleProgramOfferTierOut */
         ConsoleProgramOfferTierOut: {
@@ -22621,6 +26734,8 @@ export interface components {
              * @default true
              */
             is_active: boolean;
+            /** Upgrade Tier Id */
+            upgrade_tier_id?: string | null;
         };
         /** ConsoleProgramOfferPatchIn */
         ConsoleProgramOfferPatchIn: {
@@ -22632,6 +26747,8 @@ export interface components {
             instalments_max?: number | null;
             /** Is Active */
             is_active?: boolean | null;
+            /** Upgrade Tier Id */
+            upgrade_tier_id?: string | null;
         };
         /** ConsoleProgramSettingsOut */
         ConsoleProgramSettingsOut: {
@@ -23166,6 +27283,554 @@ export interface components {
             /** Plans */
             plans: components["schemas"]["ConsolePromoOptionOut"][];
         };
+        /** ConsoleQualityChecksFigOut */
+        ConsoleQualityChecksFigOut: {
+            /** In Progress */
+            in_progress: number;
+            /** To Sign Off */
+            to_sign_off: number;
+            /** Actions Open */
+            actions_open: number;
+            /** Actions Overdue */
+            actions_overdue: number;
+        };
+        /**
+         * ConsoleQualityOverviewOut
+         * @description None: the caller can't open that page (its card is hidden).
+         */
+        ConsoleQualityOverviewOut: {
+            /** Ksb Programmes */
+            ksb_programmes: number | null;
+            /** Ksb Programmes With Gaps */
+            ksb_programmes_with_gaps: number | null;
+            /** Unpublished Changes */
+            unpublished_changes: number | null;
+            /** Approvals Waiting */
+            approvals_waiting: number | null;
+            /** Cohorts Running */
+            cohorts_running: number | null;
+            checks: components["schemas"]["ConsoleQualityChecksFigOut"] | null;
+        };
+        /** ConsoleKsbCoverageOut */
+        ConsoleKsbCoverageOut: {
+            /** Items */
+            items: components["schemas"]["ConsoleKsbCoverageRowOut"][];
+            /** Without Standard */
+            without_standard: number;
+        };
+        /** ConsoleKsbCoverageRowOut */
+        ConsoleKsbCoverageRowOut: {
+            /**
+             * Programme Id
+             * Format: uuid
+             */
+            programme_id: string;
+            /** Programme */
+            programme: string;
+            /** Standard Code */
+            standard_code: string;
+            /** Standard Title */
+            standard_title: string;
+            /** Total */
+            total: number;
+            /** Mapped */
+            mapped: number;
+            /** Gaps */
+            gaps: components["schemas"]["ConsoleKsbGapOut"][];
+        };
+        /** ConsoleKsbGapOut */
+        ConsoleKsbGapOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Kind */
+            kind: string;
+            /** Text */
+            text: string;
+        };
+        /** ConsoleQualityContentPageOut */
+        ConsoleQualityContentPageOut: {
+            /** Items */
+            items: components["schemas"]["ConsoleQualityContentRowOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** ConsoleQualityContentRowOut */
+        ConsoleQualityContentRowOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "program" | "course";
+            /** Title */
+            title: string;
+            /** Status */
+            status: string;
+            /** Live Number */
+            live_number: number | null;
+            /** Published At */
+            published_at: string | null;
+            /** Pending */
+            pending: ("draft" | "in_review" | "changes_requested") | null;
+            /** Versions */
+            versions: number;
+        };
+        /** ConsoleQualityVersionOut */
+        ConsoleQualityVersionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: number;
+            /** Status */
+            status: string;
+            /** Change Summary */
+            change_summary: string;
+            /** Is Major Change */
+            is_major_change: boolean;
+            /** Requires Recompletion */
+            requires_recompletion: boolean;
+            /** Submitted By */
+            submitted_by: string;
+            /** Submitted At */
+            submitted_at: string | null;
+            /** Reviewed By */
+            reviewed_by: string;
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /** Review Notes */
+            review_notes: string;
+            /** Published At */
+            published_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ConsoleQualityVersionsOut */
+        ConsoleQualityVersionsOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "program" | "course";
+            /** Url */
+            url: string;
+            /** Versions */
+            versions: components["schemas"]["ConsoleQualityVersionOut"][];
+        };
+        /** ConsoleQualityCohortPageOut */
+        ConsoleQualityCohortPageOut: {
+            /** Items */
+            items: components["schemas"]["ConsoleQualityCohortRowOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** ConsoleQualityCohortRowOut */
+        ConsoleQualityCohortRowOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Programme Id
+             * Format: uuid
+             */
+            programme_id: string;
+            /** Programme */
+            programme: string;
+            /** Status */
+            status: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** End Date */
+            end_date: string | null;
+            /** Learners */
+            learners: number;
+            /** Completed */
+            completed: number;
+            /** Avg Progress Pct */
+            avg_progress_pct: number | null;
+            otj: components["schemas"]["ConsoleQualityOtjOut"];
+            /** Sessions Held */
+            sessions_held: number;
+            /** Attendance Pct */
+            attendance_pct: number | null;
+        };
+        /** ConsoleQualityOtjOut */
+        ConsoleQualityOtjOut: {
+            /** On Track */
+            on_track: number;
+            /** Behind */
+            behind: number;
+            /** At Risk */
+            at_risk: number;
+            /** No Target */
+            no_target: number;
+        };
+        /** ConsoleCheckItemOut */
+        ConsoleCheckItemOut: {
+            /** Key */
+            key: string;
+            /** Text */
+            text: string;
+            /** Help */
+            help: string;
+        };
+        /** ConsoleCheckTemplateOut */
+        ConsoleCheckTemplateOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /** Applies To */
+            applies_to: string;
+            /** Items */
+            items: components["schemas"]["ConsoleCheckItemOut"][];
+            /** Use Count */
+            use_count: number;
+            /** Archived */
+            archived: boolean;
+            /** Created By */
+            created_by: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ConsoleQualityIdOut */
+        ConsoleQualityIdOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /** ConsoleCheckItemIn */
+        ConsoleCheckItemIn: {
+            /**
+             * Key
+             * @default
+             */
+            key: string;
+            /** Text */
+            text: string;
+            /**
+             * Help
+             * @default
+             */
+            help: string;
+        };
+        /** ConsoleCheckTemplateIn */
+        ConsoleCheckTemplateIn: {
+            /** Title */
+            title: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Applies To
+             * @enum {string}
+             */
+            applies_to: "programme" | "module" | "group";
+            /** Items */
+            items: components["schemas"]["ConsoleCheckItemIn"][];
+        };
+        /** ConsoleQualityOkOut */
+        ConsoleQualityOkOut: {
+            /** Ok */
+            ok: boolean;
+        };
+        /** ConsoleQualityArchiveIn */
+        ConsoleQualityArchiveIn: {
+            /** Archived */
+            archived: boolean;
+        };
+        /** ConsoleQualityProgrammeOut */
+        ConsoleQualityProgrammeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+        };
+        /** ConsoleQualityGroupOut */
+        ConsoleQualityGroupOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Cohort */
+            cohort: string;
+        };
+        /** ConsoleQualityModuleOut */
+        ConsoleQualityModuleOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+        };
+        /** ConsoleQualityTargetsOut */
+        ConsoleQualityTargetsOut: {
+            /** Modules */
+            modules: components["schemas"]["ConsoleQualityModuleOut"][];
+            /** Groups */
+            groups: components["schemas"]["ConsoleQualityGroupOut"][];
+        };
+        /** ConsoleQualityCheckPageOut */
+        ConsoleQualityCheckPageOut: {
+            /** Items */
+            items: components["schemas"]["ConsoleQualityCheckRowOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** ConsoleQualityCheckRowOut */
+        ConsoleQualityCheckRowOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Applies To */
+            applies_to: string;
+            /**
+             * Programme Id
+             * Format: uuid
+             */
+            programme_id: string;
+            /** Programme */
+            programme: string;
+            /** Target */
+            target: string;
+            /** Status */
+            status: string;
+            /** Outcome */
+            outcome: string;
+            /** Answered */
+            answered: number;
+            /** Total */
+            total: number;
+            /** Actions Open */
+            actions_open: number;
+            /** Run By */
+            run_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Completed At */
+            completed_at: string | null;
+            /** Signed Off At */
+            signed_off_at: string | null;
+        };
+        /** ConsoleQualityCheckIn */
+        ConsoleQualityCheckIn: {
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+            /**
+             * Programme Id
+             * Format: uuid
+             */
+            programme_id: string;
+            /** Module Id */
+            module_id?: string | null;
+            /** Group Id */
+            group_id?: string | null;
+        };
+        /** ConsoleQualityActionOut */
+        ConsoleQualityActionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Text */
+            text: string;
+            /** Owner */
+            owner: string;
+            /** Due On */
+            due_on: string | null;
+            /** Done */
+            done: boolean;
+            /** Done At */
+            done_at: string | null;
+            /** Done By */
+            done_by: string;
+            /** Overdue */
+            overdue: boolean;
+        };
+        /** ConsoleQualityCheckOut */
+        ConsoleQualityCheckOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Applies To */
+            applies_to: string;
+            /**
+             * Programme Id
+             * Format: uuid
+             */
+            programme_id: string;
+            /** Programme */
+            programme: string;
+            /** Target */
+            target: string;
+            /** Status */
+            status: string;
+            /** Outcome */
+            outcome: string;
+            /** Answered */
+            answered: number;
+            /** Total */
+            total: number;
+            /** Actions Open */
+            actions_open: number;
+            /** Run By */
+            run_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Completed At */
+            completed_at: string | null;
+            /** Signed Off At */
+            signed_off_at: string | null;
+            /** Results */
+            results: components["schemas"]["ConsoleQualityResultOut"][];
+            /** Summary */
+            summary: string;
+            /** Actions */
+            actions: components["schemas"]["ConsoleQualityActionOut"][];
+            /** Signed Off By */
+            signed_off_by: string;
+            /** Sign Off Note */
+            sign_off_note: string;
+            /** Can Sign Off */
+            can_sign_off: boolean;
+        };
+        /** ConsoleQualityResultOut */
+        ConsoleQualityResultOut: {
+            /** Key */
+            key: string;
+            /** Text */
+            text: string;
+            /** Help */
+            help: string;
+            /** Result */
+            result: string;
+            /** Note */
+            note: string;
+        };
+        /** ConsoleQualityResultIn */
+        ConsoleQualityResultIn: {
+            /** Key */
+            key: string;
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "" | "met" | "not_met" | "na";
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** ConsoleQualityResultsIn */
+        ConsoleQualityResultsIn: {
+            /** Results */
+            results?: components["schemas"]["ConsoleQualityResultIn"][];
+            /** Summary */
+            summary?: string | null;
+        };
+        /** ConsoleQualitySignOffIn */
+        ConsoleQualitySignOffIn: {
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** ConsoleQualityActionIn */
+        ConsoleQualityActionIn: {
+            /** Text */
+            text: string;
+            /**
+             * Owner
+             * @default
+             */
+            owner: string;
+            /** Due On */
+            due_on?: string | null;
+        };
+        /** ConsoleQualityActionPatch */
+        ConsoleQualityActionPatch: {
+            /** Done */
+            done?: boolean | null;
+            /** Text */
+            text?: string | null;
+            /** Owner */
+            owner?: string | null;
+            /** Due On */
+            due_on?: string | null;
+            /**
+             * Clear Due
+             * @default false
+             */
+            clear_due: boolean;
+        };
         /** ConsoleAnalyticsOut */
         ConsoleAnalyticsOut: {
             range: components["schemas"]["ConsoleRangeOut"];
@@ -23420,6 +28085,11 @@ export interface components {
              */
             company_requests_open: number;
             /**
+             * Intake Requests Open
+             * @default 0
+             */
+            intake_requests_open: number;
+            /**
              * Company Cancellations Open
              * @default 0
              */
@@ -23491,6 +28161,209 @@ export interface components {
              * @default
              */
             note: string;
+        };
+        /** ConsolePeopleCompaniesCardOut */
+        ConsolePeopleCompaniesCardOut: {
+            /** Total */
+            total: number;
+            /** Awaiting Payment */
+            awaiting_payment: number;
+            /** Payment Failed */
+            payment_failed: number;
+        };
+        /** ConsolePeopleInstructorsCardOut */
+        ConsolePeopleInstructorsCardOut: {
+            /** Approved */
+            approved: number;
+            /** Pending */
+            pending: number;
+        };
+        /** ConsolePeopleLearnersCardOut */
+        ConsolePeopleLearnersCardOut: {
+            /** Total */
+            total: number;
+            /** New 30D */
+            new_30d: number;
+            /** Suspended */
+            suspended: number;
+        };
+        /**
+         * ConsolePeopleOverviewOut
+         * @description One card per section; a card is null when the caller may not open that section.
+         */
+        ConsolePeopleOverviewOut: {
+            staff: components["schemas"]["ConsolePeopleStaffCardOut"] | null;
+            roles: components["schemas"]["ConsolePeopleRolesCardOut"] | null;
+            learners: components["schemas"]["ConsolePeopleLearnersCardOut"] | null;
+            instructors: components["schemas"]["ConsolePeopleInstructorsCardOut"] | null;
+            companies: components["schemas"]["ConsolePeopleCompaniesCardOut"] | null;
+        };
+        /** ConsolePeopleRolesCardOut */
+        ConsolePeopleRolesCardOut: {
+            /** Roles */
+            roles: number;
+            /** Unassigned Staff */
+            unassigned_staff: number;
+        };
+        /** ConsolePeopleStaffCardOut */
+        ConsolePeopleStaffCardOut: {
+            /** Active */
+            active: number;
+            /** Suspended */
+            suspended: number;
+            /** Invited */
+            invited: number;
+        };
+        /** ConsoleStaffAreaOptionOut */
+        ConsoleStaffAreaOptionOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+        };
+        /** ConsoleStaffOptionsOut */
+        ConsoleStaffOptionsOut: {
+            /** Roles */
+            roles: components["schemas"]["ConsoleStaffRoleOptionOut"][];
+            /** Areas */
+            areas: components["schemas"]["ConsoleStaffAreaOptionOut"][];
+        };
+        /** ConsoleStaffRoleOptionOut */
+        ConsoleStaffRoleOptionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Areas */
+            areas: string[];
+            /** Home Areas */
+            home_areas: string[];
+            /** Givable */
+            givable: boolean;
+        };
+        /** ConsoleStaffMemberOut */
+        ConsoleStaffMemberOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+            /** Job Title */
+            job_title: string;
+            /** Roles */
+            roles: components["schemas"]["ConsoleStaffRoleRefOut"][];
+            /** Areas */
+            areas: string[];
+            /** Main Area */
+            main_area: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "suspended";
+            /** Is Superuser */
+            is_superuser: boolean;
+            /** Is You */
+            is_you: boolean;
+            /** Last Login */
+            last_login: string | null;
+            /** Suspended At */
+            suspended_at: string | null;
+        };
+        /** ConsoleStaffPageOut */
+        ConsoleStaffPageOut: {
+            /** Items */
+            items: components["schemas"]["ConsoleStaffMemberOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** ConsoleStaffRoleRefOut */
+        ConsoleStaffRoleRefOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** ConsoleStaffMemberIn */
+        ConsoleStaffMemberIn: {
+            /** Role Ids */
+            role_ids?: string[] | null;
+            /** Main Area */
+            main_area?: string | null;
+            /** Job Title */
+            job_title?: string | null;
+        };
+        /** ConsoleStaffInviteOut */
+        ConsoleStaffInviteOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string;
+            /** Name */
+            name: string;
+            /** Job Title */
+            job_title: string;
+            /** Roles */
+            roles: components["schemas"]["ConsoleStaffRoleRefOut"][];
+            /** Main Area */
+            main_area: string;
+            /** Invited By */
+            invited_by: string;
+            /**
+             * Sent At
+             * Format: date-time
+             */
+            sent_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Send Count */
+            send_count: number;
+            /** Expired */
+            expired: boolean;
+        };
+        /** ConsoleStaffInvitesSentOut */
+        ConsoleStaffInvitesSentOut: {
+            /** Invites */
+            invites: components["schemas"]["ConsoleStaffInviteOut"][];
+            /** Expires Days */
+            expires_days: number;
+        };
+        /** ConsoleStaffInviteIn */
+        ConsoleStaffInviteIn: {
+            /** Emails */
+            emails: string[];
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /**
+             * Job Title
+             * @default
+             */
+            job_title: string;
+            /** Role Ids */
+            role_ids: string[];
+            /** Main Area */
+            main_area: string;
         };
         /** ConsoleSubsByPlanOut */
         ConsoleSubsByPlanOut: {
@@ -23767,6 +28640,289 @@ export interface components {
             items: components["schemas"]["ConsoleSubEventOut"][];
             /** Next Cursor */
             next_cursor: string | null;
+        };
+        /** ConsoleSupportArticlesFigOut */
+        ConsoleSupportArticlesFigOut: {
+            /** Published */
+            published: number;
+            /** Drafts */
+            drafts: number;
+        };
+        /** ConsoleSupportOverviewOut */
+        ConsoleSupportOverviewOut: {
+            tickets: components["schemas"]["ConsoleSupportTicketsFigOut"];
+            /** Reports Open */
+            reports_open: number;
+            articles: components["schemas"]["ConsoleSupportArticlesFigOut"];
+            /** Announcements Live */
+            announcements_live: number | null;
+        };
+        /** ConsoleSupportTicketsFigOut */
+        ConsoleSupportTicketsFigOut: {
+            /** New */
+            new: number;
+            /** In Progress */
+            in_progress: number;
+            /** Waiting On Customer */
+            waiting_on_customer: number;
+            /** Urgent */
+            urgent: number;
+            /** Unassigned */
+            unassigned: number;
+        };
+        /** ConsoleHelpArticlePageOut */
+        ConsoleHelpArticlePageOut: {
+            /** Items */
+            items: components["schemas"]["ConsoleHelpArticleRowOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** ConsoleHelpArticleRowOut */
+        ConsoleHelpArticleRowOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Slug */
+            slug: string;
+            /** Category */
+            category: string;
+            /** Summary */
+            summary: string;
+            /** Status */
+            status: string;
+            /** Published At */
+            published_at: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Updated By */
+            updated_by: string;
+        };
+        /** ConsoleHelpIdOut */
+        ConsoleHelpIdOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+        };
+        /** ConsoleHelpArticleIn */
+        ConsoleHelpArticleIn: {
+            /** Title */
+            title: string;
+            /** Category */
+            category: string;
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
+            /** Body */
+            body: string;
+        };
+        /** ConsoleHelpArticleOut */
+        ConsoleHelpArticleOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Slug */
+            slug: string;
+            /** Category */
+            category: string;
+            /** Summary */
+            summary: string;
+            /** Status */
+            status: string;
+            /** Published At */
+            published_at: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Updated By */
+            updated_by: string;
+            /** Body */
+            body: string;
+        };
+        /** ConsoleHelpStatusIn */
+        ConsoleHelpStatusIn: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "published" | "archived";
+        };
+        /** ConsoleTeachingFiguresOut */
+        ConsoleTeachingFiguresOut: {
+            /** Groups */
+            groups: number;
+            /** Learners */
+            learners: number;
+            /** To Mark */
+            to_mark: number;
+            /** Hours Waiting */
+            hours_waiting: number;
+            /** Registers To Take */
+            registers_to_take: number;
+        };
+        /** ConsoleTeachingSessionOut */
+        ConsoleTeachingSessionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Status */
+            status: string;
+            /**
+             * Group Id
+             * Format: uuid
+             */
+            group_id: string;
+            /** Group Name */
+            group_name: string;
+            /** Cohort Name */
+            cohort_name: string;
+            /** Programme Title */
+            programme_title: string;
+            /** Join Url */
+            join_url: string;
+            /** Learners */
+            learners: number;
+            /** Marked */
+            marked: number;
+            /** Recording State */
+            recording_state: string;
+        };
+        /** ConsoleTeachingTodayOut */
+        ConsoleTeachingTodayOut: {
+            figures: components["schemas"]["ConsoleTeachingFiguresOut"];
+            /** Today */
+            today: components["schemas"]["ConsoleTeachingSessionOut"][];
+            /** Registers */
+            registers: components["schemas"]["ConsoleTeachingSessionOut"][];
+            /** Upcoming */
+            upcoming: components["schemas"]["ConsoleTeachingSessionOut"][];
+        };
+        /** ConsoleTeachingGroupDetailOut */
+        ConsoleTeachingGroupDetailOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Cohort Id
+             * Format: uuid
+             */
+            cohort_id: string;
+            /** Cohort Name */
+            cohort_name: string;
+            /** Programme Title */
+            programme_title: string;
+            /** Weekday */
+            weekday: number | null;
+            /** Starts At */
+            starts_at: string | null;
+            /** Ends At */
+            ends_at: string | null;
+            /** Capacity */
+            capacity: number | null;
+            /** Learners */
+            learners: number;
+            /** Sessions Held */
+            sessions_held: number;
+            /** Next Session At */
+            next_session_at: string | null;
+        };
+        /** ConsoleTeachingLearnerOut */
+        ConsoleTeachingLearnerOut: {
+            /**
+             * Enrollment Id
+             * Format: uuid
+             */
+            enrollment_id: string;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+            /** Progress Pct */
+            progress_pct: number;
+            /** Attended */
+            attended: number;
+            /** Held */
+            held: number;
+            otj: components["schemas"]["ConsoleTeachingOtjOut"];
+            /** Company */
+            company: string | null;
+        };
+        /** ConsoleTeachingLearnersOut */
+        ConsoleTeachingLearnersOut: {
+            /** Items */
+            items: components["schemas"]["ConsoleTeachingLearnerOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** ConsoleTeachingOtjOut */
+        ConsoleTeachingOtjOut: {
+            /** Rag */
+            rag: string | null;
+            /** Counted Min */
+            counted_min: number;
+            /** Pending Min */
+            pending_min: number;
+            /** Expected Min */
+            expected_min: number | null;
+        };
+        /** ConsoleTeachingMessageOut */
+        ConsoleTeachingMessageOut: {
+            /** Sent */
+            sent: number;
+        };
+        /** ConsoleTeachingMessageIn */
+        ConsoleTeachingMessageIn: {
+            /** Title */
+            title: string;
+            /** Message */
+            message: string;
+            /** Key */
+            key?: string | null;
+        };
+        /** ConsoleTeachingSessionPageOut */
+        ConsoleTeachingSessionPageOut: {
+            /** Items */
+            items: components["schemas"]["ConsoleTeachingSessionOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number | null;
         };
         /** ConsoleCourseTokenPage */
         ConsoleCourseTokenPage: {
@@ -24547,6 +29703,52 @@ export interface operations {
             };
         };
     };
+    apps_identity_staff_invite_api_preview_staff_invite: {
+        parameters: {
+            query: {
+                token: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffInvitePreviewOut"];
+                };
+            };
+        };
+    };
+    apps_identity_staff_invite_api_accept_staff_invite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffInviteIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffInviteAcceptedOut"];
+                };
+            };
+        };
+    };
     apps_org_api_company: {
         parameters: {
             query?: never;
@@ -24892,6 +30094,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrgNavCountsOut"];
+                };
+            };
+        };
+    };
+    apps_org_api_upcoming_intakes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgUpcomingIntakesOut"];
                 };
             };
         };
@@ -25282,6 +30504,120 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlaybackOut"];
+                };
+            };
+        };
+    };
+    apps_catalog_api_join_interest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                program_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogInterestIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogInterestOut"];
+                };
+            };
+        };
+    };
+    apps_catalog_api_leave_interest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                program_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogInterestOut"];
+                };
+            };
+        };
+    };
+    apps_catalog_api_interest_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                program_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogInterestMeOut"];
+                };
+            };
+        };
+    };
+    apps_catalog_api_unsubscribe_check: {
+        parameters: {
+            query?: {
+                token?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogUnsubscribeOut"];
+                };
+            };
+        };
+    };
+    apps_catalog_api_unsubscribe: {
+        parameters: {
+            query?: {
+                token?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogUnsubscribeOut"];
                 };
             };
         };
@@ -27850,6 +33186,95 @@ export interface operations {
             };
         };
     };
+    apps_engagement_api_help_categories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HelpCategoryOut"][];
+                };
+            };
+        };
+    };
+    apps_engagement_api_help_articles: {
+        parameters: {
+            query?: {
+                q?: string;
+                category?: string;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HelpArticlePageOut"];
+                };
+            };
+        };
+    };
+    apps_engagement_api_help_suggestions: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HelpSuggestionsOut"];
+                };
+            };
+        };
+    };
+    apps_engagement_api_help_article: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HelpArticleOut"];
+                };
+            };
+        };
+    };
     apps_platform_api_public_settings: {
         parameters: {
             query?: never;
@@ -28952,6 +34377,282 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SeatChecklistOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_program_seats_api_slots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeatSlotsOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_program_seats_api_choose_slot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeatSlotIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeatSlotsOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_program_seats_api_intake_requests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeatIntakeRequestsOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_program_seats_api_request_intake: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeatIntakeRequestIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeatIntakeRequestsOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_program_seats_api_withdraw_intake_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeatIntakeRequestsOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_program_seats_api_decline_intake_quote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeatIntakeRequestsOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_program_seats_api_accept_intake_quote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeatIntakeAcceptIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeatIntakeRequestsOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_program_seats_api_send_intake_invoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeatIntakeRequestsOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_program_seats_api_pay_intake_quote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeatCheckoutOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_intakes_api_mine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                program_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveIntakeMineOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_intakes_api_choose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                program_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LiveIntakeSlotIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveIntakeMineOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_intakes_api_move: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                program_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LiveIntakeMoveIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveIntakeMineOut"];
                 };
             };
         };
@@ -30734,6 +36435,29 @@ export interface operations {
             };
         };
     };
+    apps_catalog_studio_student_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+                enrollment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudioStudentDetailOut"];
+                };
+            };
+        };
+    };
     apps_catalog_studio_question_inbox: {
         parameters: {
             query?: {
@@ -30914,9 +36638,33 @@ export interface operations {
             };
         };
     };
+    apps_catalog_studio_recent_activity: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudioActivityOut"][];
+                };
+            };
+        };
+    };
     apps_catalog_studio_my_revenue: {
         parameters: {
-            query?: never;
+            query?: {
+                days?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -30930,6 +36678,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StudioRevenueOut"];
+                };
+            };
+        };
+    };
+    apps_catalog_studio_my_transactions: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudioTransactionPageOut"];
                 };
             };
         };
@@ -32015,6 +37786,7 @@ export interface operations {
                 priority?: string | null;
                 q?: string | null;
                 mine?: boolean;
+                unassigned?: boolean;
                 cursor?: string | null;
                 limit?: number;
             };
@@ -32477,6 +38249,7 @@ export interface operations {
             query?: {
                 q?: string | null;
                 status?: string | null;
+                billing?: "" | "awaiting_payment" | "payment_failed";
             };
             header?: never;
             path?: never;
@@ -32563,6 +38336,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleOkOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_companies_company_members: {
+        parameters: {
+            query?: {
+                q?: string;
+                seat_purchase_id?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleCompanyMembersOut"];
                 };
             };
         };
@@ -34175,32 +39974,6 @@ export interface operations {
             };
         };
     };
-    apps_platform_console_courses_unpublish: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                course_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ConsoleCourseStatusIn"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConsoleOkOut"];
-                };
-            };
-        };
-    };
     apps_platform_console_courses_duplicate: {
         parameters: {
             query?: never;
@@ -34219,28 +39992,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleIdOut"];
-                };
-            };
-        };
-    };
-    apps_platform_console_courses_delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                course_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConsoleOkOut"];
                 };
             };
         };
@@ -34387,6 +40138,53 @@ export interface operations {
             };
         };
     };
+    apps_platform_console_curriculum_curriculum_home: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleCurriculumHomeOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_curriculum_catalogue: {
+        parameters: {
+            query?: {
+                q?: string;
+                kind?: "" | "program" | "course";
+                status?: "" | "draft" | "in_review" | "published" | "unlisted" | "archived";
+                price?: "" | "free";
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleCataloguePageOut"];
+                };
+            };
+        };
+    };
     apps_platform_console_dashboard_overview: {
         parameters: {
             query?: {
@@ -34411,28 +40209,6 @@ export interface operations {
             };
         };
     };
-    apps_platform_console_dashboard_activity: {
-        parameters: {
-            query?: {
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConsoleDashboardActivityListOut"];
-                };
-            };
-        };
-    };
     apps_platform_console_dashboard_health: {
         parameters: {
             query?: never;
@@ -34449,6 +40225,296 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleHealthOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_delivery_delivery_overview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleDeliveryOverviewOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_delivery_delivery_cohorts: {
+        parameters: {
+            query?: {
+                q?: string;
+                status?: "" | "current" | "planned" | "open" | "running" | "finished" | "cancelled";
+                programme_id?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleDeliveryCohortPageOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_delivery_delivery_groups: {
+        parameters: {
+            query?: {
+                q?: string;
+                flag?: "" | "needs_tutor" | "full";
+                cohort_id?: string | null;
+                programme_id?: string | null;
+                tutor_id?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleDeliveryGroupPageOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_delivery_delivery_calendar: {
+        parameters: {
+            query: {
+                start: string;
+                end: string;
+                cohort_id?: string | null;
+                tutor_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleDeliveryCalendarOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_delivery_delivery_unplaced: {
+        parameters: {
+            query?: {
+                q?: string;
+                programme_id?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleDeliveryUnplacedPageOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_delivery_delivery_place: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleDeliveryPlaceIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleDeliveryPlacedOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_finance_finance_overview: {
+        parameters: {
+            query?: {
+                range?: string;
+                start?: string | null;
+                end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleFinanceOverviewOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_finance_company_billing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleCompanyBillingOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_finance_company_orders: {
+        parameters: {
+            query?: {
+                state?: "" | "paid" | "pending" | "refunded" | "expired";
+                kind?: "" | "package" | "programme";
+                org_id?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleCompanyOrderPageOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_finance_company_instalments: {
+        parameters: {
+            query?: {
+                state?: "" | "upcoming" | "overdue" | "failed" | "paid";
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleCompanyInstalmentPageOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_finance_company_refunds: {
+        parameters: {
+            query?: {
+                state?: "" | "to_refund" | "to_review" | "refunded" | "rejected";
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleCompanyRefundPageOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_finance_monthly_plans: {
+        parameters: {
+            query?: {
+                status?: "" | "pending" | "active" | "past_due" | "completed" | "cancelled";
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleMonthlyPlanPageOut"];
                 };
             };
         };
@@ -34713,6 +40779,466 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InclusionDetailOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_intake_requests_intake_requests: {
+        parameters: {
+            query?: {
+                status?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleIntakeRequestsOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_intake_requests_build_intake: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleIntakeBuildIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleIdOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_intake_requests_quote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleIntakeQuoteIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleIntakeRequestOneOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_intake_requests_refuse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleIntakeRefuseIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleIntakeRequestOneOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_integrations_integrations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleIntegrationsOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_library_overview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLibraryOverviewOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_library_questions: {
+        parameters: {
+            query?: {
+                q?: string;
+                tag?: string;
+                kind?: string;
+                state?: "live" | "archived";
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleBankPageOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_library_create_question: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleBankQuestionIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLibraryIdOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_library_question_tags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleBankTagOut"][];
+                };
+            };
+        };
+    };
+    apps_platform_console_library_update_question: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleBankQuestionIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLibraryOkOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_library_archive_question: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleArchiveIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLibraryOkOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_library_question_from_quiz: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleBankFromQuizIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLibraryIdOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_library_add_to_quiz: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleBankToQuizIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleBankToQuizOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_library_week_templates: {
+        parameters: {
+            query?: {
+                q?: string;
+                state?: "live" | "archived";
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleWeekTemplatePageOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_library_save_week_template: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleWeekTemplateIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLibraryIdOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_library_week_template: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleWeekTemplateDetailOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_library_update_week_template: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleWeekTemplatePatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLibraryOkOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_library_archive_week_template: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleArchiveIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLibraryOkOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_library_insert_week_template: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleWeekInsertIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleWeekInsertOut"];
                 };
             };
         };
@@ -36151,6 +42677,7 @@ export interface operations {
                 user?: string | null;
                 start?: string | null;
                 end?: string | null;
+                range?: string | null;
                 cursor?: string | null;
                 limit?: number;
             };
@@ -36248,6 +42775,7 @@ export interface operations {
             query?: {
                 q?: string | null;
                 kind?: string | null;
+                plan?: string | null;
                 cursor?: string | null;
                 limit?: number;
             };
@@ -37221,6 +43749,31 @@ export interface operations {
             };
         };
     };
+    apps_platform_console_programs_interest: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                program_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleInterestPageOut"];
+                };
+            };
+        };
+    };
     apps_platform_console_programs_create_cohort: {
         parameters: {
             query?: never;
@@ -37291,6 +43844,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleOkOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_programs_announce_audience: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleCohortAudienceOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_programs_announce: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleCohortAnnounceOut"];
                 };
             };
         };
@@ -37574,6 +44171,102 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleHolidaySyncOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_programs_intake_live: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleIntakeLiveOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_programs_intake_ask_slots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleIntakeAskOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_programs_intake_minimum_decision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleIntakeDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleIntakeDecisionOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_programs_intake_refunded_by_hand: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleIntakeByHandIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleIntakeByHandOut"];
                 };
             };
         };
@@ -38127,28 +44820,6 @@ export interface operations {
             };
         };
     };
-    apps_platform_console_promotions_stop_coupon: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                coupon_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConsoleOkOut"];
-                };
-            };
-        };
-    };
     apps_platform_console_promotions_promotion_options: {
         parameters: {
             query?: {
@@ -38167,6 +44838,478 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsolePromoOptionsOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_quality_overview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleQualityOverviewOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_quality_ksb_coverage_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleKsbCoverageOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_quality_content: {
+        parameters: {
+            query?: {
+                q?: string;
+                kind?: "" | "program" | "course";
+                state?: "" | "changes" | "in_review" | "never";
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleQualityContentPageOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_quality_versions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleQualityVersionsOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_quality_cohort_report: {
+        parameters: {
+            query?: {
+                programme_id?: string | null;
+                status?: "" | "current" | "planned" | "open" | "running" | "finished" | "cancelled";
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleQualityCohortPageOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_quality_templates: {
+        parameters: {
+            query?: {
+                state?: "live" | "archived";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleCheckTemplateOut"][];
+                };
+            };
+        };
+    };
+    apps_platform_console_quality_create_template: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleCheckTemplateIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleQualityIdOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_quality_update_template: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleCheckTemplateIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleQualityOkOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_quality_archive_template: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleQualityArchiveIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleQualityOkOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_quality_programmes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleQualityProgrammeOut"][];
+                };
+            };
+        };
+    };
+    apps_platform_console_quality_targets: {
+        parameters: {
+            query: {
+                programme_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleQualityTargetsOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_quality_checks: {
+        parameters: {
+            query?: {
+                status?: "" | "in_progress" | "completed" | "signed_off" | "open";
+                programme_id?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleQualityCheckPageOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_quality_start_check: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleQualityCheckIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleQualityIdOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_quality_check_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                check_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleQualityCheckOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_quality_save_results: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                check_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleQualityResultsIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleQualityCheckOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_quality_complete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                check_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleQualityCheckOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_quality_sign_off: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                check_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleQualitySignOffIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleQualityCheckOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_quality_add_action: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                check_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleQualityActionIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleQualityIdOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_quality_delete_action: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                action_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleQualityOkOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_quality_update_action: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                action_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleQualityActionPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleQualityOkOut"];
                 };
             };
         };
@@ -38498,6 +45641,231 @@ export interface operations {
             };
         };
     };
+    apps_platform_console_staff_people_overview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsolePeopleOverviewOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_staff_staff_options: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleStaffOptionsOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_staff_staff_list: {
+        parameters: {
+            query?: {
+                q?: string;
+                status?: "" | "active" | "suspended";
+                role?: string | null;
+                no_role?: boolean;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleStaffPageOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_staff_update_staff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleStaffMemberIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleStaffMemberOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_staff_suspend_staff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleStaffMemberOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_staff_reactivate_staff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleStaffMemberOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_staff_staff_invites: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleStaffInviteOut"][];
+                };
+            };
+        };
+    };
+    apps_platform_console_staff_invite_staff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleStaffInviteIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleStaffInvitesSentOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_staff_resend_staff_invite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invite_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleStaffInviteOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_staff_cancel_staff_invite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invite_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleOkOut"];
+                };
+            };
+        };
+    };
     apps_platform_console_subscriptions_subscriptions_overview: {
         parameters: {
             query?: {
@@ -38770,35 +46138,12 @@ export interface operations {
             };
         };
     };
-    apps_platform_console_subscriptions_subscription_payments: {
-        parameters: {
-            query?: {
-                q?: string | null;
-                cursor?: string | null;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConsoleInvoicePageOut"];
-                };
-            };
-        };
-    };
     apps_platform_console_subscriptions_subscription_events: {
         parameters: {
             query?: {
                 kind?: string | null;
                 days?: number | null;
+                plan?: string | null;
                 cursor?: string | null;
                 limit?: number;
             };
@@ -38815,6 +46160,411 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleSubEventPageOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_support_support_overview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleSupportOverviewOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_support_help_articles: {
+        parameters: {
+            query?: {
+                q?: string;
+                status?: "" | "draft" | "published" | "archived";
+                category?: string;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleHelpArticlePageOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_support_create_help_article: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleHelpArticleIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleHelpIdOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_support_help_article: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                article_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleHelpArticleOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_support_update_help_article: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                article_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleHelpArticleIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleHelpIdOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_support_help_article_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                article_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleHelpStatusIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleHelpIdOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_teaching_teaching_today: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleTeachingTodayOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_teaching_teaching_group: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleTeachingGroupDetailOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_teaching_teaching_learners: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleTeachingLearnersOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_teaching_teaching_message: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleTeachingMessageIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleTeachingMessageOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_teaching_teaching_calendar: {
+        parameters: {
+            query: {
+                start: string;
+                end: string;
+                group_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleDeliveryCalendarOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_teaching_teaching_registers: {
+        parameters: {
+            query?: {
+                state?: string;
+                group_id?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleTeachingSessionPageOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_teaching_teaching_recordings: {
+        parameters: {
+            query?: {
+                state?: string;
+                group_id?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleTeachingSessionPageOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_teaching_teaching_marking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudioGradingQueueOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_teaching_teaching_grade_submission: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submission_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GradeIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudioGradeOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_teaching_teaching_grade_essay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attempt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EssayGradeIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudioEssayGradeOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_teaching_teaching_submission_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudioResourceDownloadOut"];
                 };
             };
         };

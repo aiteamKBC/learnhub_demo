@@ -347,3 +347,38 @@ class Broadcast(BaseModel):
                 condition=Q(show_as_banner=True),
             ),
         ]  # fmt: skip
+
+
+class HelpArticle(BaseModel):
+    """The knowledge base (M35, Q6): help articles staff write in Support › Knowledge base.
+    Published ones are public on /help and suggested when someone starts a support request.
+    Reference data: everyone reads, only staff write (RLS); drafts are filtered by the query."""
+
+    class Category(models.TextChoices):
+        GETTING_STARTED = "getting_started", "Getting started"
+        ACCOUNT = "account", "Account and sign-in"
+        PAYMENT = "payment", "Payments and refunds"
+        COURSE = "course", "Courses and learning"
+        PROGRAMME = "programme", "Programmes and apprenticeships"
+        BUSINESS = "business", "Business accounts"
+        INSTRUCTOR = "instructor", "Teaching and payouts"
+        TECHNICAL = "technical", "Technical problems"
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        PUBLISHED = "published", "Published"
+        ARCHIVED = "archived", "Archived"
+
+    title = models.CharField(max_length=200)
+    slug = models.SlugField(max_length=120, unique=True)  # the public address: /help/<slug>
+    category = models.CharField(max_length=16, choices=Category.choices)
+    summary = models.CharField(max_length=300, blank=True)
+    body = models.TextField(max_length=40000)  # cleaned HTML (core.html.clean)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
+    published_at = models.DateTimeField(null=True, blank=True)  # first publish
+    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name="+")
+    updated_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name="+")
+
+    class Meta:
+        db_table = table(SCHEMA, "help_articles")
+        indexes = [models.Index(fields=["status", "category", "title"], name="ix_help_articles_list")]

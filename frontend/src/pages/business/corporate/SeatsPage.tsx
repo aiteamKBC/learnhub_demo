@@ -56,8 +56,8 @@ function CourseSeats({ row, selected, onSelect }: { row: InventoryRow; selected:
       onClick={onSelect}
       aria-pressed={selected}
       className={cn(
-        'grid gap-3 rounded-xl border bg-surface p-4 text-left transition-[border-color,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
-        selected ? 'border-primary shadow-md' : 'border-border hover:shadow-sm',
+        'grid gap-3 rounded-lg border bg-surface p-4 text-left transition-[border-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+        selected ? 'border-primary shadow-sm ring-1 ring-primary' : 'border-border hover:shadow-sm',
       )}
     >
       <span className="line-clamp-2 font-semibold">{row.course_title}</span>
@@ -77,7 +77,7 @@ function Holders({ row }: { row: InventoryRow }) {
   const holders = q.data?.map((a) => a.user_id) ?? []
   return (
     <Card>
-      <CardHeader title={row.course_title} description="People with a seat on this course" action={<GiveSeat row={row} holders={holders} />} />
+      <CardHeader title={row.course_title} description={`${row.allocated} of ${row.purchased} seats given. ${row.available} free.`} action={<GiveSeat row={row} holders={holders} />} />
       <div className="mt-3">
         <QueryBlock query={q} rows={3} empty={{ icon: <Armchair />, title: 'Nobody has a seat yet', body: 'Give seats to the people who should take this course.' }}>
           {(rows) => (
@@ -94,7 +94,7 @@ function Holders({ row }: { row: InventoryRow }) {
                 {rows.map((a) => (
                   <Tr key={a.id}>
                     <Td>
-                      <div className="flex min-w-0 items-center gap-2.5">
+                      <div className="flex min-w-0 items-center gap-3">
                         <Avatar name={a.user_name} size="sm" className="hidden sm:inline-flex" />
                         <span className="min-w-0">
                           <span className="block truncate font-medium">{a.user_name}</span>
@@ -140,11 +140,11 @@ export function SeatsPage() {
   return (
     <>
       <PageHeader
-        title="Seats"
-        description="Recorded courses you have bought, and who has a seat."
+        title="Course seats"
+        description="The recorded courses you have bought seats on. Choose a course to see who has a seat and give out the rest."
         actions={
           <Button asChild variant="secondary">
-            <Link to="/business/packages">Buy seats</Link>
+            <Link to="/business/marketplace?tab=courses">Buy more seats</Link>
           </Button>
         }
       />
@@ -154,17 +154,18 @@ export function SeatsPage() {
           if (!rows.length)
             return (
               <Card>
-                <EmptyState icon={<Armchair />} title="No seats yet" body="Buy seats on a recorded course, then give them to your people." action={<Button asChild><Link to="/business/packages">See course packages</Link></Button>} />
+                <EmptyState icon={<Armchair />} title="No seats yet" body="Buy seats on a recorded course, then give them to your people." action={<Button asChild><Link to="/business/marketplace?tab=courses">Browse courses</Link></Button>} />
               </Card>
             )
           const current = rows.find((r) => r.offering_id === selected) ?? rows[0]!
           return (
-            <div className="grid gap-6">
-              <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            // the courses on the left, the chosen course's seat holders beside them
+            <div className="grid items-start gap-6 xl:grid-cols-[20rem_minmax(0,1fr)]">
+              <section aria-label="Courses with seats" className="stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
                 {rows.map((r) => (
                   <CourseSeats key={r.offering_id} row={r} selected={r.offering_id === current.offering_id} onSelect={() => setSelected(r.offering_id)} />
                 ))}
-              </div>
+              </section>
               <Holders key={current.offering_id} row={current} />
             </div>
           )

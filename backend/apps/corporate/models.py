@@ -606,6 +606,7 @@ class ProgramSeatOrder(TenantModel):
         PENDING = "pending", "Waiting for payment"
         PAID = "paid", "Paid"
         EXPIRED = "expired", "Payment not completed"
+        QUOTE = "quote", "Private intake, waiting for payment"  # M40: made when a quote is accepted
 
     buyer = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
@@ -643,6 +644,9 @@ class ProgramSeatLine(TenantModel):
     seats = models.PositiveIntegerField()
     unit_minor = models.BigIntegerField()
     total_minor = models.BigIntegerField()
+    # M38 (plan Q-L1): a live line refunded in full because its intake was cancelled
+    refunded_at = models.DateTimeField(null=True, blank=True)
+    refund_ref = models.CharField(max_length=64, blank=True, default="", db_default="")
 
     class Meta:
         db_table = table(SCHEMA, "program_seat_lines")
@@ -785,3 +789,67 @@ class ProgramSeatHold(TenantModel):
             models.UniqueConstraint(fields=["invite", "line"], name="uq_psh_invite_line"),
         ]
         indexes = [models.Index(fields=["org", "line"], name="ix_psh_line")]
+
+
+class IntakeRequest(TenantModel):
+    """M40 (live intakes plan L5, L9): a company asks for its own intake of a programme. Staff
+    build a private intake (delivery.Cohort.private_org) that only this company can see, then
+    quote a total or per-seat price. The company accepts and pays by card or by invoice; the
+    seats then work like any other programme seats (a ProgramSeatOrder with one live line)."""
+
+    class Status(models.TextChoices):
+        SUBMITTED = "submitted", "Waiting for a quote"
+        QUOTED = "quoted", "Quote sent"
+        ACCEPTED = "accepted", "Accepted, waiting for payment"
+        PAID = "paid", "Paid"
+        DECLINED = "declined", "Quote declined"
+        REFUSED = "refused", "Not possible"
+        WITHDRAWN = "withdrawn", "Withdrawn"
+
+    class PayBy(models.TextChoices):
+        CARD = "card", "Card"
+        INVOICE = "invoice", "Invoice"
+
+    program = models.ForeignKey("catalog.Course", on_delete=models.PROTECT, related_name="+")
+    offer = models.ForeignKey("commerce.ProgramOffer", on_delete=models.PROTECT, related_name="+")
+    seats = models.PositiveIntegerField()
+    earliest_start = models.DateField()
+    times = models.CharField(max_length=300, blank=True)  # preferred days and times, in their words
+    notes = models.TextField(blank=True)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.SUBMITTED)
+    requested_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
+    currency = models.CharField(max_length=3)
+    # the private intake staff built for this request
+    cohort = models.ForeignKey("delivery.Cohort", on_delete=models.PROTECT, null=True, blank=True,
+                               related_name="+")  # fmt: skip
+    # the quote: always stored as the total; per_seat records how staff priced it
+    quote_minor = models.BigIntegerField(null=True, blank=True)
+    quote_per_seat = models.BooleanField(default=False)
+    quote_valid_until = models.DateField(null=True, blank=True)
+    quote_note = models.TextField(blank=True)
+    quoted_by = models.ForeignKey(User, on_delete=models.PROTECT, null=True, blank=True, related_name="+")
+    quoted_at = models.DateTimeField(null=True, blank=True)
+    # the company's answer
+    pay_by = models.CharField(max_length=8, choices=PayBy.choices, blank=True)
+    decided_by = models.ForeignKey(User, on_delete=models.PROTECT, null=True, blank=True, related_name="+")
+    decided_at = models.DateTimeField(null=True, blank=True)
+    order = models.ForeignKey(ProgramSeatOrder, on_delete=models.PROTECT, null=True, blank=True,
+                              related_name="+")  # fmt: skip
+    stripe_invoice_id = models.CharField(max_length=255, blank=True)
+    invoice_url = models.CharField(max_length=500, blank=True)
+    # staff's reason when it isn't possible
+    staff_note = models.TextField(blank=True)
+
+    class Meta:
+        db_table = table(SCHEMA, "intake_requests")
+        constraints = [
+            models.UniqueConstraint(fields=["org", "id"], name="uq_ireq_org_id"),
+            models.CheckConstraint(condition=Q(seats__gte=1, seats__lte=500), name="ck_ireq_seats"),
+            models.CheckConstraint(
+                condition=Q(quote_minor__isnull=True) | Q(quote_minor__gt=0), name="ck_ireq_quote"
+            ),  # fmt: skip
+        ]
+        indexes = [
+            models.Index(fields=["org", "-created_at"], name="ix_ireq_org_created"),
+            models.Index(fields=["status", "-created_at"], name="ix_ireq_status"),
+        ]

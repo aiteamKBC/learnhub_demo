@@ -53,7 +53,7 @@ export function TokenResultPage() {
     <div className="relative isolate min-h-[70vh]">
       <div className="relative mx-auto max-w-2xl px-4 py-14 sm:px-6">
         {credited ? (
-          <Card className="animate-reveal overflow-hidden p-8 text-center shadow-lg">
+          <Card className="animate-reveal overflow-hidden p-6 text-center sm:p-8">
             <span className="mx-auto flex size-16 animate-pop items-center justify-center rounded-full bg-success-soft text-success">
               <CheckCircle2 className="size-9" />
             </span>
@@ -73,12 +73,12 @@ export function TokenResultPage() {
                 </Link>
               </Button>
               <Button size="lg" variant="secondary" asChild>
-                <Link to="/wallet">Go to wallet</Link>
+                <Link to="/wallet">Open my wallet</Link>
               </Button>
             </div>
           </Card>
         ) : (
-          <Card className="animate-reveal p-8 text-center" role="status">
+          <Card className="animate-reveal p-6 text-center sm:p-8" role="status">
             <span className={`mx-auto flex size-14 items-center justify-center rounded-full bg-primary-soft text-primary-soft-text ${slow ? '' : 'animate-pulse'}`}>
               <Clock className="size-7" />
             </span>
@@ -94,12 +94,12 @@ export function TokenResultPage() {
                   {balance.isFetching ? 'Checking…' : 'Check again'}
                 </Button>
                 <Button variant="secondary" asChild>
-                  <Link to="/wallet">Go to wallet</Link>
+                  <Link to="/wallet">Open my wallet</Link>
                 </Button>
               </div>
             ) : null}
             {baseline == null ? (
-              <p className="mt-4 text-xs text-muted">Tip: open your wallet to see your current balance.</p>
+              <p className="mt-4 text-xs text-muted">Your wallet always shows your current balance.</p>
             ) : null}
           </Card>
         )}

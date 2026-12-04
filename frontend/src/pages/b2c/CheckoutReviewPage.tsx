@@ -1,11 +1,11 @@
-import { Coins, Crown, Mail, MapPin, Package, Phone, ShieldCheck } from 'lucide-react'
+import { Coins, Crown, Lock, Package } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
-import { Card, CardBody } from '@/components/ui/card'
-import { Input, NativeSelect } from '@/components/ui/input'
+import { Card, CardBody, CardHeader } from '@/components/ui/card'
+import { Field, Input, NativeSelect } from '@/components/ui/input'
 import { PageHeader } from '@/components/ui/misc'
 import {
   useMoney,
@@ -49,10 +49,10 @@ export function CheckoutReviewPage() {
       <div className="relative mx-auto max-w-2xl px-4 py-8 sm:px-6">
         <PageHeader
           title="Review your purchase"
-          description="Check the details and confirm to proceed to payment."
+          description="Check what you're buying and your details, then pay securely with Stripe."
           back={<BackLink fallback={{ to: item.cancelPath, label: 'the previous page' }} />}
         />
-        <div className="mt-6 space-y-5">
+        <div className="grid gap-6">
           <ItemSummary item={item} />
           <BuyerForm item={item} />
         </div>
@@ -84,15 +84,21 @@ function ItemSummary({ item }: { item: ReviewItem }) {
 
   return (
     <Card>
-      <CardBody className="flex items-center gap-4">
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary text-on-primary">
-          {icon}
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="font-bold">{title}</p>
-          <p className="text-sm text-muted">{subtitle}</p>
+      <CardHeader title="Your order" level={2} />
+      <CardBody className="grid gap-4">
+        <div className="flex items-center gap-4">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-soft-text">
+            {icon}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold break-words">{title}</p>
+            <p className="text-sm text-muted">{subtitle}</p>
+          </div>
         </div>
-        <p className="text-xl font-bold tabular-nums">{fmt(item.amountMinor, item.currency)}</p>
+        <div className="flex items-baseline justify-between gap-3 border-t border-border pt-4">
+          <span className="font-semibold">Total to pay</span>
+          <span className="text-2xl font-bold tracking-tight tabular-nums">{fmt(item.amountMinor, item.currency)}</span>
+        </div>
       </CardBody>
     </Card>
   )
@@ -205,67 +211,38 @@ function BuyerForm({ item }: { item: ReviewItem }) {
 
   return (
     <Card>
-      <CardBody className="space-y-5">
-        <h3 className="flex items-center gap-2 font-semibold">
-          <ShieldCheck className="size-4 text-primary" /> Your details
-        </h3>
+      <CardHeader title="Your details" description="We need these for your receipt and invoice." level={2} />
+      <form
+        className="grid gap-4 p-5"
+        onSubmit={(e) => {
+          e.preventDefault()
+          void confirm()
+        }}
+      >
+        <Field label="Email" error={email && !emailValid ? 'Enter a full email address, like name@example.com.' : undefined} hint="We send your receipt here.">
+          {(p) => <Input {...p} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />}
+        </Field>
+        <Field label="Phone number" error={phone && !phoneValid ? 'Enter at least 6 digits.' : undefined} hint="Include your country code.">
+          {(p) => <Input {...p} type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+44 7700 900123" />}
+        </Field>
+        <Field label="Country">
+          {(p) => (
+            <NativeSelect {...p} autoComplete="country" value={countryCode} onChange={(e) => setCountryCode(e.target.value)}>
+              <option value="">Choose your country</option>
+              {COUNTRIES.map((c) => (
+                <option key={c.code} value={c.code}>{c.name}</option>
+              ))}
+            </NativeSelect>
+          )}
+        </Field>
 
-        <label className="block">
-          <span className="flex items-center gap-1.5 text-sm font-medium">
-            <Mail className="size-3.5" /> Email
-          </span>
-          <Input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
-            className="mt-1"
-            aria-label="Email address"
-          />
-          {email && !emailValid ? <p className="mt-1 text-xs text-danger">Enter a valid email address.</p> : null}
-          <p className="mt-1 text-xs text-muted">Your payment receipt will be sent to this email.</p>
-        </label>
-
-        <label className="block">
-          <span className="flex items-center gap-1.5 text-sm font-medium">
-            <Phone className="size-3.5" /> Phone number
-          </span>
-          <Input
-            type="tel"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder="+44 7700 900123"
-            className="mt-1"
-            aria-label="Phone number"
-          />
-          {phone && !phoneValid ? <p className="mt-1 text-xs text-danger">Enter at least 6 digits.</p> : null}
-        </label>
-
-        <label className="block">
-          <span className="flex items-center gap-1.5 text-sm font-medium">
-            <MapPin className="size-3.5" /> Country
-          </span>
-          <NativeSelect
-            value={countryCode}
-            onChange={(e) => setCountryCode(e.target.value)}
-            className="mt-1"
-            aria-label="Country"
-          >
-            <option value="">Select your country</option>
-            {COUNTRIES.map((c) => (
-              <option key={c.code} value={c.code}>{c.name}</option>
-            ))}
-          </NativeSelect>
-        </label>
-
-        <Button className="w-full" size="lg" disabled={!canSubmit} loading={submitting} onClick={confirm}>
-          Confirm &amp; pay {fmt(item.amountMinor, item.currency)}
-        </Button>
-
-        <p className="text-center text-xs text-muted">
-          You'll be redirected to our secure payment provider to complete the transaction.
-        </p>
-      </CardBody>
+        <div className="grid gap-2 border-t border-border pt-4">
+          <Button type="submit" className="w-full" size="lg" disabled={!canSubmit} loading={submitting}>
+            <Lock /> Pay {fmt(item.amountMinor, item.currency)}
+          </Button>
+          <p className="text-center text-xs text-muted">You'll finish paying on Stripe's secure page, then come back here.</p>
+        </div>
+      </form>
     </Card>
   )
 }

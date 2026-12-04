@@ -1,4 +1,4 @@
-import { Bell, Check, ChevronRight, CreditCard, Eye, GraduationCap, ImageUp, Info, RotateCcw, Settings2, ShieldCheck, SlidersHorizontal, Trash2, Users, type LucideIcon } from 'lucide-react'
+import { Bell, Check, ChevronRight, CreditCard, Eye, GraduationCap, ImageUp, RotateCcw, Settings2, ShieldCheck, SlidersHorizontal, Trash2, Users, type LucideIcon } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -12,7 +12,7 @@ import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useCurrencies } from '@/features/commerce/api'
 import { type BrandingKind, type SettingDef, type SettingValue, useBrandingRemove, useBrandingUpload, useConsoleSettings, useSaveSettings } from '@/features/console/settings'
-import { ConfirmDialog, useTabParam } from '@/features/console/ui'
+import { ConfirmDialog, DetailSection, useTabParam } from '@/features/console/ui'
 import { cn } from '@/lib/cn'
 import { relativeDate } from '@/lib/format'
 import { useUnsavedChanges } from '@/lib/unsaved'
@@ -20,10 +20,10 @@ import { useUnsavedChanges } from '@/lib/unsaved'
 type TabKey = 'general' | 'payment' | 'learning' | 'notification' | 'instructor' | 'security'
 const TABS: { key: TabKey; label: string; icon: LucideIcon; hint: string; groups: string[] }[] = [
   { key: 'general', label: 'General', icon: Settings2, hint: 'Platform name, logo, language and regional preferences.', groups: ['general', 'access'] },
-  { key: 'payment', label: 'Payment', icon: CreditCard, hint: 'Refunds, tax, discounts, regional prices and payouts.', groups: ['payment', 'pricing', 'payout'] },
+  { key: 'payment', label: 'Payments', icon: CreditCard, hint: 'Refunds, tax, discounts, regional prices and payouts.', groups: ['payment', 'pricing', 'payout'] },
   { key: 'learning', label: 'Learning', icon: GraduationCap, hint: 'Course review, certificates, reviews and Q&A.', groups: ['learning'] },
-  { key: 'notification', label: 'Notification', icon: Bell, hint: 'Email copies, digests and staff alerts.', groups: ['notification'] },
-  { key: 'instructor', label: 'Instructor', icon: Users, hint: 'Course limits and coupons for instructors.', groups: ['instructor'] },
+  { key: 'notification', label: 'Notifications', icon: Bell, hint: 'Email copies, digests and staff alerts.', groups: ['notification'] },
+  { key: 'instructor', label: 'Instructors', icon: Users, hint: 'Course limits and coupons for instructors.', groups: ['instructor'] },
   { key: 'security', label: 'Security', icon: ShieldCheck, hint: 'Passwords, sign-in length, email checks and 2-step sign-in.', groups: ['security'] },
 ]
 const TAB_KEYS = TABS.map((t) => t.key)
@@ -134,10 +134,7 @@ function BrandingField({ kind, url, name }: { kind: BrandingKind; url: string; n
   const label = kind === 'logo' ? 'Logo' : 'Favicon'
   return (
     <div className="grid gap-2">
-      <p className="flex items-center gap-1.5 text-sm font-medium">
-        {label}
-        <Info className="size-3.5 text-muted" aria-hidden />
-      </p>
+      <p className="text-sm font-medium">{label}</p>
       <div className="flex flex-wrap items-center gap-4">
         <div className={cn('grid shrink-0 place-items-center rounded-lg border border-dashed border-border-strong bg-surface-2/60', kind === 'logo' ? 'h-20 w-48 px-3' : 'size-16')}>
           {url ? (
@@ -182,14 +179,14 @@ function Preview({ name, tagline, logo }: { name: string; tagline: string; logo:
   return (
     <Card className="p-5">
       <h2 className="flex items-center gap-2 text-base font-semibold"><Eye className="size-4 text-primary" /> Platform preview</h2>
-      <p className="text-xs text-muted">How your platform appears to people. Updates as you type.</p>
+      <p className="mt-0.5 text-xs text-muted">How your platform appears to people. Updates as you type.</p>
       <div className="mt-4 overflow-hidden rounded-lg border border-border shadow-sm" aria-hidden>
         <div className="flex gap-1.5 border-b border-border bg-surface-2 px-3 py-2">
           <span className="size-2.5 rounded-full bg-danger" /><span className="size-2.5 rounded-full bg-warning" /><span className="size-2.5 rounded-full bg-success" />
         </div>
         <div className="flex items-center gap-3 bg-surface px-3 py-2.5">
           {logo ? <img src={logo} alt="" className="h-6 max-w-[96px] object-contain" /> : <span className="inline-flex min-w-0 items-center gap-1.5"><LogoMark className="size-6" /><span className="truncate text-sm font-bold">{name || 'Platform'}</span></span>}
-          <span className="ml-auto hidden gap-3 text-[10px] text-muted sm:flex"><span>Courses</span><span>Plans</span><span>Teach</span></span>
+          <span className="ml-auto hidden gap-3 text-[11px] text-muted sm:flex"><span>Courses</span><span>Plans</span><span>Teach</span></span>
         </div>
         <div className="relative overflow-hidden bg-gradient-to-br from-primary to-[color-mix(in_oklab,var(--primary)_55%,black)] px-4 py-8 text-center">
           <svg viewBox="0 0 200 60" className="absolute inset-x-0 bottom-0 w-full opacity-30" preserveAspectRatio="none"><path d="M0 40 C50 10 90 60 140 30 S200 20 200 20 V60 H0Z" fill="white" /></svg>
@@ -229,7 +226,7 @@ export function ConsoleSettingsPage() {
 
   return (
     <>
-      <PageHeader title="Platform settings" description="Your platform's identity, payments, learning, notifications, instructor options and security." />
+      <PageHeader title="Platform settings" description="Change how the platform looks and works. Changes in every section are saved together." />
       {q.error ? (
         <ErrorState message={q.error.message} onRetry={() => void q.refetch()} />
       ) : q.isLoading ? (
@@ -238,7 +235,7 @@ export function ConsoleSettingsPage() {
           <Skeleton className="h-[540px] rounded-lg" />
         </div>
       ) : (
-        <div className="grid animate-reveal gap-5">
+        <div className="grid animate-reveal gap-6">
           <Tabs value={tab} onValueChange={(t) => setTab(t as TabKey)}>
             <TabsList aria-label="Settings sections">
               {TABS.map((t) => (
@@ -249,7 +246,7 @@ export function ConsoleSettingsPage() {
               ))}
             </TabsList>
           </Tabs>
-          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
             <Card className="min-w-0 p-5 sm:p-6">
               <div className="flex items-start gap-3 border-b border-border pb-4">
                 <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary"><current.icon className="size-5" /></span>
@@ -261,14 +258,20 @@ export function ConsoleSettingsPage() {
               <div key={tab} className="stagger mt-5 grid gap-5">
                 {tab === 'general' ? (
                   <>
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      {byGroup('general').slice(0, 2).map((d) => <Editor key={d.key} def={d} value={value(d.key)} onChange={(v) => set(d.key, v)} />)}
-                    </div>
-                    <BrandingField kind="logo" url={String(saved['general.logo_url'] ?? '')} name={String(value('general.platform_name'))} />
-                    <BrandingField kind="favicon" url={String(saved['general.favicon_url'] ?? '')} name={String(value('general.platform_name'))} />
-                    <div className="grid gap-4 border-t border-border pt-5 sm:grid-cols-2">
-                      {byGroup('general').slice(2).map((d) => <Editor key={d.key} def={d} value={value(d.key)} onChange={(v) => set(d.key, v)} />)}
-                    </div>
+                    <DetailSection title="Name" description="Shown in the header, emails and the browser tab.">
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        {byGroup('general').slice(0, 2).map((d) => <Editor key={d.key} def={d} value={value(d.key)} onChange={(v) => set(d.key, v)} />)}
+                      </div>
+                    </DetailSection>
+                    <DetailSection title="Branding" description="A new logo or favicon is saved as soon as you upload it." className="border-t border-border pt-5">
+                      <BrandingField kind="logo" url={String(saved['general.logo_url'] ?? '')} name={String(value('general.platform_name'))} />
+                      <BrandingField kind="favicon" url={String(saved['general.favicon_url'] ?? '')} name={String(value('general.platform_name'))} />
+                    </DetailSection>
+                    <DetailSection title="Language and region" className="border-t border-border pt-5">
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        {byGroup('general').slice(2).map((d) => <Editor key={d.key} def={d} value={value(d.key)} onChange={(v) => set(d.key, v)} />)}
+                      </div>
+                    </DetailSection>
                   </>
                 ) : (
                   current.groups.map((g) => (
@@ -298,14 +301,14 @@ export function ConsoleSettingsPage() {
               </div>
             </Card>
 
-            <div className="grid min-w-0 gap-5">
+            <div className="grid min-w-0 gap-6">
               {tab === 'general' ? (
                 <>
                   <Preview name={String(value('general.platform_name'))} tagline={String(value('general.tagline'))} logo={String(saved['general.logo_url'] ?? '')} />
                   <Card className="p-5">
-                    <h2 className="flex items-center gap-2 text-base font-semibold"><SlidersHorizontal className="size-4 text-primary" /> Additional options</h2>
-                    <p className="text-xs text-muted">Staff can always sign in and use the console.</p>
-                    <div className="stagger mt-4 grid gap-2.5">
+                    <h2 className="flex items-center gap-2 text-base font-semibold"><SlidersHorizontal className="size-4 text-primary" /> Who can use the site</h2>
+                    <p className="mt-0.5 text-xs text-muted">Staff can always sign in, even in maintenance mode.</p>
+                    <div className="stagger mt-4 grid gap-3">
                       {byGroup('access').map((d) => (
                         <Editor key={d.key} def={d} value={value(d.key)} onChange={(v) => set(d.key, v)} />
                       ))}
@@ -314,8 +317,8 @@ export function ConsoleSettingsPage() {
                 </>
               ) : null}
               <Card className="p-3">
-                <h2 className="px-2 pt-2 text-base font-semibold">Settings overview</h2>
-                <p className="px-2 text-xs text-muted">Quick access to every section.</p>
+                <h2 className="px-2 pt-2 text-base font-semibold">All settings</h2>
+                <p className="px-2 text-xs text-muted">Unsaved changes are kept when you switch section.</p>
                 <ul className="mt-2 grid gap-1">
                   {TABS.map((t) => (
                     <li key={t.key}>

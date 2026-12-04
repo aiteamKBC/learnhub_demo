@@ -39,8 +39,8 @@ function KindPicker({ offers, value, onChange }: { offers: Partial<Record<Kind, 
             disabled={!pkg}
             onClick={() => onChange(kind)}
             className={cn(
-              'grid gap-1.5 rounded-xl border p-4 text-left transition-[border-color,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
-              selected ? 'border-primary shadow-md' : 'border-border',
+              'grid gap-1.5 rounded-lg border p-4 text-left transition-[border-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+              selected ? 'border-primary shadow-sm ring-1 ring-primary' : 'border-border',
               pkg ? 'hover:shadow-sm' : 'cursor-not-allowed opacity-60',
             )}
           >

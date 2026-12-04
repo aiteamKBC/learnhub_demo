@@ -24,7 +24,7 @@ export function VerifyEmailPage() {
 
   return (
     <AuthShell title={verify.isPending ? 'Confirming your email' : verify.isSuccess ? 'Email confirmed' : 'Confirm your email'}>
-      <div className="rounded-lg border border-border bg-surface p-6 text-center">
+      <div className="rounded-lg border border-border bg-surface p-6 text-center shadow-sm">
         {verify.isPending ? (
           <Loader2 className="mx-auto size-8 animate-spin text-primary" />
         ) : verify.isSuccess ? (
@@ -44,17 +44,17 @@ export function VerifyEmailPage() {
             {verify.isError && me ? (
               <>
                 <CheckCircle2 className="mx-auto size-10 text-success" />
-                <p className="mt-3 font-medium">You’re already signed in.</p>
+                <p className="mt-3 font-medium">You’re already logged in.</p>
                 {invite ? <p className="mt-2 text-sm text-muted">Continue to your invitation and we’ll finish joining you.</p> : null}
                 <Button className="mt-5 w-full" asChild>
-                  <Link to={invite ?? home}>{invite ? 'Continue to your invitation' : company ? homeLabel : 'Go to my learning'}</Link>
+                  <Link to={invite ?? home}>{invite ? 'Continue to your invitation' : company ? homeLabel : 'Go to My learning'}</Link>
                 </Button>
               </>
             ) : verify.isError ? (
               <>
                 <XCircle className="mx-auto size-10 text-danger" />
                 <p className="mt-3 font-medium">This link has expired or was already used.</p>
-                <p className="mt-2 text-sm text-muted">If you already confirmed your email, sign in. Otherwise, sign in with the password you set and check for the latest confirmation email. You only need a password reset if you have forgotten your password.</p>
+                <p className="mt-2 text-sm text-muted">If you've confirmed your email already, just log in. If not, log in with the password you chose and we'll send you a fresh link.</p>
                 <div className="mt-5 grid gap-2">
                   <Button variant="secondary" asChild>
                     <Link to={`/login${inviteNext}`}>Log in to continue</Link>
@@ -65,7 +65,7 @@ export function VerifyEmailPage() {
               <>
                 <MailCheck className="mx-auto size-10 text-primary" />
                 <p className="mt-3 font-medium">Confirm your email address</p>
-                <p className="mt-2 text-sm text-muted">Continue to verify this email and finish setting up your account.</p>
+                <p className="mt-2 text-sm text-muted">One click confirms this email address and finishes setting up your account.</p>
                 <Button className="mt-5 w-full" onClick={() => verify.mutate(key)}>
                   Confirm email address
                 </Button>

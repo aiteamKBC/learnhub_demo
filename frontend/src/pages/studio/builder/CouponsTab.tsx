@@ -16,7 +16,7 @@ import { shortDate } from '@/lib/format'
 type Coupon = NonNullable<ReturnType<typeof useCoupons>['data']>[number]
 
 function couponStatus(c: Coupon): { label: string; tone: 'success' | 'neutral' | 'warning' | 'info' } {
-  if (!c.is_active) return { label: 'Off', tone: 'neutral' }
+  if (!c.is_active) return { label: 'Turned off', tone: 'neutral' }
   if (c.ends_at && new Date(c.ends_at) < new Date()) return { label: 'Expired', tone: 'warning' }
   if (c.max_redemptions != null && c.redeemed_count >= c.max_redemptions) return { label: 'Used up', tone: 'info' }
   if (new Date(c.starts_at) > new Date()) return { label: 'Scheduled', tone: 'info' }
@@ -106,10 +106,10 @@ export function CouponsTab({ course }: { course: StudioCourse }) {
     <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
       <div>
         <h2 className="text-base font-semibold">Coupons</h2>
-        <p className="mt-0.5 text-sm text-muted">Discount codes for this course.</p>
+        <p className="mt-0.5 text-sm text-muted">Discount codes for this course. Each one lasts up to 31 days.</p>
       </div>
       <Button onClick={() => setCreating(true)}>
-        <Plus /> New coupon
+        <Plus /> Create coupon
       </Button>
     </div>
   )
@@ -132,7 +132,16 @@ export function CouponsTab({ course }: { course: StudioCourse }) {
   } else if (!coupons.data.length) {
     body = (
       <Card className="animate-reveal">
-        <EmptyState icon={<TicketPercent />} title="No coupons yet" body="Create a code to give learners a discount for a few days." />
+        <EmptyState
+          icon={<TicketPercent />}
+          title="No coupons yet"
+          body="Create a code to give learners a discount for a few days."
+          action={
+            <Button variant="secondary" onClick={() => setCreating(true)}>
+              <Plus /> Create coupon
+            </Button>
+          }
+        />
       </Card>
     )
   } else {
@@ -152,7 +161,7 @@ export function CouponsTab({ course }: { course: StudioCourse }) {
                     </Badge>
                   </div>
                   <p className="mt-2 text-sm">
-                    <strong className="tabular">{c.percent_off}%</strong> off · {c.redeemed_count} / {c.max_redemptions ?? '∞'} used
+                    <strong className="tabular">{c.percent_off}%</strong> off. Used {c.redeemed_count} of {c.max_redemptions ?? 'unlimited'}.
                   </p>
                   <p className="mt-0.5 text-xs text-muted">
                     {shortDate(c.starts_at)} – {c.ends_at ? shortDate(c.ends_at) : 'no end'}
@@ -223,12 +232,12 @@ export function CouponsTab({ course }: { course: StudioCourse }) {
       {header}
       {body}
       <Dialog open={creating} onOpenChange={setCreating}>
-        <DialogContent title="New coupon" description="The code works for this course only.">
+        <DialogContent title="Create coupon" description="The code works for this course only.">
           {creating ? <CreateCouponForm courseId={course.id} onDone={() => setCreating(false)} /> : null}
         </DialogContent>
       </Dialog>
       <Dialog open={!!stopping} onOpenChange={(o) => !o && setStopping(null)}>
-        <DialogContent title={`Turn off ${stopping?.code ?? ''}?`} description="Learners can no longer use this code. This can't be undone.">
+        <DialogContent size="sm" title={`Turn off ${stopping?.code ?? ''}?`} description="Learners can no longer use this code. This can't be undone.">
           <div className="flex flex-wrap justify-end gap-2">
             <DialogClose asChild>
               <Button variant="secondary">Keep it</Button>

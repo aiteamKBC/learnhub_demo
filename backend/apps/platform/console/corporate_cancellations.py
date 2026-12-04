@@ -12,6 +12,18 @@ from .common import ConsoleOkOut, clamp, router, staff
 # ---- Schemas ----
 
 
+class ConsoleCancellationBookingOut(Schema):
+    """The live-training booking a postponement is about: where the places are now."""
+
+    cohort_id: UUID
+    cohort_title: str
+    course_id: UUID
+    course_title: str
+    starts: str | None = None
+    approved_seats: int
+    unused_seats: int  # paid places with nobody named yet: only these can move
+
+
 class ConsoleCancellationOut(Schema):
     id: UUID
     org_id: UUID
@@ -34,6 +46,7 @@ class ConsoleCancellationOut(Schema):
     purchase_exponent: int = 2
     purchase_total_minor: int | None = None
     paid_by_invoice: bool = False
+    booking: ConsoleCancellationBookingOut | None = None
 
 
 class ConsoleCancellationReview(Schema):
@@ -88,7 +101,7 @@ def list_cancellations(
 ):
     staff(request, "companies")
     qs = CancellationRequest.objects.select_related(
-        "org", "requester", "reviewed_by", "seat_purchase"
+        "org", "requester", "reviewed_by", "seat_purchase", "cohort_company__cohort__course"
     ).order_by("-created_at")
     if org_id:
         qs = qs.filter(org_id=org_id)
@@ -100,6 +113,7 @@ def list_cancellations(
     from apps.commerce.models import Currency
 
     exponents = dict(Currency.objects.values_list("code", "exponent"))
+    named = _named_counts([c.cohort_company_id for c in items if c.cohort_company_id])
     return [
         {
             "id": c.id,
@@ -118,9 +132,43 @@ def list_cancellations(
             "refunded_at": c.refunded_at,
             "created_at": c.created_at,
             **_purchase(c.seat_purchase, exponents),
+            "booking": _booking(c.cohort_company, named),
         }
         for c in items
     ]
+
+
+def _named_counts(cohort_company_ids: list) -> dict:
+    """Attendees named on each booking, in one query."""
+    if not cohort_company_ids:
+        return {}
+    from django.db.models import Count
+
+    from apps.corporate.models import LiveAttendee
+
+    return dict(
+        LiveAttendee.objects.filter(
+            cohort_company_id__in=cohort_company_ids, status=LiveAttendee.Status.ACTIVE
+        )
+        .values("cohort_company_id")
+        .annotate(n=Count("id"))
+        .values_list("cohort_company_id", "n")
+    )
+
+
+def _booking(cc, named: dict) -> dict | None:
+    if cc is None:
+        return None
+    cohort = cc.cohort
+    return {
+        "cohort_id": cohort.id,
+        "cohort_title": cohort.title or cohort.intake or cohort.course.title,
+        "course_id": cohort.course_id,
+        "course_title": cohort.course.title,
+        "starts": str(cohort.scheduled_start) if cohort.scheduled_start else None,
+        "approved_seats": cc.approved_seats,
+        "unused_seats": max(0, cc.approved_seats - named.get(cc.id, 0)),
+    }
 
 
 def _purchase(sp, exponents: dict) -> dict:

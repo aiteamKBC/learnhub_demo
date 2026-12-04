@@ -1,16 +1,20 @@
-import { AlignLeft, ArrowLeftRight, CheckSquare, CircleDot, FileQuestion, PenLine, Plus, Pencil, ToggleLeft, Trash2, X, type LucideIcon } from 'lucide-react'
-import { useEffect, useId, useMemo, useState } from 'react'
+import { AlignLeft, ArrowLeftRight, BookmarkPlus, CheckSquare, CircleDot, FileQuestion, Library, PenLine, Plus, Pencil, ToggleLeft, Trash2, X, type LucideIcon } from 'lucide-react'
+import { type ReactNode, useEffect, useId, useMemo, useState } from 'react'
+
+import { toast } from 'sonner'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Field, Input, Textarea } from '@/components/ui/input'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu'
+import { useLibraryAccess, useSaveToBank } from '@/features/library/api'
 import { useCurriculum, type QuizQuestionIn, type StudioQuiz, type StudioQuizQuestion } from '@/features/studio/api'
 import { cn } from '@/lib/cn'
+import { BankPicker } from '@/pages/staff/curriculum/library/BankPicker'
 
 import { errText, textOf } from './shared'
 
-type QKind = 'single_choice' | 'multiple_choice' | 'true_false' | 'matching' | 'fill_blank' | 'short_answer' | 'essay'
+export type QKind = 'single_choice' | 'multiple_choice' | 'true_false' | 'matching' | 'fill_blank' | 'short_answer' | 'essay'
 
 export const QUESTION_KINDS: Record<QKind, { label: string; hint: string; Icon: LucideIcon }> = {
   single_choice: { label: 'Multiple choice', hint: 'One correct answer', Icon: CircleDot },
@@ -23,6 +27,7 @@ export const QUESTION_KINDS: Record<QKind, { label: string; hint: string; Icon: 
 }
 const qMeta = (k: string) => QUESTION_KINDS[k as QKind] ?? QUESTION_KINDS.single_choice
 
+export type QuestionDraft = Draft
 type Draft = {
   kind: QKind
   prompt: string
@@ -35,7 +40,7 @@ type Draft = {
 
 const blankCount = (prompt: string) => (prompt.match(/_{3,}/g) ?? []).length
 
-function emptyDraft(kind: QKind): Draft {
+export function emptyDraft(kind: QKind): Draft {
   return {
     kind,
     prompt: '',
@@ -47,7 +52,10 @@ function emptyDraft(kind: QKind): Draft {
   }
 }
 
-function toDraft(q: StudioQuizQuestion): Draft {
+/** A question as the builder and the question bank (M33) both send it. */
+type QuestionLike = Pick<StudioQuizQuestion, 'kind' | 'prompt' | 'points' | 'explanation'> & { options: { body: string; is_correct: boolean; match_text: string; blank_index: number }[] }
+
+export function toDraft(q: QuestionLike): Draft {
   const kind = q.kind as QKind
   const d = emptyDraft(kind)
   d.prompt = textOf(q.prompt)
@@ -64,7 +72,7 @@ function toDraft(q: StudioQuizQuestion): Draft {
 
 const lines = (s: string | undefined) => (s ?? '').split('\n').map((x) => x.trim()).filter(Boolean)
 
-function toPayload(d: Draft): QuizQuestionIn {
+export function toPayload(d: Draft): QuizQuestionIn {
   const base = { kind: d.kind, prompt: d.prompt.trim(), explanation: d.explanation.trim(), points: d.points }
   switch (d.kind) {
     case 'single_choice':
@@ -147,6 +155,9 @@ export function quizSettingsPayload(s: SettingsDraft) {
 /** The question list with an inline editor (one question open at a time). */
 export function QuizQuestions({ courseId, quiz, readOnly, onDirty }: { courseId: string; quiz: StudioQuiz; readOnly?: boolean; onDirty: (dirty: boolean) => void }) {
   const { deleteQuestion } = useCurriculum(courseId)
+  const library = useLibraryAccess() // M33: the question bank, for provider staff in Curriculum
+  const toBank = useSaveToBank()
+  const [picking, setPicking] = useState(false)
   const [open, setOpen] = useState<{ id: string | null; kind: QKind } | null>(null) // id null = new
   const [error, setError] = useState('')
 
@@ -169,6 +180,10 @@ export function QuizQuestions({ courseId, quiz, readOnly, onDirty }: { courseId:
           <p className="text-[13px] text-muted">{total} {total === 1 ? 'mark' : 'marks'} in total</p>
         </div>
         {readOnly ? null : (
+          <div className="flex flex-wrap gap-2">
+          {library.bank ? (
+            <Button type="button" size="sm" variant="secondary" onClick={() => setPicking(true)}><Library /> Add from bank</Button>
+          ) : null}
           <Menu>
             <MenuTrigger asChild>
               <Button type="button" size="sm"><Plus /> Add question</Button>
@@ -188,8 +203,10 @@ export function QuizQuestions({ courseId, quiz, readOnly, onDirty }: { courseId:
               })}
             </MenuContent>
           </Menu>
+          </div>
         )}
       </div>
+      {library.bank && !readOnly ? <BankPicker open={picking} onOpenChange={setPicking} courseId={courseId} quizId={quiz.id} /> : null}
       {error ? <p role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-[13px] text-danger">{error}</p> : null}
 
       {open?.id === null ? (
@@ -209,6 +226,19 @@ export function QuizQuestions({ courseId, quiz, readOnly, onDirty }: { courseId:
                     <p className="truncate text-sm font-medium">{i + 1}. {textOf(q.prompt) || 'Untitled question'}</p>
                     <p className="text-xs text-muted">{m.label} · {q.points} {q.points === 1 ? 'mark' : 'marks'}</p>
                   </div>
+                  {library.bank ? (
+                    <Button
+                      type="button"
+                      size="icon-sm"
+                      variant="ghost"
+                      aria-label={`Save question ${i + 1} to the question bank`}
+                      title="Save to the question bank"
+                      loading={toBank.isPending && toBank.variables?.question_id === q.id}
+                      onClick={() => toBank.mutate({ question_id: q.id, tags: [] }, { onSuccess: () => (setError(''), toast.success('Saved to the question bank')), onError: (e) => setError(errText(e)) })}
+                    >
+                      <BookmarkPlus />
+                    </Button>
+                  ) : null}
                   {readOnly ? null : (
                     <>
                       <Button type="button" size="icon-sm" variant="ghost" aria-label={`Edit question ${i + 1}`} aria-expanded={editing} onClick={() => openEditor(editing ? null : { id: q.id, kind: q.kind as QKind })}>
@@ -244,27 +274,48 @@ export function QuizQuestions({ courseId, quiz, readOnly, onDirty }: { courseId:
 
 function QuestionForm({ courseId, quizId, questionId, initial, onDirty, onDone }: { courseId: string; quizId: string; questionId?: string; initial: Draft; onDirty: (d: boolean) => void; onDone: () => void }) {
   const { addQuestion, replaceQuestion } = useCurriculum(courseId)
+  return (
+    <QuestionEditor
+      initial={initial}
+      editing={!!questionId}
+      saving={addQuestion.isPending || replaceQuestion.isPending}
+      onDirty={onDirty}
+      onDone={onDone}
+      onSave={(body) => (questionId ? replaceQuestion.mutateAsync({ questionId, body }) : addQuestion.mutateAsync({ quizId, body }))}
+    />
+  )
+}
+
+/** The question form itself: the builder's quizzes and the question bank (M33) share it. `extra`
+ * sits above the buttons (the bank's tags). */
+export function QuestionEditor({ initial, editing, saving, onSave, onDirty, onDone, extra, extraDirty = false }: {
+  initial: Draft
+  editing: boolean
+  saving: boolean
+  onSave: (body: QuizQuestionIn) => Promise<unknown>
+  onDirty: (d: boolean) => void
+  onDone: () => void
+  extra?: ReactNode
+  extraDirty?: boolean
+}) {
   const [d, setD] = useState(initial)
   const [tried, setTried] = useState(false)
   const [error, setError] = useState('')
   const startJson = useMemo(() => JSON.stringify(initial), [initial])
-  const dirty = JSON.stringify(d) !== startJson
+  const dirty = JSON.stringify(d) !== startJson || extraDirty
   useEffect(() => onDirty(dirty), [dirty, onDirty])
   const uid = useId()
   const list = problems(d)
   const meta = qMeta(d.kind)
   const n = blankCount(d.prompt)
   const set = (patch: Partial<Draft>) => setD((x) => ({ ...x, ...patch }))
-  const saving = addQuestion.isPending || replaceQuestion.isPending
 
   const save = async () => {
     setTried(true)
     setError('')
     if (list.length) return
     try {
-      const body = toPayload(d)
-      if (questionId) await replaceQuestion.mutateAsync({ questionId, body })
-      else await addQuestion.mutateAsync({ quizId, body })
+      await onSave(toPayload(d))
       onDone()
     } catch (e) {
       setError(errText(e))
@@ -275,7 +326,7 @@ function QuestionForm({ courseId, quizId, questionId, initial, onDirty, onDone }
     <div className="animate-reveal grid gap-4">
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone="primary"><meta.Icon className="size-3.5" aria-hidden /> {meta.label}</Badge>
-        {questionId ? <span className="text-xs text-muted">To change the type, delete this question and add a new one.</span> : null}
+        {editing ? <span className="text-xs text-muted">To change the type, delete this question and add a new one.</span> : null}
       </div>
       <div className="grid gap-4 sm:grid-cols-[1fr_7rem]">
         <Field label="Question" hint={d.kind === 'fill_blank' ? 'Type ___ (three underscores) where each blank goes.' : undefined}>
@@ -362,6 +413,7 @@ function QuestionForm({ courseId, quizId, questionId, initial, onDirty, onDone }
         {(p) => <Textarea {...p} rows={2} className="min-h-16" value={d.explanation} maxLength={5000} onChange={(e) => set({ explanation: e.target.value })} />}
       </Field>
 
+      {extra}
       {tried && list.length ? (
         <ul role="alert" className="grid gap-1 rounded-md bg-warning-soft px-3 py-2 text-[13px] text-warning">
           {list.map((m) => <li key={m}>{m}</li>)}
@@ -370,7 +422,7 @@ function QuestionForm({ courseId, quizId, questionId, initial, onDirty, onDone }
       {error ? <p role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-[13px] text-danger">{error}</p> : null}
       <div className="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="ghost" size="sm" onClick={() => (!dirty || window.confirm('Discard your changes to this question?')) && onDone()}>Cancel</Button>
-        <Button type="button" size="sm" loading={saving} onClick={() => void save()}>{questionId ? 'Save question' : 'Add question'}</Button>
+        <Button type="button" size="sm" loading={saving} onClick={() => void save()}>{editing ? 'Save question' : 'Add question'}</Button>
       </div>
     </div>
   )

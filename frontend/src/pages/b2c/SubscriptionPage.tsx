@@ -11,7 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useBillingPortal } from '@/features/commerce/api'
 import { useMoney, useMySubscription, useSubscriptionPlans } from '@/features/b2c/api'
 import type { ReviewItem } from '@/pages/b2c/CheckoutReviewPage'
-import { shortDate } from '@/lib/format'
+import { money, shortDate } from '@/lib/format'
 import { Link, useNavigate } from '@/lib/router'
 import { leavePage } from '@/lib/unsaved'
 
@@ -33,8 +33,8 @@ export function SubscriptionPage() {
     <div className="relative isolate min-h-[70vh]">
       <div className="relative mx-auto max-w-4xl px-4 py-8 sm:px-6">
         <PageHeader
-          title="Unlimited personal plan"
-          description="One subscription, every included course. Cancel whenever you like."
+          title="Unlimited plan"
+          description="Every included course for one monthly or yearly price. Cancel whenever you like."
         />
         {sub.isLoading ? (
           <Skeleton className="h-40 rounded-lg" />
@@ -58,43 +58,64 @@ function ActiveCard({ sub, justCheckedOut }: { sub: NonNullable<ReturnType<typeo
 
   const statusTone = sub.status === 'past_due' ? 'danger' : sub.status === 'trialing' ? 'info' : 'success'
   return (
-    <Card className="overflow-hidden shadow-lg">
-      <div className="flex items-center gap-3 border-b border-border bg-primary-soft/40 px-6 py-5">
-        <span className="flex size-11 items-center justify-center rounded-xl bg-primary text-on-primary">
+    <Card className="overflow-hidden">
+      <div className="flex items-center gap-3 border-b border-border bg-primary-soft/40 px-5 py-5 sm:px-6">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary text-on-primary">
           <Crown className="size-5" />
         </span>
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           <p className="text-lg font-bold">{sub.plan_name}</p>
           <p className="text-sm text-muted">{sub.interval === 'year' ? 'Yearly' : 'Monthly'} plan</p>
         </div>
         <Badge tone={statusTone}>{STATUS_LABEL[sub.status] ?? 'Active'}</Badge>
       </div>
-      <CardBody className="space-y-4">
+      <CardBody className="grid gap-5">
+        <dl className={`grid grid-cols-2 gap-4 text-sm ${sub.amount_minor !== null ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}>
+          <div>
+            <dt className="text-xs text-muted">Billing</dt>
+            <dd className="mt-0.5 font-medium">{sub.interval === 'year' ? 'Every year' : 'Every month'}</dd>
+          </div>
+          {sub.amount_minor !== null ? (
+            <div>
+              <dt className="text-xs text-muted">Price</dt>
+              <dd className="mt-0.5 font-medium tabular">
+                {money(sub.amount_minor, sub.currency, sub.exponent)} / {sub.interval === 'year' ? 'year' : 'month'}
+              </dd>
+            </div>
+          ) : null}
+          <div>
+            <dt className="text-xs text-muted">Renewal</dt>
+            <dd className="mt-0.5 font-medium">{sub.cancel_at_period_end ? 'Cancelled, won’t renew' : 'Renews automatically'}</dd>
+          </div>
+          {sub.current_period_end ? (
+            <div>
+              <dt className="text-xs text-muted">{sub.cancel_at_period_end ? 'Access ends' : sub.status === 'trialing' ? 'Trial ends' : 'Next payment'}</dt>
+              <dd className="mt-0.5 font-medium">{shortDate(sub.current_period_end)}</dd>
+            </div>
+          ) : null}
+        </dl>
         {sub.status === 'past_due' ? (
           <p className="flex items-start gap-2 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
             <Info className="mt-0.5 size-4 shrink-0" />
             Your last payment didn&apos;t go through. Update your card in the billing portal to keep your access.
           </p>
         ) : null}
-        {sub.current_period_end ? (
-          <p className="flex items-center gap-2 text-sm">
-            <CalendarClock className="size-4 text-muted" />
-            {sub.cancel_at_period_end ? (
-              <>Access ends on <strong>{shortDate(sub.current_period_end)}</strong> &mdash; your plan won&apos;t renew.</>
-            ) : (
-              <>{sub.status === 'trialing' ? 'Trial ends' : 'Renews'} on <strong>{shortDate(sub.current_period_end)}</strong>.</>
-            )}
-          </p>
-        ) : null}
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 border-t border-border pt-5">
           <Button asChild>
             <Link to="/courses">Browse included courses</Link>
           </Button>
           <Button variant="secondary" loading={portal.isPending} onClick={() => portal.mutate(undefined, { onSuccess: (r) => leavePage(r.url), onError: (e) => toast.error((e as Error).message) })}>
-            <Settings2 /> {sub.cancel_at_period_end ? 'Manage / resume' : 'Manage or cancel'}
+            <Settings2 /> {sub.cancel_at_period_end ? 'Manage or restart' : 'Manage or cancel'}
           </Button>
         </div>
-        <p className="text-xs text-muted">Cancelling keeps your access until the end of the period you&apos;ve paid for.</p>
+        <p className="flex items-start gap-2 rounded-md bg-surface-2 px-3 py-2.5 text-[13px] text-muted">
+          <CalendarClock className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <span>
+            {sub.cancel_at_period_end
+              ? 'Your plan won’t renew. You keep every included course until the date above.'
+              : 'Your plan renews automatically. If you cancel, you keep access until the end of the period you’ve paid for.'}
+          </span>
+        </p>
       </CardBody>
     </Card>
   )
@@ -144,7 +165,7 @@ function Plans({ justCheckedOut, recheck, checking }: { justCheckedOut: boolean;
     )
   if (plans.error) return <ErrorState message="We couldn't load the plans." onRetry={() => void plans.refetch()} />
   if (!plans.data?.length)
-    return <EmptyState icon={<Crown />} title="No plans available yet" body="The unlimited personal plan hasn't been set up. Please check back soon." />
+    return <EmptyState icon={<Crown />} title="No plans available yet" body="The Unlimited plan isn't on sale yet. You can still buy single courses or a course bundle." action={<Button asChild><Link to="/courses">Browse courses</Link></Button>} />
 
   const subscribe = (plan: { id: string; name: string; interval: string; amount_minor: number; currency: string }) => {
     const item: ReviewItem = {
@@ -168,7 +189,7 @@ function Plans({ justCheckedOut, recheck, checking }: { justCheckedOut: boolean;
   return (
     <div className="stagger grid gap-4 sm:grid-cols-2">
       {plans.data.map((p) => (
-        <Card key={p.id} className="flex flex-col p-6 transition-shadow hover:shadow-md">
+        <Card key={p.id} className="flex flex-col p-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-primary">
               <InfinityIcon className="size-5" />
@@ -182,15 +203,17 @@ function Plans({ justCheckedOut, recheck, checking }: { justCheckedOut: boolean;
             <span className="text-sm font-normal text-muted"> / {p.interval === 'year' ? 'year' : 'month'}</span>
           </p>
           {p.description ? <p className="mt-3 text-sm text-muted">{p.description}</p> : null}
-          <ul className="mt-4 space-y-1.5 text-sm">
+          <ul className="mt-4 grid gap-1.5 text-sm">
             <Feature>Every course marked &ldquo;included&rdquo;</Feature>
             <Feature>New included courses as they&apos;re added</Feature>
-            <Feature>Cancel anytime in the billing portal</Feature>
+            <Feature>Cancel at any time</Feature>
           </ul>
-          {p.trial_days > 0 ? <p className="mt-3 text-xs text-muted">Includes a {p.trial_days}-day trial.</p> : null}
-          <Button className="mt-5" onClick={() => subscribe(p)}>
-            Choose {p.interval === 'year' ? 'yearly' : 'monthly'}
-          </Button>
+          {p.trial_days > 0 ? <p className="mt-3 text-xs font-medium text-success">Starts with a {p.trial_days}-day free trial.</p> : null}
+          <div className="mt-auto grid pt-5">
+            <Button onClick={() => subscribe(p)}>
+              Choose {p.interval === 'year' ? 'yearly' : 'monthly'} billing
+            </Button>
+          </div>
         </Card>
       ))}
     </div>

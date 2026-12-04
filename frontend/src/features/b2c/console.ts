@@ -110,15 +110,6 @@ export function useCreateBonusCampaign() {
   })
 }
 
-export function useUpdateBonusCampaign() {
-  const refresh = useInvalidate(['b2c-admin-bonus', 'b2c-admin-audit'])
-  return useMutation({
-    mutationFn: (v: { campaignId: string; body: BonusBody }) =>
-      unwrap(api.PATCH('/api/v1/console/pricing/token/bonus-campaigns/{campaign_id}', { params: { path: { campaign_id: v.campaignId } }, body: v.body })),
-    onSuccess: refresh,
-  })
-}
-
 // ------------------------------------------------------------------ course / lecture token pricing + auto distribution
 // The PATCH bodies use UNSET-aware `Any` fields on the backend, so we send a precise partial
 // shape and cast at the call (the generated type widens these to `unknown`).

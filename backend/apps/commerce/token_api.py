@@ -18,7 +18,6 @@ from apps.commerce.models import (
     TopUpPolicy,
 )
 from apps.commerce.wallet import InsufficientTokens
-from apps.identity.account_kind import require_personal
 from core.auth import session_auth
 from core.errors import ServiceError
 from core.money import request_currency
@@ -156,7 +155,6 @@ class PackCheckoutIn(Schema):
 
 @router.post("/packs/{pack_id}/checkout", response=CheckoutUrlOut)
 def pack_checkout(request, pack_id: UUID, body: PackCheckoutIn):
-    require_personal(request.user)  # M25: company accounts don't shop
     pack = get_object_or_404(TokenPack, pk=pack_id, is_active=True)
     cur = request_currency(request)
     tier = pack.price_tier
@@ -207,7 +205,6 @@ class UnlockOut(Schema):
 
 @router.post("/unlock", response=UnlockOut)
 def unlock_content(request, body: UnlockIn):
-    require_personal(request.user)  # M25: company accounts don't shop
     from apps.commerce.unlock import AlreadyUnlocked, NoPriceSet
 
     from . import unlock
@@ -330,7 +327,6 @@ class TopUpCheckoutIn(Schema):
 
 @router.post("/topup/checkout", response=CheckoutUrlOut)
 def topup_checkout(request, body: TopUpCheckoutIn):
-    require_personal(request.user)  # M25: company accounts don't shop
     code = body.currency.upper()
     policy = TopUpPolicy.objects.filter(currency=code, is_active=True).first()
     if policy:
@@ -443,6 +439,11 @@ class ActiveSubOut(Schema):
     plan_name: str
     status: str
     interval: str
+    # what the learner pays each interval (the plan price in their subscription's currency,
+    # minor units); None when the plan has no price in that currency
+    currency: str
+    amount_minor: int | None
+    exponent: int
     current_period_end: str | None = None
     cancel_at_period_end: bool
 
@@ -471,7 +472,6 @@ class SubCheckoutIn(Schema):
 
 @router.post("/subscriptions/checkout", response=CheckoutUrlOut)
 def subscription_checkout(request, body: SubCheckoutIn):
-    require_personal(request.user)  # M25: company accounts don't shop
     from . import subscriptions
 
     cur = request_currency(request)
@@ -494,7 +494,6 @@ class PackageCheckoutIn(Schema):
 
 @router.post("/packages/{package_id}/checkout", response=CheckoutUrlOut)
 def package_checkout(request, package_id: UUID, body: PackageCheckoutIn):
-    require_personal(request.user)  # M25: company accounts don't shop
     from . import packages
 
     cur = request_currency(request)

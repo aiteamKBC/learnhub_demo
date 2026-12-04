@@ -1,9 +1,9 @@
 """Pydantic In/Out schemas for the catalog API."""
 
-from datetime import date, datetime
+from datetime import date, datetime, time
 from uuid import UUID
 
-from ninja import Schema
+from ninja import Field, Schema
 
 
 class CategoryOut(Schema):
@@ -45,6 +45,10 @@ class CourseCard(Schema):
     instructors: list[str]
     price: PriceOut | None  # None: not sold individually (e.g. company course)
     price_from: bool = False  # programs (M21): the lowest of several offers ("from £X")
+    # programs (M37, live intakes plan L11): cards show the recorded offer only. A programme sold
+    # live only shows "Live intake" and the next announced start date (None = dates coming soon).
+    live_only: bool = False
+    next_intake_on: date | None = None
 
 
 class CoursePage(Schema):
@@ -90,6 +94,20 @@ class ProgramOfferOut(Schema):
     price: PriceOut | None  # None: tokens only
     token_price: int | None
     instalments_max: int
+    # M39: what this viewer pays to add a live seat to the scope they already have recorded
+    # (None: no upgrade price, or the viewer doesn't qualify)
+    upgrade_price: PriceOut | None = None
+
+
+class ProgramIntakeGroupOut(Schema):
+    """A weekly group slot of an intake (M37; the slot is chosen at checkout from M38)."""
+
+    id: UUID
+    weekday: int | None  # 0 = Monday
+    starts_at: time | None
+    ends_at: time | None
+    tutor_name: str | None  # only when the group has a tutor (Q-L2)
+    full: bool
 
 
 class ProgramIntakeOut(Schema):
@@ -98,6 +116,32 @@ class ProgramIntakeOut(Schema):
     start_date: date
     end_date: date | None
     places_left: int | None  # None = no limit
+    # M37: the booking window; booking_open = today is inside it and the intake takes learners
+    booking_opens_on: date | None = None
+    booking_closes_on: date | None = None
+    booking_open: bool = True
+    has_groups: bool = True
+    groups: list[ProgramIntakeGroupOut] = []
+
+
+class CatalogInterestIn(Schema):
+    """Tell me about the next intake. Signed in: nothing needed. Otherwise an email and consent."""
+
+    email: str | None = Field(None, max_length=254)
+    consent: bool = False
+
+
+class CatalogInterestOut(Schema):
+    ok: bool  # always true: the answer never says whether the email was already listed
+
+
+class CatalogInterestMeOut(Schema):
+    on_list: bool  # the signed-in person is on this programme's interest list
+
+
+class CatalogUnsubscribeOut(Schema):
+    found: bool  # False: the link is unknown or was already used
+    program_title: str | None = None
 
 
 class ProgramAccessOut(Schema):
@@ -107,6 +151,7 @@ class ProgramAccessOut(Schema):
     scope: str  # program | modules
     module_keys: list[UUID]  # the modules bought (scope "modules")
     live: bool  # placed in a group
+    live_module_keys: list[UUID] | None = None  # M39: live for these modules only (None: all they have)
     cohort_id: UUID | None
     paused: bool = False  # a monthly payment failed and the grace period is over
     paying_monthly: bool = False  # a monthly plan is still running (nothing else is sold meanwhile)

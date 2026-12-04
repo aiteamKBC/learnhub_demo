@@ -31,7 +31,7 @@ import {
   usePromotions,
   useUpdatePromotion,
 } from '@/features/console/promotions'
-import { ConfirmDialog, DetailSheet, ExportButton, gbp, InfoRow, StatusPill, useParam, useTabParam } from '@/features/console/ui'
+import { ConfirmDialog, DetailActions, DetailSection, DetailSheet, ExportButton, gbp, InfoRow, StatusPill, useParam, useTabParam } from '@/features/console/ui'
 import { useDebounced } from '@/features/org/ui'
 import { cn } from '@/lib/cn'
 import { money } from '@/lib/format'
@@ -280,7 +280,7 @@ function PromotionForm({ promo, initialKind, onDone }: { promo: ConsolePromotion
       <label className="flex items-center gap-2 text-sm">
         <Checkbox checked={v.draft} onCheckedChange={(on) => setV({ ...v, draft: !!on })} /> Save as a draft (not live yet)
       </label>
-      <div className="flex justify-end">
+      <div className="flex flex-wrap justify-end gap-2">
         <Button type="submit" loading={create.isPending || update.isPending} disabled={!ok}>{promo ? 'Save changes' : createLabelForKind(v.kind)}</Button>
       </div>
     </form>
@@ -313,18 +313,26 @@ function PromotionSheet({ onEdit }: { onEdit: (p: ConsolePromotion) => void }) {
           <Tabs value={panel} onValueChange={setPanel}>
             <TabsList aria-label="Promotion details">
               <TabsTrigger value="overview">Overview</TabsTrigger>
-              <TabsTrigger value="conditions">Conditions</TabsTrigger>
-              <TabsTrigger value="usage">Usage</TabsTrigger>
+              <TabsTrigger value="conditions">Who and what</TabsTrigger>
+              <TabsTrigger value="usage">Orders</TabsTrigger>
               <TabsTrigger value="activity">Activity</TabsTrigger>
             </TabsList>
-            <TabsContent value="overview">
-              <InfoRow label="Discount">{p.percent_off}%</InfoRow>
-              <InfoRow label="Target">{p.target_summary}</InfoRow>
-              <InfoRow label="Valid period">{period(p)}</InfoRow>
-              <InfoRow label="Usage">{usage(p)}{p.max_redemptions ? ` (${Math.round((p.redeemed_count / p.max_redemptions) * 100)}%)` : ''}</InfoRow>
-              <InfoRow label="Revenue generated">{gbp(p.revenue_gbp_minor)}</InfoRow>
-              <InfoRow label="Discount given">{gbp(d.discount_gbp_minor)}</InfoRow>
-              {p.description ? <p className="mt-3 text-sm text-muted">{p.description}</p> : null}
+            <TabsContent value="overview" className="grid gap-6">
+              {p.description ? <p className="text-sm text-muted">{p.description}</p> : null}
+              <DetailSection title="The offer">
+                <div>
+                  <InfoRow label="Discount">{p.percent_off}%</InfoRow>
+                  <InfoRow label="On">{p.target_summary}</InfoRow>
+                  <InfoRow label="Runs">{period(p)}</InfoRow>
+                </div>
+              </DetailSection>
+              <DetailSection title="Results">
+                <div>
+                  <InfoRow label="Times used">{usage(p)}{p.max_redemptions ? ` (${Math.round((p.redeemed_count / p.max_redemptions) * 100)}%)` : ''}</InfoRow>
+                  <InfoRow label="Revenue from these orders">{gbp(p.revenue_gbp_minor)}</InfoRow>
+                  <InfoRow label="Discount given">{gbp(d.discount_gbp_minor)}</InfoRow>
+                </div>
+              </DetailSection>
             </TabsContent>
             <TabsContent value="conditions">
               <InfoRow label="Code">{p.code ? <span className="font-mono">{p.code}</span> : 'Applies without a code'}</InfoRow>
@@ -336,13 +344,13 @@ function PromotionSheet({ onEdit }: { onEdit: (p: ConsolePromotion) => void }) {
             </TabsContent>
             <TabsContent value="usage">
               {d.uses.length === 0 ? (
-                <EmptyState icon={<Receipt />} title="Not used yet" />
+                <EmptyState icon={<Receipt />} title="Not used yet" body="Orders that used this promotion appear here." />
               ) : (
                 <ul className="stagger divide-y divide-border">
                   {d.uses.map((u) => (
                     <li key={u.order_id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
                       <span className="min-w-0">
-                        <Link to={`/console/sales?tab=orders&order=${u.order_id}`} className="font-medium text-primary hover:underline">{u.order_number}</Link>
+                        <Link to={`/finance/sales?tab=orders&order=${u.order_id}`} className="font-medium text-primary hover:underline">{u.order_number}</Link>
                         <span className="block truncate text-xs text-muted">{u.email} · {dateTime(u.at)}</span>
                       </span>
                       <span className="text-right tabular">
@@ -356,7 +364,7 @@ function PromotionSheet({ onEdit }: { onEdit: (p: ConsolePromotion) => void }) {
             </TabsContent>
             <TabsContent value="activity">
               {d.activity.length === 0 ? (
-                <EmptyState icon={<CalendarClock />} title="No activity yet" />
+                <EmptyState icon={<CalendarClock />} title="No activity yet" body="Edits and status changes appear here." />
               ) : (
                 <ol className="stagger grid gap-3">
                   {d.activity.map((a, i) => (
@@ -369,22 +377,23 @@ function PromotionSheet({ onEdit }: { onEdit: (p: ConsolePromotion) => void }) {
               )}
             </TabsContent>
           </Tabs>
-          <section aria-label="Promotion actions" className="grid gap-2 sm:grid-cols-3">
-            <Button variant="secondary" onClick={() => onEdit(p)}><Pencil /> Edit</Button>
-            <Button variant="secondary" loading={duplicate.isPending} onClick={() => duplicate.mutate(p.id, { onSuccess: (r) => (toast.success('Copy saved as a draft. Give it a code and switch it on.'), setId(r.id)), onError: fail })}>
+          <DetailActions
+            danger={p.status === 'ended' ? null : <Button size="sm" variant="secondary" className="text-danger hover:bg-danger-soft" onClick={() => setConfirm(true)}><PauseCircle /> Switch off</Button>}
+          >
+            <Button size="sm" onClick={() => onEdit(p)}><Pencil /> Edit promotion</Button>
+            <Button size="sm" variant="secondary" loading={duplicate.isPending} onClick={() => duplicate.mutate(p.id, { onSuccess: (r) => (toast.success('Copy saved as a draft. Give it a code and switch it on.'), setId(r.id)), onError: fail })}>
               <Copy /> Duplicate
             </Button>
-            <Button variant="secondary" className="text-danger" disabled={p.status === 'ended'} onClick={() => setConfirm(true)}><PauseCircle /> Deactivate</Button>
-          </section>
+          </DetailActions>
           <ConfirmDialog
             open={confirm}
             onOpenChange={setConfirm}
-            title={`Deactivate ${p.code || p.name}?`}
+            title={`Switch off ${p.code || p.name}?`}
             body="It stops applying at checkout straight away. Past orders keep their discount."
             reason="required"
-            confirmLabel="Deactivate"
+            confirmLabel="Switch off"
             loading={deactivate.isPending}
-            onConfirm={(reason) => deactivate.mutate({ id: p.id, reason }, { onSuccess: () => (toast.success('Promotion deactivated.'), setConfirm(false)), onError: fail })}
+            onConfirm={(reason) => deactivate.mutate({ id: p.id, reason }, { onSuccess: () => (toast.success('Promotion switched off.'), setConfirm(false)), onError: fail })}
           />
         </div>
       )}
@@ -396,7 +405,7 @@ const ACTIVITY: Record<string, string> = {
   'promotion.create': 'Created',
   'promotion.update': 'Edited',
   'promotion.duplicate': 'Copied',
-  'promotion.deactivate': 'Deactivated',
+  'promotion.deactivate': 'Switched off',
 }
 
 // ---------------------------------------------------------------- rules and limits
@@ -424,7 +433,7 @@ function EligibilityCard({ onOpen }: { onOpen: (id: string) => void }) {
       ) : !list.data ? (
         <div className="grid gap-2 px-5 pb-5"><Skeleton className="h-12" /><Skeleton className="h-12" /></div>
       ) : live.length === 0 ? (
-        <EmptyState icon={<Users />} title="Nothing live or scheduled" />
+        <EmptyState icon={<Users />} title="Nothing live or scheduled" body="Limits for promotions that are running or about to start appear here." />
       ) : (
         <Table className="animate-reveal">
           <thead><tr><Th>Promotion</Th><Th>Who</Th><Th className="text-right">Per person</Th><Th className="text-right">Total uses</Th><Th className="text-right">Minimum order</Th></tr></thead>
@@ -456,7 +465,7 @@ export function ConsolePromotionsPage() {
     <>
       <PageHeader
         title="Promotions"
-        description="Create and manage discounts, promo codes and marketing campaigns."
+        description="Discounts for courses and subscriptions: promo codes, campaigns and first-purchase offers."
         actions={
           <>
             <Button onClick={() => setForm({ promo: null, kind: tabKind })}><Plus /> {createLabel}</Button>
@@ -466,21 +475,21 @@ export function ConsolePromotionsPage() {
       />
       <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)}>
         <TabsList aria-label="Promotion sections">
-          <TabsTrigger value="codes"><Tag aria-hidden /> Promo codes</TabsTrigger>
+          <TabsTrigger value="codes"><Tag aria-hidden /> All promotions</TabsTrigger>
           <TabsTrigger value="campaigns"><Megaphone aria-hidden /> Campaigns</TabsTrigger>
-          <TabsTrigger value="rules"><Percent aria-hidden /> Discount rules</TabsTrigger>
+          <TabsTrigger value="rules"><Percent aria-hidden /> Subscription discounts</TabsTrigger>
           <TabsTrigger value="first"><Gift aria-hidden /> First purchase offers</TabsTrigger>
           <TabsTrigger value="eligibility"><Users aria-hidden /> Eligibility and limits</TabsTrigger>
           <TabsTrigger value="settings"><Settings2 aria-hidden /> Settings</TabsTrigger>
         </TabsList>
-        <div className="mt-5 grid gap-5">
+        <div className="mt-5 grid gap-6">
           <Figures />
-          <TabsContent value="codes" className="mt-0"><PromotionsCard title="All promotions" onOpen={setPromo} /></TabsContent>
-          <TabsContent value="campaigns" className="mt-0"><PromotionsCard title="Campaigns" kind="campaign" onOpen={setPromo} /></TabsContent>
-          <TabsContent value="rules" className="mt-0 grid gap-5"><HowItWorks /><PromotionsCard title="Subscription discounts" kind="subscription" onOpen={setPromo} /></TabsContent>
-          <TabsContent value="first" className="mt-0"><PromotionsCard title="First purchase offers" kind="first_purchase" onOpen={setPromo} /></TabsContent>
-          <TabsContent value="eligibility" className="mt-0"><EligibilityCard onOpen={setPromo} /></TabsContent>
-          <TabsContent value="settings" className="mt-0 grid gap-5">
+          <TabsContent value="codes" className="pt-0"><PromotionsCard title="All promotions" onOpen={setPromo} /></TabsContent>
+          <TabsContent value="campaigns" className="pt-0"><PromotionsCard title="Campaigns" kind="campaign" onOpen={setPromo} /></TabsContent>
+          <TabsContent value="rules" className="pt-0 grid gap-6"><PromotionsCard title="Subscription discounts" kind="subscription" onOpen={setPromo} /><HowItWorks /></TabsContent>
+          <TabsContent value="first" className="pt-0"><PromotionsCard title="First purchase offers" kind="first_purchase" onOpen={setPromo} /></TabsContent>
+          <TabsContent value="eligibility" className="pt-0"><EligibilityCard onOpen={setPromo} /></TabsContent>
+          <TabsContent value="settings" className="pt-0 grid gap-6">
             <Card>
               <CardHeader title="Promotion settings" description="These apply at checkout straight away." />
               <SettingRows only={['payments.allow_promotion_stacking']} />

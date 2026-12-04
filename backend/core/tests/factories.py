@@ -24,14 +24,14 @@ def priced_for_publish(course, *, tier=None):
 
 
 def admin_role(user):
-    """Give a staff user the Admin role (every console permission), as every staff account
+    """Give a staff user the Super admin role (every console permission), as every staff account
     holds on a real install. A test of narrower access builds its own role instead."""
     from apps.identity.models import StaffRole, StaffRoleAssignment
     from core.staff_perms import PERMISSIONS
 
     with tenant_context(staff=True):
         role, _ = StaffRole.objects.get_or_create(
-            name="Admin", defaults={"permissions": list(PERMISSIONS), "is_system": True}
+            name="Super admin", defaults={"permissions": list(PERMISSIONS), "is_system": True}
         )
         if set(role.permissions) != set(PERMISSIONS):  # the seeded row may predate newer codes
             role.permissions = list(PERMISSIONS)
