@@ -1243,3 +1243,99 @@ a:is(:hover, :focus-visible) > [data-morph='cover'] .course-image-reveal {
     transition: none !important;
   }
 }
+
+/* Homepage cinematic entrance: original CSS, no overlay markup or new assets.
+   0–400ms atmosphere; 400–1100ms approved header logo; 1100–1800ms
+   hero copy; 1800–2500ms dissolve into the existing video. The logo is a
+   single image, so its artwork is kept intact. Controls retain their existing
+   entrances and 800ms Dot Fill Hover interaction. No persistent fill modes.
+   Visual references only: LalithK90/background-lab, lexxakaatune/Css-animations,
+   miniMAC/magic, collidingScopes/liquid-logo (MIT); kmikeym/motion-backgrounds
+   (CC0-1.0); codrops/Theodore (MIT). No third-party source code reused. */
+@media (prefers-reduced-motion: no-preference) {
+  #main > section:first-child:has(> .hero-background-video)::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 70% 32%, #d5ebe7 0 1px, transparent 2px),
+      radial-gradient(circle at 86% 32%, #92c9bf 0 1.5px, transparent 2.5px),
+      radial-gradient(circle at 86% 62%, #d5ebe7 0 1px, transparent 2px),
+      linear-gradient(90deg, transparent 70%, rgb(146 201 191 / 0.16) 70% 86%, transparent 86%) 0 32% / 100% 1px no-repeat,
+      linear-gradient(transparent 32%, rgb(146 201 191 / 0.16) 32% 62%, transparent 62%) 86% 0 / 1px 100% no-repeat,
+      radial-gradient(ellipse at 78% 38%, rgb(146 201 191 / 0.14), transparent 46%),
+      radial-gradient(ellipse at 30% 90%, rgb(23 107 104 / 0.22), transparent 58%),
+      linear-gradient(120deg, #0d2022, #104542);
+    opacity: 0;
+    animation: learnova-home-atmosphere 2500ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  :where(div:has(> main#main > section:first-child > .hero-background-video)) .public-header__brand {
+    position: relative;
+  }
+
+  :where(div:has(> main#main > section:first-child > .hero-background-video)) .public-header__logo {
+    animation: learnova-home-logo 700ms cubic-bezier(0.22, 1, 0.36, 1) 400ms backwards;
+  }
+
+  /* The sweep is confined to the existing logo link; its focus ring is intact. */
+  :where(div:has(> main#main > section:first-child > .hero-background-video)) .public-header__brand::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: 4px;
+    background: linear-gradient(110deg, transparent 35%, rgb(213 235 231 / 0.2) 49%, transparent 63%) -150% 0 / 250% 100% no-repeat;
+    opacity: 0;
+    animation: learnova-home-sheen 700ms ease-in-out 650ms backwards;
+  }
+
+  /* CSS owns only the two non-interactive text entrances during this sequence.
+     Keyframes temporarily take precedence over existing inline reveal styles,
+     then release them. Neither links nor their hover pseudo-elements change. */
+  #main > section:first-child:has(> .hero-background-video) .stagger[data-gsap] > :is(h1, p) {
+    animation: learnova-home-copy 700ms cubic-bezier(0.22, 1, 0.36, 1) 1100ms backwards;
+  }
+
+  #main > section:first-child:has(> .hero-background-video) .stagger[data-gsap] > p {
+    animation-delay: 1200ms;
+  }
+
+  /* Keyboard interaction ends decoration immediately. */
+  #main > section:first-child:has(> .hero-background-video):focus-within::after,
+  :where(div:has(> main#main > section:first-child > .hero-background-video)) .public-header__brand:focus-within::after {
+    animation: none;
+  }
+
+  #main > section:first-child:has(> .hero-background-video):focus-within .stagger[data-gsap] > :is(h1, p),
+  :where(div:has(> main#main > section:first-child > .hero-background-video)) .public-header__brand:focus-within .public-header__logo {
+    animation: none;
+  }
+}
+
+@keyframes learnova-home-atmosphere {
+  0% { opacity: 0.92; transform: scale(1.025); }
+  16% { opacity: 0.98; }
+  44% { opacity: 0.94; transform: scale(1.012); }
+  72% { opacity: 0.82; }
+  100% { opacity: 0; transform: scale(1); }
+}
+
+@keyframes learnova-home-logo {
+  from { opacity: 0.6; transform: translateY(4px); clip-path: inset(0 12% 0 0); }
+  to { opacity: 1; transform: translateY(0); clip-path: inset(0); }
+}
+
+@keyframes learnova-home-sheen {
+  0% { opacity: 0; background-position: -150% 0; }
+  25% { opacity: 1; }
+  75% { opacity: 1; }
+  100% { opacity: 0; background-position: 150% 0; }
+}
+
+@keyframes learnova-home-copy {
+  from { opacity: 0.65; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
