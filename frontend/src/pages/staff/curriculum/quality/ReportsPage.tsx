@@ -42,8 +42,7 @@ function OtjBar({ r }: { r: CohortReportRow }) {
 function Measure({ label, value }: { label: string; value: number | null }) {
   return (
     <div className="grid min-w-0 gap-1">
-      <span className="text-sm tabular font-medium">{pct(value)}</span>
-      {value === null ? null : <Progress value={value} tone={value >= 80 ? 'success' : value >= 50 ? 'warning' : 'danger'} label={`${label}: ${pct(value)}`} />}
+      {value === null ? <span className="text-sm text-muted">{pct(value)}</span> : <Progress title={label} value={value} label={`${label}: ${pct(value)}`} />}
     </div>
   )
 }

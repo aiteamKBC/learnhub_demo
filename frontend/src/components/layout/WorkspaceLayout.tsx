@@ -8,6 +8,7 @@ import { Dialog, DialogContent, MenuPanel } from '@/components/ui/dialog'
 import { Logo } from '@/components/ui/logo'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { Tooltip } from '@/components/ui/tooltip'
+import { usePublicSettings } from '@/features/platform/api'
 import { cn } from '@/lib/cn'
 import { countFor, findActive, type ActiveNav, type NavCounts, type NavEntry, type NavGroup } from '@/lib/nav'
 import { usePageArt } from '@/lib/page-art'
@@ -19,6 +20,7 @@ import { NavBadge, NavTabs } from './NavTabs'
 import { NotificationBell } from './NotificationBell'
 import { UserMenu } from './UserMenu'
 import { SidebarSwitcher } from './WorkspaceSwitcher'
+import './workspace.css'
 
 export type WorkspaceSwitch = { label: string; detail?: string; mark?: ReactNode }
 export type SearchSlot = { autoFocus?: boolean; shortcut?: boolean; onHidden?: () => void; onDone?: () => void }
@@ -46,7 +48,7 @@ function EntryLink({ entry, counts, isActive, rail, onNavigate }: { entry: NavEn
       onClick={onNavigate}
       aria-current={isActive ? 'page' : undefined}
       className={cn(
-        'relative flex h-10 items-center gap-3 rounded-md text-sm font-medium transition-colors duration-150',
+        'workspace-nav-link relative flex h-10 min-w-0 items-center gap-3 rounded-md text-sm font-medium transition-colors duration-150',
         rail ? 'w-11 justify-center' : 'px-3',
         isActive ? 'bg-nav-active text-nav-text-active shadow-sm' : 'hover:bg-nav-hover hover:text-white',
       )}
@@ -78,21 +80,27 @@ function EntryLink({ entry, counts, isActive, rail, onNavigate }: { entry: NavEn
 
 /** Titled groups fold away (remembered per area); the group with the current page stays open. */
 function SideNav({ area, home, groups, counts, active, switcher, action, rail, onRail, onNavigate }: SideNavProps) {
+  const { settings } = usePublicSettings()
   const [closed, setClosed] = useStored<string[]>(`lh:nav:${area}:closed`, [])
   // the sidebar is drawn twice below 1024 px (hidden desktop copy + pop-up menu): unique ids
   const uid = useId()
   return (
-    <div className="flex h-full flex-col bg-nav text-nav-text">
-      <div className={cn('flex h-16 shrink-0 items-center', rail ? 'justify-center' : 'px-5')}>
-        <Link to={home} onClick={onNavigate} aria-label={`${area} home`}>
-          {rail ? <Logo inverted className="max-w-11" /> : <Logo inverted />}
+    <div className="workspace-sidebar flex h-full min-h-0 flex-col bg-nav text-nav-text" data-rail={!!rail}>
+      <div className={cn('workspace-brand flex h-16 shrink-0 items-center', rail ? 'justify-center' : 'px-5')}>
+        <Link to={home} onClick={onNavigate} aria-label={`${area} home`} className="flex min-w-0 items-center gap-2.5">
+          {settings['general.logo_url'] ? <Logo inverted className={rail ? 'max-w-11' : undefined} /> : (
+            <>
+              <img src="/images/logo-white-transparent.svg" alt="" className="size-10 shrink-0 object-contain" />
+              {rail ? null : <span className="min-w-0 truncate text-xl font-semibold tracking-tight text-white">{settings['general.platform_name']}</span>}
+            </>
+          )}
         </Link>
       </div>
       <div className={cn('shrink-0 pb-2', rail ? 'flex justify-center' : 'px-3')}>
         <SidebarSwitcher {...switcher} rail={rail} />
       </div>
       {action ? <div className={cn('shrink-0 pb-1', rail ? 'flex justify-center' : 'px-3')}>{action(!!rail)}</div> : null}
-      <nav className={cn('flex-1 overflow-y-auto pb-4', rail ? 'px-2' : 'px-3')} aria-label={area}>
+      <nav className={cn('workspace-navigation min-h-0 flex-1 overflow-y-auto pb-4', rail ? 'px-2' : 'px-3')} aria-label={area}>
         {groups.map((g, i) => {
           const holdsActive = !!active && active.group.title === g.title
           const open = rail || !g.title || holdsActive || !closed.includes(g.title)
@@ -102,7 +110,7 @@ function SideNav({ area, home, groups, counts, active, switcher, action, rail, o
               {g.title && !rail ? (
                 <button
                   type="button"
-                  className="flex w-full items-center gap-1 rounded px-3 pb-1.5 text-xs font-medium text-nav-text/60 transition-colors duration-150 hover:text-nav-text disabled:cursor-default disabled:hover:text-nav-text/60"
+                  className="workspace-nav-heading flex min-h-10 w-full items-center gap-1 rounded px-3 pb-1.5 text-xs font-medium text-nav-text/80 transition-colors duration-150 hover:text-nav-text disabled:cursor-default"
                   aria-expanded={open}
                   aria-controls={id}
                   disabled={holdsActive}
@@ -113,9 +121,9 @@ function SideNav({ area, home, groups, counts, active, switcher, action, rail, o
                 </button>
               ) : null}
               <div id={id} className={cn('grid transition-[grid-template-rows] duration-200 motion-reduce:transition-none', open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}>
-                <ul className={cn('grid min-h-0 gap-0.5 overflow-hidden', rail && 'justify-center')} inert={!open || undefined}>
+                <ul className={cn('grid min-h-0 min-w-0 gap-0.5 overflow-hidden', rail && 'justify-center')} inert={!open || undefined}>
                   {g.entries.map((e) => (
-                    <li key={e.label}>
+                    <li key={e.label} className="min-w-0">
                       <EntryLink entry={e} counts={counts} isActive={active?.entry === e} rail={rail} onNavigate={onNavigate} />
                     </li>
                   ))}
@@ -181,37 +189,38 @@ export function WorkspaceLayout({
   const nav = { area, home, groups, counts, active, switcher, action }
 
   return (
-    <div className={cn('min-h-dvh lg:grid', rail ? 'lg:grid-cols-[72px_1fr]' : 'lg:grid-cols-[256px_1fr]')} style={style}>
+    <div className={cn('workspace-shell min-h-dvh lg:grid', rail ? 'lg:grid-cols-[88px_1fr]' : 'lg:grid-cols-[272px_1fr]')} style={style}>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2 focus:shadow">
         Skip to content
       </a>
-      <div className="hidden bg-nav lg:block">
-        <aside className="vt-sidebar sticky top-0 h-dvh">
+      <div className="workspace-sidebar-column hidden min-w-0 lg:block">
+        <aside className="workspace-sidebar-frame vt-sidebar sticky top-4 h-[calc(100dvh-32px)]">
           <SideNav {...nav} rail={rail} onRail={() => setRail(!rail)} />
         </aside>
       </div>
       <Dialog open={open} onOpenChange={setOpen}>
         {/* the pop-up menu renders in a portal, outside the root above: carry the branding over */}
-        <MenuPanel title={`${area} menu`} style={style} className="h-[min(680px,calc(100dvh-80px))] border-nav bg-nav">
+        <MenuPanel title={`${area} menu`} style={style} className="workspace-mobile-menu h-[min(680px,calc(100dvh-100px))] border-nav bg-nav">
           <SideNav {...nav} onNavigate={() => setOpen(false)} />
         </MenuPanel>
       </Dialog>
       {search ? (
         <Dialog open={searching} onOpenChange={setSearching}>
-          <DialogContent title="Search" className="top-4 translate-y-0 overflow-visible sm:top-24">
+          <DialogContent title="Search" className="workspace-search-dialog top-4 translate-y-0 sm:top-24">
             {search({ autoFocus: true, shortcut: false, onDone: () => setSearching(false) })}
           </DialogContent>
         </Dialog>
       ) : null}
 
-      <div className="relative isolate flex min-w-0 flex-col">
-        <Backdrop key={art} variant={art} height={460} className="animate-fade-in" />
-        <header className="vt-header sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-border bg-surface/90 px-4 backdrop-blur-md sm:px-6">
+      <div className="workspace-body relative isolate flex min-w-0 flex-col">
+        <Backdrop key={art} variant={art} height={560} className="workspace-art animate-fade-in" />
+        <header className="workspace-header vt-header sticky top-3 z-30 flex h-16 items-center gap-2 border px-3 sm:top-4 sm:px-5">
           <Button variant="ghost" size="icon" className="-ml-2 lg:hidden" aria-label="Open menu" onClick={() => setOpen(true)}>
             <MenuIcon />
           </Button>
-          <div className="hidden min-w-0 max-w-md flex-1 sm:block">{search?.({ onHidden: () => setSearching(true) })}</div>
-          <div className="ml-auto flex items-center gap-1">
+          <span className="min-w-0 truncate text-sm font-semibold sm:hidden">{area}</span>
+          <div className="workspace-header-search hidden min-w-0 max-w-lg flex-1 sm:block">{search?.({ onHidden: () => setSearching(true) })}</div>
+          <div className="workspace-header-actions ml-auto flex items-center gap-1">
             {search ? (
               <Button variant="ghost" size="icon" className="sm:hidden" aria-label="Search" onClick={() => setSearching(true)}>
                 <Search />
@@ -222,7 +231,7 @@ export function WorkspaceLayout({
             <UserMenu />
           </div>
         </header>
-        <main id="main" className="page-width relative flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main id="main" className="workspace-main page-width relative flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           {active && !active.exact && active.leaf.to !== home ? <Crumbs area={area} home={home} active={active} /> : null}
           {active?.exact && active.entry.children ? <NavTabs entry={active.entry} counts={counts} /> : null}
           {content ?? <Outlet />}

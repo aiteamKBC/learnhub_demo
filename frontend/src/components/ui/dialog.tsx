@@ -29,7 +29,7 @@ export function DialogContent({ title, description, children, className, bodyCla
       <D.Overlay className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
       <D.Content
         className={cn(
-          'fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-24px)] w-[calc(100vw-24px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-lg focus:outline-none sm:max-h-[calc(100dvh-48px)] sm:w-[calc(100vw-48px)]',
+          'menu-surface fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-24px)] w-[calc(100vw-24px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-lg focus:outline-none sm:max-h-[calc(100dvh-48px)] sm:w-[calc(100vw-48px)]',
           'animate-pop-in data-[state=closed]:animate-pop-out',
           SIZES[size],
           className,
@@ -40,7 +40,7 @@ export function DialogContent({ title, description, children, className, bodyCla
             <D.Title className="text-base font-semibold text-balance">{title}</D.Title>
             {description ? <D.Description className="mt-1 text-sm text-muted">{description}</D.Description> : <D.Description className="sr-only">{title}</D.Description>}
           </div>
-          <D.Close className="-m-1 shrink-0 rounded-md p-1.5 text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-text focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:outline-none" aria-label="Close">
+          <D.Close className="-m-1 flex size-10 shrink-0 items-center justify-center rounded-md text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-text focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:outline-none" aria-label="Close">
             <X className="size-5" />
           </D.Close>
         </div>

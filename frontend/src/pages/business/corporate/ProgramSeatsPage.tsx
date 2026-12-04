@@ -79,7 +79,7 @@ function LineCard({ line, selected, onSelect }: { line: SeatLine; selected: bool
           </span>
         ) : null}
       </span>
-      <Progress value={line.seats ? Math.round((line.used / line.seats) * 100) : 0} label={`${line.used} of ${line.seats} seats taken`} />
+      <Progress title="Seats taken" value={line.seats ? Math.round((line.used / line.seats) * 100) : 0} label={`${line.used} of ${line.seats} seats taken`} />
       <span className="flex justify-between text-sm">
         <span className="text-muted">
           {line.used} of {line.seats} taken

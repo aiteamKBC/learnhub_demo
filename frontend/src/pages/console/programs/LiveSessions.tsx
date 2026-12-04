@@ -86,8 +86,8 @@ export function useRecordingUpload(kind: LiveKind) {
       <input ref={input} type="file" accept="video/*" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => void onFile(e.target.files?.[0])} />
       {progress !== null ? (
         <div className="grid gap-1" role="status" aria-live="polite">
-          <p className="text-xs text-muted">Uploading the recording… {progress}%</p>
-          <Progress value={progress} label="Upload progress" />
+          <p className="text-xs text-muted">Uploading the recording…</p>
+          <Progress title="Upload progress" value={progress} label="Upload progress" />
         </div>
       ) : null}
     </>

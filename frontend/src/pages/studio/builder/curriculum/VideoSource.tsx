@@ -139,9 +139,8 @@ export function VideoSource({ courseId, lecture, readOnly, onDirty }: { courseId
         <div className="animate-reveal rounded-lg border border-border bg-surface-2/50 p-3" aria-live="polite">
           <div className="mb-2 flex items-center justify-between gap-3 text-[13px]">
             <span className="min-w-0 truncate">Uploading {up.name} · {fileSize(up.size)}</span>
-            <span className="shrink-0 tabular text-muted">{up.pct}%</span>
           </div>
-          <Progress value={up.pct} label={`Uploading ${up.name}`} />
+          <Progress title="Upload progress" value={up.pct} label={`Uploading ${up.name}`} />
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-muted">Keep this window open until the upload finishes.</p>
             <Button type="button" size="sm" variant="ghost" onClick={() => abort.current?.abort()}>Cancel upload</Button>
@@ -195,7 +194,7 @@ export function VideoSource({ courseId, lecture, readOnly, onDirty }: { courseId
               <Button type="button" size="icon-sm" variant="ghost" aria-label="Remove the video from this lesson" loading={updateLecture.isPending && updateLecture.variables?.body.video_id === null} onClick={removeVideo}><Trash2 /></Button>
             )}
           </div>
-          {['ready', 'failed'].includes(media.status) ? null : <Progress value={Math.max(4, media.encode_progress)} className="rounded-none" label="Processing" />}
+          {['ready', 'failed'].includes(media.status) ? null : <Progress title="Processing" className="px-3 pb-3" value={Math.max(4, media.encode_progress)} label="Processing" />}
           {media.preview_url ? (
             <div className="aspect-video bg-black">
               <iframe ref={frame} src={media.preview_url} title={`Preview of ${lecture.title}`} className="size-full" allow="encrypted-media; picture-in-picture; fullscreen" loading="lazy" />

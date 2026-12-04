@@ -158,7 +158,7 @@ function Attendees({ b, admin }: { b: LiveBooking; admin: boolean }) {
           {taken} of {b.approved_seats} places named
         </span>
       </div>
-      <Progress value={b.approved_seats ? (taken / b.approved_seats) * 100 : 0} label={`${taken} of ${b.approved_seats} places named`} />
+      <Progress title="Places named" value={b.approved_seats ? (taken / b.approved_seats) * 100 : 0} label={`${taken} of ${b.approved_seats} places named`} />
       {!NAMEABLE.includes(b.status) ? <p className="text-sm text-muted">You can name your people once the booking is paid.</p> : null}
       <QueryBlock query={q} rows={2}>
         {(rows) =>

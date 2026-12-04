@@ -93,7 +93,7 @@ function Player({ v }: { v: ReviewVersion }) {
   }
   if (!play) {
     return (
-      <button type="button" onClick={() => setPlay(true)} className="group relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br from-[#1e1b4b] to-[#312e81] text-white focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
+      <button type="button" onClick={() => setPlay(true)} className="group relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br from-[var(--brand-ink)] to-[var(--brand-petrol)] text-white focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
         <span className="absolute top-3 left-3 rounded bg-white/15 px-2 py-0.5 text-[11px]">Course intro</span>
         <span className="flex size-14 items-center justify-center rounded-full bg-white/20 transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none"><PlayCircle className="size-8" aria-hidden /></span>
         <span className="sr-only">Play the preview video</span>
@@ -310,7 +310,7 @@ function Decision({ v }: { v: ReviewVersion }) {
         <h3 className="flex items-center gap-2 font-semibold"><ClipboardCheck className="size-4 text-primary" aria-hidden /> Review decision</h3>
         {!open ? <p className="mt-2 text-[13px] text-muted">This version has already been decided. Its status is shown above.</p> : null}
         <div className="mt-3 grid gap-2">
-          <Button className="bg-success text-white hover:bg-success/90" disabled={!open || !ready} loading={decide.isPending && decide.variables?.decision === 'approve'} onClick={() => run('approve', notes.trim())}>
+          <Button className="bg-success text-on-success hover:bg-success/90" disabled={!open || !ready} loading={decide.isPending && decide.variables?.decision === 'approve'} onClick={() => run('approve', notes.trim())}>
             <CheckCircle2 /> Approve {what}
           </Button>
           <Button variant="soft" disabled={!open} loading={decide.isPending && decide.variables?.decision === 'request-changes'} onClick={() => (notes.trim() ? run('request-changes', notes.trim()) : (setNoteError('Write in the review notes what the instructor should change.'), document.getElementById('review-notes')?.focus()))}>
@@ -386,7 +386,7 @@ function TemplateReview({ id }: { id: string }) {
           <h3 className="flex items-center gap-2 font-semibold"><ClipboardCheck className="size-4 text-primary" aria-hidden /> Review decision</h3>
           {pending ? <p className="mt-2 text-[13px] text-muted">Approved templates can be chosen for any course.</p> : <p className="mt-2 text-[13px] text-muted">This template has already been decided.</p>}
           <div className="mt-3 grid gap-2">
-            <Button className="bg-success text-white hover:bg-success/90" disabled={!pending} loading={decide.isPending && decide.variables?.approve} onClick={() => decide.mutate({ templateId: t.id, approve: true }, { onSuccess: () => toast.success('Template approved'), onError: (e) => toast.error((e as Error).message) })}>
+            <Button className="bg-success text-on-success hover:bg-success/90" disabled={!pending} loading={decide.isPending && decide.variables?.approve} onClick={() => decide.mutate({ templateId: t.id, approve: true }, { onSuccess: () => toast.success('Template approved'), onError: (e) => toast.error((e as Error).message) })}>
               <CheckCircle2 /> Approve template
             </Button>
             <Button variant="secondary" className="border-danger/40 text-danger hover:bg-danger-soft" disabled={!pending} onClick={() => setReject(true)}>

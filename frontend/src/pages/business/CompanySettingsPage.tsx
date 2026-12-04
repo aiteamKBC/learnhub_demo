@@ -14,7 +14,7 @@ import { brandStyle, contrast, HEX } from '@/features/org/branding'
 import { SavedTick } from '@/features/org/ui'
 import { useUnsavedChanges } from '@/lib/unsaved'
 
-/** Native colour picker + hex text box, kept in step. Empty means "use LearnHub's". */
+/** Native colour picker + hex text box, kept in step. Empty means "use Learnova's". */
 function ColourField({ label, hint, value, onChange, disabled }: { label: string; hint: string; value: string; onChange: (v: string) => void; disabled?: boolean }) {
   const [text, setText] = useState(value)
   useEffect(() => setText(value), [value])
@@ -26,7 +26,7 @@ function ColourField({ label, hint, value, onChange, disabled }: { label: string
           <input
             type="color"
             aria-label={`${label}: colour picker`}
-            value={HEX.test(value) ? value : '#7c3aed'}
+            value={HEX.test(value) ? value : '#176b68'}
             disabled={disabled}
             onChange={(e) => onChange(e.target.value)}
             className="h-10 w-12 shrink-0 cursor-pointer rounded-md border border-border bg-surface p-1 disabled:cursor-not-allowed"

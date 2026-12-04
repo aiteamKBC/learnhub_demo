@@ -419,7 +419,7 @@ export function InventoryTab() {
                     <p className="min-w-0 font-medium break-words">{g.course_title}</p>
                     <Badge tone="outline">{DELIVERY_LABEL[g.delivery_type] ?? g.delivery_type}</Badge>
                   </div>
-                  <Progress value={g.purchased ? Math.round((g.allocated / g.purchased) * 100) : 0} label={`${g.allocated} of ${g.purchased} seats given`} />
+                  <Progress title="Seats allocated" value={g.purchased ? Math.round((g.allocated / g.purchased) * 100) : 0} label={`${g.allocated} of ${g.purchased} seats given`} />
                   <dl className="grid grid-cols-3 text-center text-xs">
                     {[
                       ['Bought', g.purchased],

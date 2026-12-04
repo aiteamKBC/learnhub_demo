@@ -6,7 +6,7 @@ import type { ButtonHTMLAttributes } from 'react'
 import { cn } from '@/lib/cn'
 
 const buttonVariants = cva(
-  'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium transition-[color,background-color,border-color,box-shadow,transform] duration-150 select-none active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0',
+  'ui-button inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium transition-[color,background-color,border-color,box-shadow,transform] duration-800 select-none active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
@@ -14,7 +14,7 @@ const buttonVariants = cva(
         secondary: 'border border-border bg-surface text-text shadow-sm hover:bg-surface-2',
         soft: 'bg-primary-soft text-primary-soft-text hover:bg-primary-soft/70',
         ghost: 'text-muted hover:bg-surface-2 hover:text-text',
-        danger: 'bg-danger text-white shadow-sm hover:bg-danger/90',
+        danger: 'bg-danger text-on-danger shadow-sm hover:bg-danger/90',
         link: 'h-auto px-0 text-primary underline-offset-4 hover:underline',
       },
       size: {

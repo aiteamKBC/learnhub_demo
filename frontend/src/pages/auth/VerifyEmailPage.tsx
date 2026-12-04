@@ -7,10 +7,10 @@ import { useMe, useVerifyEmail } from '@/features/identity/auth'
 import { useVisibility } from '@/features/identity/visibility'
 import { pendingInvite } from '@/lib/next'
 
-import { AuthShell } from './AuthShell'
+import { LoginShell } from './LoginShell'
 import { Link } from '@/lib/router'
 
-/** The link in the confirmation email lands here; the key is sent to allauth once. */
+/** The confirmation link opens here; the user submits the key to allauth. */
 export function VerifyEmailPage() {
   const { key = '' } = useParams()
   const verify = useVerifyEmail()
@@ -21,17 +21,22 @@ export function VerifyEmailPage() {
   const { company, manages } = useVisibility()
   const home = company ? (manages.length ? '/business' : '/business/start') : '/learn'
   const homeLabel = company ? (manages.length ? 'Open your workspace' : 'Set up your company') : 'Start learning'
+  const title = verify.isPending ? 'Confirming your email' : verify.isSuccess ? 'Email confirmed' : verify.isError && me ? 'You’re already logged in' : verify.isError ? 'Check your email link' : 'Confirm your email'
+  const subtitle = verify.isPending ? 'Please wait while we confirm your email address.' : verify.isSuccess ? 'Your account is ready for its next chapter.' : verify.isError && me ? 'Continue to your account below.' : verify.isError ? 'We can help you get back on track.' : 'One final step to finish setting up your account.'
 
   return (
-    <AuthShell title={verify.isPending ? 'Confirming your email' : verify.isSuccess ? 'Email confirmed' : 'Confirm your email'}>
-      <div className="rounded-lg border border-border bg-surface p-6 text-center shadow-sm">
+    <LoginShell verification title={title} subtitle={subtitle}>
+      <div className="login-verification" aria-busy={verify.isPending}>
         {verify.isPending ? (
-          <Loader2 className="mx-auto size-8 animate-spin text-primary" />
+          <div role="status">
+            <span className="login-verification-icon"><Loader2 className="animate-spin" aria-hidden /></span>
+            <p className="mt-4 text-sm text-muted">Confirming your email address…</p>
+          </div>
         ) : verify.isSuccess ? (
           <>
-            <CheckCircle2 className="mx-auto size-10 text-success" />
+            <span className="login-verification-icon" data-state="success"><CheckCircle2 aria-hidden /></span>
             <p className="mt-3 font-medium">Your email is confirmed.</p>
-            <Button className="mt-5" asChild>
+            <Button size="lg" className="login-submit mt-6 w-full" asChild>
               {invite ? (
                 <Link to={verify.data ? invite : `/login?next=${encodeURIComponent(invite)}`}>Continue to your invitation</Link>
               ) : (
@@ -43,30 +48,29 @@ export function VerifyEmailPage() {
           <>
             {verify.isError && me ? (
               <>
-                <CheckCircle2 className="mx-auto size-10 text-success" />
+                <span className="login-verification-icon" data-state="success"><CheckCircle2 aria-hidden /></span>
                 <p className="mt-3 font-medium">You’re already logged in.</p>
                 {invite ? <p className="mt-2 text-sm text-muted">Continue to your invitation and we’ll finish joining you.</p> : null}
-                <Button className="mt-5 w-full" asChild>
+                <Button size="lg" className="login-submit mt-6 w-full" asChild>
                   <Link to={invite ?? home}>{invite ? 'Continue to your invitation' : company ? homeLabel : 'Go to My learning'}</Link>
                 </Button>
               </>
             ) : verify.isError ? (
               <>
-                <XCircle className="mx-auto size-10 text-danger" />
+                <span className="login-verification-icon" data-state="error"><XCircle aria-hidden /></span>
                 <p className="mt-3 font-medium">This link has expired or was already used.</p>
                 <p className="mt-2 text-sm text-muted">If you've confirmed your email already, just log in. If not, log in with the password you chose and we'll send you a fresh link.</p>
                 <div className="mt-5 grid gap-2">
-                  <Button variant="secondary" asChild>
+                  <Button size="lg" className="login-submit w-full" asChild>
                     <Link to={`/login${inviteNext}`}>Log in to continue</Link>
                   </Button>
                 </div>
               </>
             ) : (
               <>
-                <MailCheck className="mx-auto size-10 text-primary" />
-                <p className="mt-3 font-medium">Confirm your email address</p>
-                <p className="mt-2 text-sm text-muted">One click confirms this email address and finishes setting up your account.</p>
-                <Button className="mt-5 w-full" onClick={() => verify.mutate(key)}>
+                <span className="login-verification-icon"><MailCheck aria-hidden /></span>
+                <p className="mt-4 text-sm text-muted">One click confirms this email address and finishes setting up your account.</p>
+                <Button size="lg" className="login-submit mt-6 w-full" onClick={() => verify.mutate(key)}>
                   Confirm email address
                 </Button>
               </>
@@ -74,6 +78,6 @@ export function VerifyEmailPage() {
           </>
         )}
       </div>
-    </AuthShell>
+    </LoginShell>
   )
 }

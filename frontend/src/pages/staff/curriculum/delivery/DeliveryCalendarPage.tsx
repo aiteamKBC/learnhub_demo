@@ -6,8 +6,8 @@ import { BackLink } from '@/components/layout/BackLink'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { NativeSelect } from '@/components/ui/input'
 import { EmptyState, ErrorState, PageHeader } from '@/components/ui/misc'
+import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Toolbar } from '@/features/console/money-ui'
@@ -92,22 +92,26 @@ export function DeliveryCalendarPage() {
       note={tutor ? <span>Workshops are hidden while a tutor is picked.</span> : null}
       filters={
         <>
-          <NativeSelect aria-label="Filter by cohort" value={cohort} onChange={(e) => setCohort(e.target.value)} className="w-auto max-w-[14rem]">
-            <option value="">Every cohort</option>
-            {(cohorts.data?.pages[0]?.items ?? []).map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name} · {c.programme_title}
-              </option>
-            ))}
-          </NativeSelect>
-          <NativeSelect aria-label="Filter by tutor" value={tutor} onChange={(e) => setTutor(e.target.value)} className="w-auto max-w-[12rem]">
-            <option value="">Every tutor</option>
-            {(tutors.data ?? []).map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </NativeSelect>
+          <Select
+            aria-label="Filter by cohort"
+            value={cohort}
+            onValueChange={setCohort}
+            className="w-auto max-w-[14rem]"
+            options={[
+              { value: '', label: 'Every cohort' },
+              ...(cohorts.data?.pages[0]?.items ?? []).map((c) => ({ value: c.id, label: `${c.name} · ${c.programme_title}` })),
+            ]}
+          />
+          <Select
+            aria-label="Filter by tutor"
+            value={tutor}
+            onValueChange={setTutor}
+            className="w-auto max-w-[12rem]"
+            options={[
+              { value: '', label: 'Every tutor' },
+              ...(tutors.data ?? []).map((t) => ({ value: t.id, label: t.name })),
+            ]}
+          />
         </>
       }
     />

@@ -5,6 +5,8 @@ import { cn } from '@/lib/cn'
 import { safeNext } from '@/lib/next'
 import { Link } from '@/lib/router'
 
+import './audience-switch.css'
+
 export type Audience = 'learner' | 'org'
 
 /** Who is signing in: `?as=org` is an organisation (company managers and admins), anything
@@ -26,7 +28,7 @@ const OPTIONS = [
 ] as const
 
 /** Two-way switch at the top of the log-in and sign-up pages. Links, so the choice lives in the
- * URL and the header's "For organisations" button can open the right side directly. */
+ * URL and the header's log-in menu can open the right side directly. */
 export function AudienceSwitch({ path }: { path: '/login' | '/signup' }) {
   const [params] = useSearchParams()
   const { audience } = useAudience()
@@ -39,7 +41,7 @@ export function AudienceSwitch({ path }: { path: '/login' | '/signup' }) {
     return s ? `${path}?${s}` : path
   }
   return (
-    <nav aria-label={path === '/login' ? 'Log in as' : 'Sign up as'} className="mb-8 grid grid-cols-2 gap-1 rounded-lg border border-border bg-surface-2/70 p-1">
+    <nav aria-label={path === '/login' ? 'Log in as' : 'Sign up as'} data-audience={audience} className="audience-switch relative isolate mb-8 grid grid-cols-2 gap-1 rounded-lg border border-border bg-surface-2/70 p-1">
       {OPTIONS.map(({ value, label, Icon }) => {
         const active = audience === value
         return (
@@ -47,10 +49,12 @@ export function AudienceSwitch({ path }: { path: '/login' | '/signup' }) {
             key={value}
             to={href(value)}
             replace
+            viewTransition={false}
+            preventScrollReset
             aria-current={active ? 'page' : undefined}
             className={cn(
-              'flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-[color,background-color,box-shadow] duration-200 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none',
-              active ? 'bg-primary-soft text-primary-soft-text shadow-sm' : 'text-muted hover:bg-surface hover:text-text',
+              'relative flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none',
+              active ? 'text-primary-soft-text' : 'text-muted hover:bg-surface/50 hover:text-text',
             )}
           >
             <Icon className="size-4" aria-hidden />

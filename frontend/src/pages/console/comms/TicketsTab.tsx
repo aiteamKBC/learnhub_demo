@@ -46,7 +46,7 @@ function Kpis({ onCreate }: { onCreate: () => void }) {
         <StatCard label="Resolved (this month)" value={r.value} icon={<CheckCircle2 />} tone="success" trend={r.change_pct == null ? undefined : { value: `${Math.abs(r.change_pct)}%`, up: r.change_pct >= 0 }} hint={r.change_pct == null ? 'no earlier data' : 'vs last month'} />
         <StatCard label="Avg. first response" value={minutes(now)} icon={<Timer />} trend={change == null ? undefined : { value: `${Math.abs(change)}%`, up: change >= 0, good: change <= 0 }} hint={change == null ? 'this month' : 'vs last month'} />
       </div>
-      <Button size="lg" className="self-start xl:self-center" onClick={onCreate}>
+      <Button size="lg" className="self-start" onClick={onCreate}>
         <Plus /> Create support ticket
       </Button>
     </div>

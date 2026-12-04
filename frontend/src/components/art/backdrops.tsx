@@ -1,5 +1,5 @@
 /**
- * LearnHub page artwork. Every page gets its own backdrop instead of a flat colour:
+ * Learnova page artwork. Every page gets its own backdrop instead of a flat colour:
  * generated SVG drawn from the theme tokens, so it follows light / dark mode, stays
  * sharp at any size and costs a few KB. The shapes are seeded, so the same page
  * always gets the same picture (no layout shift, no flicker).
@@ -287,8 +287,8 @@ const Aurora = memo(function Aurora({ onDark }: { onDark?: boolean }) {
   return (
     <Svg>
       <Glow id={`${id}a`} cx={1100} cy={120} r={560} color="var(--primary)" opacity={onDark ? 0.75 : 0.22} />
-      <Glow id={`${id}b`} cx={420} cy={600} r={480} color="var(--chart-5)" opacity={onDark ? 0.35 : 0.12} />
-      <Glow id={`${id}c`} cx={1450} cy={560} r={360} color="#ec4899" opacity={onDark ? 0.3 : 0.08} />
+      <Glow id={`${id}b`} cx={420} cy={600} r={480} color="var(--brand-mint)" opacity={onDark ? 0.35 : 0.12} />
+      <Glow id={`${id}c`} cx={1450} cy={560} r={360} color="var(--brand-mint)" opacity={onDark ? 0.3 : 0.08} />
       <g fill="none" stroke={stroke} strokeOpacity={onDark ? 0.22 : 0.18} strokeWidth="1.5">
         {shapes.map((s, i) =>
           s.k === 0 ? (
@@ -321,8 +321,8 @@ const Ribbons = memo(function Ribbons() {
           <stop offset="1" stopColor="var(--chart-5)" stopOpacity="0.12" />
         </linearGradient>
         <linearGradient id={`${id}s`} x1="0" x2="1">
-          <stop offset="0" stopColor="#ec4899" stopOpacity="0" />
-          <stop offset="0.6" stopColor="#ec4899" stopOpacity="0.14" />
+          <stop offset="0" stopColor="var(--brand-mint)" stopOpacity="0" />
+          <stop offset="0.6" stopColor="var(--brand-mint)" stopOpacity="0.14" />
           <stop offset="1" stopColor="var(--primary)" stopOpacity="0.08" />
         </linearGradient>
       </defs>
@@ -337,7 +337,7 @@ const Ribbons = memo(function Ribbons() {
 const Confetti = memo(function Confetti() {
   const id = useId()
   const r = rng(99)
-  const colors = ['var(--primary)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)', '#ec4899']
+  const colors = ['var(--primary)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)', 'var(--brand-mint)']
   const bits = Array.from({ length: 70 }, () => {
     const a = r() * Math.PI - Math.PI // upper half burst from the centre top
     const d = 120 + r() * 640

@@ -213,7 +213,7 @@ function Reviews({ course }: { course: Detail }) {
                 return (
                   <div key={star} className="flex items-center gap-3 text-xs">
                     <span className="w-10 text-muted">{star} star</span>
-                    <Progress value={p} tone="warning" className="h-2" label={`${star} star ratings`} />
+                    <Progress showLabel={false} value={p} label={`${star} star ratings`} />
                     <span className="w-9 text-right text-muted tabular">{Math.round(p)}%</span>
                   </div>
                 )
@@ -320,7 +320,6 @@ function BuyBox({ course, onPreview }: { course: Detail; onPreview?: () => void 
           <>
             <p className="text-sm font-medium">You're enrolled</p>
             <Progress value={v.progress_pct ?? 0} className="mt-3" label="Course progress" />
-            <p className="mt-2 text-xs text-muted">{Math.round(v.progress_pct ?? 0)}% complete</p>
             <Button size="lg" className="mt-4 w-full" asChild>
               <Link to={`/learn/${course.slug}`}>
                 <PlayCircle /> {(v.progress_pct ?? 0) > 0 ? 'Continue learning' : 'Start learning'}

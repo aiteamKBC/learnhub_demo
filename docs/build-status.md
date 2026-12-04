@@ -2,6 +2,48 @@
 
 Maintained by Claude Code (`/status`) and read by the planner session. Newest milestone first.
 
+## Compact learning progress (2026-12-04)
+
+- Replaced width-scaled progress labels and tracks with consistent 12 px text and 6 px tracks. Reduced the current-course thumbnail, heading, button and spacing, and capped its progress bar at 448 px.
+- Verified: TypeScript, oxlint and production build pass. Isolated browser previews of the real learning page with fixture query data pass at 320, 390, 768, 1024, 1440 and 1920 px without horizontal overflow or page errors. Reviewed desktop, mobile and dark mobile screenshots in `shots/compact-progress-*.png`.
+
+## Company setup centring and header logo (2026-12-04)
+
+- Centred the complete setup heading and form in a single 672 px column, vertically centred when viewport height permits. Replaced the setup header's text fallback with the same graphic logo used in the marketplace header.
+- Verified: TypeScript and oxlint pass. Browser checks confirm horizontal/vertical centring, loaded logo and no horizontal overflow for steps 1 and 5 at 320, 390, 1024 and 1440 px, plus a dark mobile preview. No company writes were made. Screenshots: `shots/company-centred-*.png`.
+
+## Email confirmation matches login (2026-12-04)
+
+- Replaced the email-confirmation page's split showcase layout with the shared login shell: centred glass card, aurora artwork, login typography and pill buttons. Added themed status icons and readable pending feedback for confirmation, success, expired-link and already-signed-in states.
+- Existing confirmation submission, invitation continuation, login fallback and company/learner destinations are preserved.
+- Verified: TypeScript, oxlint, production build and whitespace checks pass. Browser checks cover light/dark at 320, 390 and 1440 px, pending and result states, expired links, signed-in fallback, invitations and company continuation with no page errors. Confirmation POSTs and identity responses were intercepted; no real accounts were changed. Screenshots: `shots/verify-email-*.png`.
+
+## Public header declutter (2026-12-04)
+
+- Currency menus now cap their height at 288 px (or the available viewport space) with internal scrolling. The thin scrollbar uses a translucent theme-aware thumb and transparent track to match the glass surface. Verified real currency-list overflow and wheel scrolling on the hero, scrolled light/dark views and mobile; TypeScript and oxlint pass. Screenshots: `shots/currency-menu-*.png`.
+- Reduced signed-in header actions to search, cart, notifications and the account avatar. Moved workspace switching, currency and appearance into account submenus; visitors get a single display-preferences menu. Added space between the remaining actions.
+- Reused existing workspace targets, currency persistence and theme controls. Workspace and setup headers retain their full account trigger.
+- Verified: TypeScript, oxlint and production build pass. Isolated Playwright checks cover signed-in and guest layouts at 320, 390, 768, 1024 and 1440 px, submenu keyboard access, currency selection, dark appearance, search and horizontal overflow, with no page errors. API responses and preference writes were intercepted. Screenshots: `shots/header-{signed-in,guest}-*.png`.
+
+## System-wide petrol and mint identity (2026-12-04)
+
+- Promoted the new identity to global light/dark tokens, including surfaces, borders, text, primary actions, workspace navigation, charts, shadows and browser theme colour. Removed duplicate homepage/login palettes so portalled menus and other routes inherit the same identity.
+- Replaced hard-coded purple in authentication artwork, course fallback gradients, approval video previews, company colour-picker defaults, lesson code blocks and the SVG favicon. Updated certificate defaults in the frontend and backend to petrol/mint, then regenerated the API types from the local OpenAPI export. Custom company and certificate colours remain supported.
+- Verified: TypeScript/production build, oxlint, whitespace checks and static colour audit. Loaded design, signup, login, catalogue, plans and password-reset screens in light/dark at 1440 and 360 px; no rendered purple, horizontal overflow or runtime errors. Portal selection colours match the global theme. Primary-button, active-sidebar and soft-panel text contrast exceeds 4.5:1 in both themes.
+- Backend checks confirmed certificate service/schema defaults agree and custom colours are preserved, with database access explicitly blocked. Python syntax passes; ruff is unavailable in the environment. Screenshots: `shots/identity-*`.
+
+## Login reference redesign (2026-12-04)
+
+- Added a centred glass sign-in card, two-line welcome heading, aurora background, icon fields and pill-shaped button, following the supplied reference and the homepage petrol/mint identity in light and dark mode. MFA uses the same new login shell.
+- The button moves within its track with a mouse while either field is empty, centres when both are filled, and stays still for keyboard focus, touch and reduced motion. Existing audience selection, social providers, registration settings, account switching and redirects remain connected to the existing authentication hooks.
+- Verified: TypeScript/production build and oxlint pass. Browser checks cover light/dark at 360, 390, 768 and 1366 px without horizontal overflow; pointer interaction, password visibility, keyboard submission, error rendering, organisation/next links, MFA/back and touch/reduced-motion behaviour pass with no page errors. Authentication POST responses were intercepted for UI checks; no real sign-in or account changes were made. Screenshots: `shots/login-{light,dark}-{desktop,mobile}.png`.
+
+## Homepage alignment and consistent cards (2026-12-04)
+
+- Unified the header, hero content, sections, subscription panel, signup banner and footer on the same responsive content width and side margins.
+- Shared section heading sizes and panel padding; aligned course titles and prices within each row, allowed metadata to wrap, and matched loading cards to the homepage card styling.
+- Verified: production build (including TypeScript), oxlint and `git diff --check` pass. Read-only browser checks pass at 320, 390, 727, 1024, 1440 and 1920 px in light and dark mode: matching content edges, no horizontal overflow, consistent headings and card rows. Animated scrolling and catalogue navigation pass without runtime errors.
+
 ## M40 Private intakes for businesses (2026-12-03; tests written, not run)
 
 Brief `docs/milestones/M40-private-intakes.md`, plan `docs/features/live-intakes-v1/plan.md` (L5, L9).

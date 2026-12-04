@@ -47,14 +47,9 @@ export function PersonCell({ name, email, extra }: { name: string; email: string
   )
 }
 
-/** "68%" with a small bar that fills in. */
+/** The shared labelled progress bar, sized for a table cell. */
 export function ProgressCell({ value }: { value: number }) {
-  return (
-    <div className="flex items-center gap-2">
-      <span className="w-9 text-right text-xs tabular">{Math.round(value)}%</span>
-      <Progress value={value} className="w-20" label={`${Math.round(value)}% average progress`} />
-    </div>
-  )
+  return <Progress value={value} title="Avg. progress" className="w-40" label={`${Math.round(value)}% average progress`} />
 }
 
 export const personStatus = (s: string) => ({ active: 'Active', suspended: 'Suspended', deleted: 'Deleted', approved: 'Active', pending: 'Applied', rejected: 'Rejected' })[s] ?? s

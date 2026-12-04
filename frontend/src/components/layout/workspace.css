@@ -1,0 +1,333 @@
+/* Shared by every staff area, company workspace and instructor studio.
+   All colours follow the platform tokens, including company branding. */
+.workspace-shell {
+  background: var(--background);
+}
+
+.workspace-sidebar-column {
+  padding: 16px 0 16px 16px;
+}
+
+.workspace-sidebar-frame,
+.workspace-mobile-menu {
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--nav-text) 16%, transparent);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow);
+}
+
+.workspace-sidebar {
+  background-image: radial-gradient(ellipse at 0 0, color-mix(in srgb, var(--nav-active) 24%, transparent), transparent 65%);
+}
+
+.workspace-brand {
+  height: 88px;
+}
+
+.workspace-sidebar [aria-label$='switch area'] {
+  min-height: 56px;
+  border: 1px solid color-mix(in srgb, var(--nav-text) 16%, transparent);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--nav-text) 7%, transparent);
+}
+
+.workspace-sidebar[data-rail='true'] [aria-label$='switch area'] {
+  min-height: 44px;
+}
+
+.workspace-navigation {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--nav-text) 32%, transparent) transparent;
+  scrollbar-gutter: stable;
+}
+
+.workspace-nav-link {
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+}
+
+.workspace-nav-link svg {
+  opacity: .8;
+}
+
+.workspace-nav-link[aria-current='page'] {
+  border-color: color-mix(in srgb, var(--nav-text-active) 20%, transparent);
+  background-image: linear-gradient(115deg, color-mix(in srgb, var(--nav-text-active) 10%, transparent), transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--nav-text-active) 10%, transparent);
+}
+
+.workspace-nav-link[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  width: 3px;
+  height: 16px;
+  border-radius: 0 3px 3px 0;
+  background: var(--nav-text-active);
+}
+
+.workspace-nav-link[aria-current='page'] svg {
+  opacity: 1;
+}
+
+.workspace-nav-link:focus-visible,
+.workspace-sidebar button:focus-visible {
+  outline: 2px solid var(--nav-text);
+  outline-offset: -2px;
+}
+
+.workspace-body::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 640px;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 85% 0, color-mix(in srgb, var(--primary) 8%, transparent), transparent 65%);
+}
+
+.workspace-art {
+  opacity: .5;
+}
+
+.workspace-header {
+  margin: 12px 12px 0;
+  border-radius: var(--radius-xl);
+  border-color: color-mix(in srgb, var(--border) 75%, transparent);
+  /* Let the artwork and scrolling content show through the website's glass. */
+  background: color-mix(in srgb, var(--surface) 32%, transparent);
+  background-image: linear-gradient(125deg, var(--glass-button-highlight), transparent 45%, var(--glass-button-shade));
+  box-shadow: 0 12px 36px -16px rgb(15 23 42 / 0.28), inset 0 1px 0 var(--glass-edge);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+}
+
+.workspace-header-actions > [aria-label='Account menu'] {
+  margin-left: 8px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+  padding: 5px;
+  border-radius: var(--radius-lg);
+}
+
+.workspace-main .ui-page-header h1 {
+  font-weight: 650;
+  letter-spacing: -.04em;
+}
+
+.workspace-main .ui-page-header p {
+  max-width: 65ch;
+  line-height: 1.7;
+}
+
+.workspace-main .ui-card,
+.workspace-main .ui-stat-link,
+.workspace-main .ui-hub-card {
+  border-radius: var(--radius-xl);
+  border-color: color-mix(in srgb, var(--border) 85%, transparent);
+  background-color: color-mix(in srgb, var(--surface) 88%, transparent);
+  background-image: linear-gradient(135deg, var(--glass-highlight), transparent 60%);
+  box-shadow: inset 0 1px 0 var(--glass-edge), var(--shadow-sm);
+}
+
+.workspace-main .ui-stat-link:hover,
+.workspace-main .ui-hub-card:hover {
+  border-color: var(--primary);
+}
+
+:is(.workspace-main, .workspace-search-dialog) .ui-field {
+  border-radius: var(--radius-md);
+  background-color: color-mix(in srgb, var(--surface) 80%, var(--surface-2));
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--text) 3%, transparent);
+}
+
+:where(body:has(.workspace-shell)) .menu-surface .ui-field {
+  border-radius: var(--radius-md);
+  background-color: color-mix(in srgb, var(--surface) 80%, var(--surface-2));
+}
+
+:where(body:has(.workspace-shell)) .menu-surface :is([role='menuitem'], [role='menuitemradio'], [role='option']) {
+  min-height: 40px;
+}
+
+:where(body:has(.workspace-shell)) .menu-surface :is([role='menuitem'], [role='menuitemradio'])[data-highlighted] {
+  background: var(--primary-soft);
+  color: var(--primary-soft-text);
+}
+
+.workspace-main .ui-field:focus,
+.jump-search .ui-field:focus,
+:where(body:has(.workspace-shell)) .menu-surface .ui-field:focus {
+  border-color: var(--primary);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 14%, transparent);
+}
+
+.workspace-main .ui-button {
+  transition-duration: 150ms;
+}
+
+.workspace-main .ui-table thead {
+  background: color-mix(in srgb, var(--surface-2) 85%, transparent);
+}
+
+.workspace-main .ui-table th {
+  height: 44px;
+}
+
+.workspace-main .ui-table td {
+  padding-block: 12px;
+  border-color: color-mix(in srgb, var(--border) 65%, transparent);
+}
+
+.workspace-main .ui-table tbody tr:hover {
+  background: color-mix(in srgb, var(--primary) 5%, var(--surface));
+}
+
+.workspace-main .ui-toolbar {
+  gap: 12px;
+  padding-block: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.workspace-main .ui-table-scroll {
+  border-radius: inherit;
+}
+
+.workspace-main .ui-tabs-list,
+.workspace-main .workspace-page-tabs ul {
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+}
+
+.workspace-main .ui-tabs-trigger,
+.workspace-main .workspace-page-tabs a {
+  border-radius: var(--radius-md);
+}
+
+.workspace-main .ui-tabs-trigger[data-state='active'],
+.workspace-main .workspace-page-tabs a[aria-current='page'] {
+  background: var(--primary-soft);
+  color: var(--primary-soft-text);
+}
+
+.workspace-main .ui-empty-state {
+  min-height: 280px;
+  justify-content: center;
+}
+
+.workspace-main .ui-empty-state > span:first-child {
+  width: 56px;
+  height: 56px;
+  border: 1px solid color-mix(in srgb, var(--primary) 18%, transparent);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--primary) 4%, transparent);
+}
+
+.jump-search .ui-field {
+  height: 44px;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--surface-2) 75%, transparent);
+  padding-right: 64px;
+  box-shadow: none;
+}
+
+.jump-search-shortcut {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.jump-search-shortcut kbd {
+  min-width: 20px;
+  padding: 2px 4px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  font: inherit;
+  text-align: center;
+}
+
+.jump-search-results {
+  max-height: min(560px, 65dvh);
+  border-radius: var(--radius-xl);
+  /* A search panel is inside the blurred header's stacking context. Keep it
+     dense enough that page headings cannot show through its result labels. */
+  background-color: color-mix(in srgb, var(--surface) 97%, transparent);
+}
+
+.jump-search-result {
+  min-height: 48px;
+}
+
+.jump-search-result-icon {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--surface) 65%, transparent);
+}
+
+.workspace-search-dialog .jump-search .ui-field {
+  padding-right: 12px;
+}
+
+.workspace-search-dialog .jump-search-results {
+  position: relative;
+  min-width: 0;
+  max-height: min(480px, 55dvh);
+  box-shadow: none;
+}
+
+.workspace-mobile-menu {
+  top: 84px;
+}
+
+@media (min-width: 640px) {
+  .workspace-header {
+    margin: 16px 24px 0;
+  }
+
+  .workspace-header-actions > [aria-label='Account menu'] {
+    padding-right: 12px;
+  }
+}
+
+@media (max-width: 639px) {
+  .workspace-main .ui-toolbar > *,
+  .workspace-main .ui-toolbar > .relative > .ui-field {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .workspace-main .ui-button,
+  .workspace-header .ui-button {
+    min-height: 40px;
+  }
+
+  .workspace-main .ui-empty-state {
+    min-height: 240px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-shell *,
+  .jump-search * {
+    scroll-behavior: auto;
+    transition-duration: 0ms;
+  }
+}

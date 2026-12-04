@@ -68,7 +68,7 @@ function Learners({ groupId }: { groupId: string }) {
             <div className="mt-2 grid gap-1.5 text-xs">
               <Progress value={l.progress_pct} label={`${l.name}: ${Math.round(l.progress_pct)}% done`} />
               <span className="text-muted">
-                {Math.round(l.progress_pct)}% done · attended {attendance(l)}
+                Attended {attendance(l)}
               </span>
               <Otj l={l} />
             </div>
@@ -97,8 +97,7 @@ function Learners({ groupId }: { groupId: string }) {
                 </Td>
                 <Td className="w-48">
                   <div className="flex items-center gap-2">
-                    <Progress value={l.progress_pct} className="w-24" label={`${l.name}: ${Math.round(l.progress_pct)}% done`} />
-                    <span className="tabular text-xs text-muted">{Math.round(l.progress_pct)}%</span>
+                    <Progress value={l.progress_pct} className="w-40" label={`${l.name}: ${Math.round(l.progress_pct)}% done`} />
                   </div>
                 </Td>
                 <Td className="tabular text-sm">{attendance(l)}</Td>

@@ -182,9 +182,9 @@ function Training({ person, focus }: { person: PersonData; focus?: string }) {
                         <span className="min-w-0 truncate font-medium">{c.course_title}</span>
                         <Badge tone={s.tone}>{s.label}</Badge>
                       </div>
-                      <Progress value={c.progress_pct} tone={c.status === 'completed' ? 'success' : 'primary'} label={`${c.course_title}: ${Math.round(c.progress_pct)}% done`} />
+                      <Progress value={c.progress_pct} label={`${c.course_title}: ${Math.round(c.progress_pct)}% done`} />
                       <p className="mt-1 text-xs text-muted">
-                        {Math.round(c.progress_pct)}% · {c.completed_at ? `finished ${shortDate(c.completed_at)}` : `started ${shortDate(c.enrolled_at)}`}
+                        {c.completed_at ? `finished ${shortDate(c.completed_at)}` : `started ${shortDate(c.enrolled_at)}`}
                       </p>
                     </li>
                   )

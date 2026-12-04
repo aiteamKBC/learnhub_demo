@@ -65,8 +65,7 @@ function Body({ d }: { d: StudentDetail }) {
           <CertificateBadge state={d.certificate} />
         </div>
         <div className="flex items-center gap-3">
-          <Progress value={d.progress_pct} tone={d.status === 'completed' ? 'success' : 'primary'} className="h-2 flex-1" label={`${pct}% complete`} />
-          <span className="w-12 text-right text-sm font-semibold tabular">{pct}%</span>
+          <Progress value={d.progress_pct} className="flex-1" label={`${pct}% complete`} />
         </div>
         <p className="text-xs text-muted">
           Enrolled {shortDate(d.enrolled_at)}
@@ -108,7 +107,7 @@ function Body({ d }: { d: StudentDetail }) {
                         {s.done} / {s.total}
                       </span>
                     </div>
-                    <Progress value={v} tone={done ? 'success' : 'primary'} label={`${s.title}: ${s.done} of ${s.total} lessons`} />
+                    <Progress title="Section progress" value={v} label={`${s.title}: ${s.done} of ${s.total} lessons`} />
                   </li>
                 )
               })}

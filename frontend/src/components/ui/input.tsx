@@ -1,9 +1,9 @@
-import { forwardRef, type InputHTMLAttributes, type LabelHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes, useId } from 'react'
+import { forwardRef, type InputHTMLAttributes, type LabelHTMLAttributes, type ReactNode, type TextareaHTMLAttributes, useId } from 'react'
 
 import { cn } from '@/lib/cn'
 
 const field =
-  'w-full rounded-md border border-border bg-surface px-3 text-base text-text shadow-sm sm:text-sm transition-colors placeholder:text-subtle hover:border-border-strong focus-visible:border-primary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger aria-invalid:focus-visible:ring-danger/20'
+  'ui-field w-full rounded-md border border-border bg-surface px-3 text-base text-text shadow-sm sm:text-sm transition-colors placeholder:text-subtle hover:border-border-strong disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger'
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { icon?: ReactNode }>(
   function Input({ className, icon, ...props }, ref) {
@@ -23,21 +23,7 @@ export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTex
   return <textarea className={cn(field, 'min-h-24 py-2.5', className)} {...props} />
 }
 
-/** Native select: accessible and fast everywhere, styled to match. */
-export function NativeSelect({ className, children, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
-  return (
-    <select
-      className={cn(
-        field,
-        "h-10 appearance-none bg-[url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238e8aa3' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")] bg-[right_0.6rem_center] bg-no-repeat pr-9",
-        className,
-      )}
-      {...props}
-    >
-      {children}
-    </select>
-  )
-}
+export { NativeSelect } from './native-select'
 
 export function Label({ className, ...props }: LabelHTMLAttributes<HTMLLabelElement>) {
   return <label className={cn('text-sm font-medium text-text', className)} {...props} />

@@ -200,7 +200,7 @@ function BulkUploadForm({ courseId, sections, defaultSectionId, onBusy, stopRef,
                   <Button type="button" size="icon-sm" variant="ghost" aria-label={`${it.state === 'queued' && !running ? 'Remove' : 'Cancel'} ${it.file.name}`} onClick={() => cancelItem(it)}><X /></Button>
                 ) : null}
               </div>
-              {it.state === 'uploading' || it.state === 'attaching' ? <Progress value={it.pct} label={`Uploading ${it.file.name}`} /> : null}
+              {it.state === 'uploading' || it.state === 'attaching' ? <Progress title="Upload progress" value={it.pct} label={`Uploading ${it.file.name}`} /> : null}
               {it.error ? <p className="text-[13px] text-danger">{it.error}</p> : null}
             </li>
           ))}
@@ -234,7 +234,7 @@ function ItemStatus({ item }: { item: Item }) {
     case 'creating':
       return <span className={cn(base, 'text-muted')}><Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden /> Adding lesson</span>
     case 'uploading':
-      return <span className={cn(base, 'text-muted tabular')}>{item.pct}%</span>
+      return <span className={cn(base, 'text-muted')}>Uploading</span>
     case 'attaching':
       return <span className={cn(base, 'text-muted')}><Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden /> Finishing</span>
     case 'done':

@@ -1,5 +1,5 @@
 /**
- * The sign-in artwork: a composed scene rather than a pattern. A deep violet panel
+ * The sign-in artwork: a composed scene rather than a pattern. A deep petrol panel
  * with light arcs and a soft mesh, and a floating collage of the product itself (a
  * course in progress, a certificate, a team compliance ring) on frosted glass.
  * Decorative only; the same in light and dark mode (it is always a dark panel).
@@ -7,22 +7,24 @@
 import { Award, PlayCircle, ShieldCheck } from 'lucide-react'
 import { useId } from 'react'
 
+import { Progress } from '@/components/ui/progress'
+
 function Arcs() {
   const id = useId()
   return (
     <svg viewBox="0 0 600 900" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full" aria-hidden>
       <defs>
         <radialGradient id={`${id}a`} cx="78%" cy="18%" r="60%">
-          <stop offset="0" stopColor="#a78bfa" stopOpacity="0.55" />
-          <stop offset="1" stopColor="#a78bfa" stopOpacity="0" />
+          <stop offset="0" stopColor="var(--brand-mint)" stopOpacity="0.55" />
+          <stop offset="1" stopColor="var(--brand-mint)" stopOpacity="0" />
         </radialGradient>
         <radialGradient id={`${id}b`} cx="10%" cy="95%" r="55%">
-          <stop offset="0" stopColor="#ec4899" stopOpacity="0.35" />
-          <stop offset="1" stopColor="#ec4899" stopOpacity="0" />
+          <stop offset="0" stopColor="var(--brand-petrol)" stopOpacity="0.35" />
+          <stop offset="1" stopColor="var(--brand-petrol)" stopOpacity="0" />
         </radialGradient>
         <radialGradient id={`${id}c`} cx="95%" cy="85%" r="45%">
-          <stop offset="0" stopColor="#38bdf8" stopOpacity="0.25" />
-          <stop offset="1" stopColor="#38bdf8" stopOpacity="0" />
+          <stop offset="0" stopColor="var(--brand-pale)" stopOpacity="0.25" />
+          <stop offset="1" stopColor="var(--brand-pale)" stopOpacity="0" />
         </radialGradient>
         <pattern id={`${id}d`} width="18" height="18" patternUnits="userSpaceOnUse">
           <circle cx="1.5" cy="1.5" r="1" fill="#fff" fillOpacity="0.09" />
@@ -65,9 +67,9 @@ const CODE_CELLS: [number, number][] = (() => {
 function Code() {
   const finder = (x: number, y: number) => (
     <g key={`${x}${y}`}>
-      <rect x={x} y={y} width="4" height="4" fill="#1b0f44" />
+      <rect x={x} y={y} width="4" height="4" fill="var(--brand-ink)" />
       <rect x={x + 0.7} y={y + 0.7} width="2.6" height="2.6" fill="#fff" />
-      <rect x={x + 1.3} y={y + 1.3} width="1.4" height="1.4" fill="#1b0f44" />
+      <rect x={x + 1.3} y={y + 1.3} width="1.4" height="1.4" fill="var(--brand-ink)" />
     </g>
   )
   return (
@@ -76,7 +78,7 @@ function Code() {
       {finder(9, 0)}
       {finder(0, 9)}
       {CODE_CELLS.map(([x, y]) => (
-        <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill="#1b0f44" />
+        <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill="var(--brand-ink)" />
       ))}
     </svg>
   )
@@ -93,7 +95,7 @@ function ComplianceRing() {
   )
 }
 
-const panel = 'relative h-full overflow-hidden bg-[linear-gradient(160deg,#1b0f44_0%,#2e1477_45%,#5b21b6_100%)] text-white'
+const panel = 'relative h-full overflow-hidden bg-[linear-gradient(160deg,var(--brand-ink)_0%,var(--brand-deep)_45%,var(--brand-petrol)_100%)] text-white'
 
 /** Background only (the slim strip above the form on phones). */
 export function AuthBand() {
@@ -116,22 +118,20 @@ export function AuthShowcase() {
           <p className="mt-6 max-w-md text-[34px] leading-[1.15] font-semibold tracking-tight">
             Skills for you.
             <br />
-            <span className="bg-gradient-to-r from-violet-200 via-fuchsia-200 to-sky-200 bg-clip-text text-transparent">Compliance for your team.</span>
+            <span className="bg-gradient-to-r from-[var(--brand-pale)] via-[var(--brand-mint)] to-white bg-clip-text text-transparent">Compliance for your team.</span>
           </p>
         </div>
 
         {/* the product, floating */}
         <div className="relative mx-auto h-[360px] w-full max-w-[440px] [@media(max-height:780px)]:scale-[0.85]">
           <div className={`${glass} absolute top-0 left-0 w-[270px] -rotate-3 p-3 motion-safe:animate-[float_9s_ease-in-out_infinite]`}>
-            <div className="relative flex aspect-video items-center justify-center overflow-hidden rounded-xl bg-[linear-gradient(135deg,#7c3aed,#4f46e5)]">
+            <div className="relative flex aspect-video items-center justify-center overflow-hidden rounded-xl bg-[linear-gradient(135deg,var(--brand-petrol),var(--brand-deep))]">
               <span className="absolute -right-6 -bottom-8 size-24 rounded-full bg-white/10" />
               <PlayCircle className="size-10 text-white/90" strokeWidth={1.5} />
             </div>
             <p className="mt-3 text-sm font-semibold">Python for Data Analysis</p>
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/15">
-              <div className="h-full w-[68%] rounded-full bg-gradient-to-r from-violet-300 to-fuchsia-300" />
-            </div>
-            <p className="mt-1.5 text-[11px] text-white/70">68% complete · 12 lectures left</p>
+            <Progress value={68} className="mt-3 [--progress-label:var(--brand-pale)] [--progress-value:var(--brand-pale)] [--progress-track:#ffffff26]" />
+            <p className="mt-1.5 text-[11px] text-white/70">12 lectures left</p>
           </div>
 
           <div className={`${glass} absolute top-24 right-0 w-[220px] rotate-2 p-4 motion-safe:animate-[float_11s_ease-in-out_infinite_reverse]`}>

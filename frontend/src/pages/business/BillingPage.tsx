@@ -42,7 +42,7 @@ function Seats() {
         </p>
         {c.seat_limit ? (
           <>
-            <Progress value={pct} tone={pct >= 100 ? 'danger' : pct >= 85 ? 'warning' : 'primary'} className="mt-3 h-2" label={`${c.seats_used} of ${c.seat_limit} seats used`} />
+            <Progress title="Seats used" value={pct} className="mt-3" label={`${c.seats_used} of ${c.seat_limit} seats used`} />
             <p className="mt-2 text-xs text-muted">{c.seat_limit - c.seats_used > 0 ? `${c.seat_limit - c.seats_used} seats free` : 'All seats are in use. New invitations need more seats.'}</p>
           </>
         ) : null}

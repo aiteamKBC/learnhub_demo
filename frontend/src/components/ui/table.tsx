@@ -5,8 +5,8 @@ import { cn } from '@/lib/cn'
 /** Plain, fast tables. Wide tables scroll inside their card, never the page. */
 export function Table({ className, ...props }: HTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="relative w-full overflow-x-auto">
-      <table className={cn('w-full border-collapse text-sm', className)} {...props} />
+    <div className="ui-table-scroll relative w-full overflow-x-auto">
+      <table className={cn('ui-table w-full border-collapse text-sm', className)} {...props} />
     </div>
   )
 }

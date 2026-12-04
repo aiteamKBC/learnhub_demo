@@ -516,7 +516,7 @@ def approve_payout(*, payout: Payout, by, provider_ref: str = "") -> Payout:
     if payout.method == PayoutAccount.Method.STRIPE:
         provider_ref = gateway.transfer(
             destination=account.stripe_account_id, amount_gbp_minor=payout.amount_gbp_minor,
-            idempotency_key=f"payout-{payout.id}", description=f"LearnHub payout {payout.period_end:%B %Y}",
+            idempotency_key=f"payout-{payout.id}", description=f"Learnova payout {payout.period_end:%B %Y}",
         )  # fmt: skip
     elif not provider_ref.strip():
         raise ServiceError("reference_required", "Enter the payment reference.")

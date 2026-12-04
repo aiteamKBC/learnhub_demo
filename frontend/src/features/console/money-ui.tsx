@@ -28,7 +28,7 @@ export function SearchBox({ value, onChange, label, placeholder, className }: { 
 
 /** The toolbar row above a table: wraps on phones, never scrolls the page sideways. */
 export function Toolbar({ children }: { children: ReactNode }) {
-  return <div className="flex flex-wrap items-center gap-2 px-5 pt-4 pb-3 [&>*]:min-w-0">{children}</div>
+  return <div className="ui-toolbar flex flex-wrap items-center gap-2 px-5 pt-4 pb-3 [&>*]:min-w-0">{children}</div>
 }
 
 /** "12 Mar 2026, 14:27" in the reader's time zone. */

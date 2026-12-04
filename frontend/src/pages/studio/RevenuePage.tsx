@@ -404,7 +404,7 @@ export function RevenuePage() {
               />
             </li>
             <li className="min-w-0">
-              {/* the rate is set by LearnHub staff; past sales keep the rate they were made at */}
+              {/* the rate is set by Learnova staff; past sales keep the rate they were made at */}
               <StatCard
                 label="Your share"
                 tone="warning"

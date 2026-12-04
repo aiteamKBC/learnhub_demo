@@ -1,12 +1,9 @@
-import { ArrowRight, Award, Briefcase, CheckCircle2, Code2, HeartPulse, Infinity as InfinityIcon, Layers, Megaphone, Palette, PlayCircle, Search, Server, ShieldCheck, Sparkles, Star, Users, type LucideIcon } from 'lucide-react'
-import { type FormEvent, useState } from 'react'
+import { ArrowRight, Award, Briefcase, CheckCircle2, Code2, HeartPulse, Infinity as InfinityIcon, Layers, Megaphone, Palette, PlayCircle, Server, ShieldCheck, Sparkles, Users, type LucideIcon } from 'lucide-react'
 
 import { Backdrop } from '@/components/art/backdrops'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { CourseThumb } from '@/components/ui/course-thumb'
-import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCategories, useCourses, usePlans } from '@/features/catalog/api'
 import { useVisibility } from '@/features/identity/visibility'
@@ -14,34 +11,23 @@ import { CourseGrid } from '@/features/catalog/CourseCard'
 import { useMe } from '@/features/identity/auth'
 import { cn } from '@/lib/cn'
 import { money } from '@/lib/format'
-import { Link, useNavigate } from '@/lib/router'
+import { useReveal } from '@/lib/gsap'
+import { Link } from '@/lib/router'
 
 const categoryIcons: Record<string, LucideIcon> = { code: Code2, briefcase: Briefcase, palette: Palette, server: Server, 'shield-check': ShieldCheck, 'heart-pulse': HeartPulse, megaphone: Megaphone }
 
 function Hero({ shop }: { shop: boolean }) {
-  const [q, setQ] = useState('')
-  const navigate = useNavigate()
-  const submit = (e: FormEvent) => {
-    e.preventDefault()
-    navigate(`/courses${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`)
-  }
+  const reveal = useReveal<HTMLDivElement>({ immediate: true })
   return (
     <section className="relative overflow-hidden border-b border-border bg-surface">
-      <Backdrop variant="constellation" height="100%" fade={false} />
-      <div className="relative grid page-width items-center gap-12 px-4 py-14 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:py-20">
-        <div className="stagger">
-          <Badge tone="primary" className="px-3 py-1 text-[13px]">
-            <Sparkles /> Online learning platform
-          </Badge>
-          <h1 className="mt-5 max-w-xl text-4xl leading-[1.08] font-bold tracking-tight text-balance text-text sm:text-5xl lg:text-[56px]">Learn new skills, grow your career</h1>
+      <video className="hero-background-video" autoPlay loop muted playsInline preload="metadata" aria-hidden="true" tabIndex={-1}>
+        <source src="/videos/hero-background.mp4" type="video/mp4" media="(prefers-reduced-motion: no-preference)" />
+      </video>
+      <div className="relative page-width px-4 py-14 sm:px-6 lg:py-20">
+        <div ref={reveal} data-gsap className="stagger">
+          <h1 className="mt-5 max-w-xl text-4xl leading-[1.08] font-bold tracking-tight text-balance text-text sm:text-5xl lg:text-[56px]">Learn new <span className="text-[#92c9bf]">skills</span>, grow your career</h1>
           <p className="mt-5 max-w-xl text-lg text-muted">Courses from people who do the work. Buy one course, or subscribe and learn as much as you like, with a certificate for each one you finish.</p>
-          <form onSubmit={submit} role="search" className="mt-8 flex max-w-xl gap-2 rounded-xl border border-border bg-surface p-1.5 shadow transition-shadow duration-150 focus-within:ring-2 focus-within:ring-primary/40">
-            <Input icon={<Search />} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search for courses, topics or instructors" aria-label="Search courses" className="h-11 border-0 shadow-none focus-visible:ring-0" />
-            <Button type="submit" size="lg" className="h-11">
-              Search
-            </Button>
-          </form>
-          <div className="mt-4 flex max-w-xl flex-col gap-2 sm:flex-row">
+          <div className="mt-8 flex max-w-xl flex-col gap-2 sm:flex-row">
             <Button size="lg" asChild>
               <Link to="/courses">
                 <PlayCircle /> Browse all courses
@@ -70,52 +56,16 @@ function Hero({ shop }: { shop: boolean }) {
             })}
           </ul>
         </div>
-        <HeroVisual />
       </div>
     </section>
   )
 }
 
-/** Decorative product preview (no stock photos): a course card, progress and a certificate. */
-function HeroVisual() {
-  return (
-    <div aria-hidden className="relative mx-auto hidden h-[400px] w-full max-w-[480px] lg:block">
-      <Card className="absolute top-0 right-0 w-[330px] rotate-[1.5deg] p-3 shadow-lg motion-safe:animate-[float_10s_ease-in-out_infinite]">
-        <CourseThumb title="" category="Development" />
-        <p className="mt-3 text-sm font-semibold">Web Development Fundamentals</p>
-        <p className="text-xs text-muted">Daniel Reeve</p>
-        <div className="mt-2 flex items-center gap-1 text-xs">
-          <span className="font-semibold text-warning">4.8</span>
-          {[1, 2, 3, 4, 5].map((i) => (
-            <Star key={i} className="size-3 fill-warning text-warning" />
-          ))}
-        </div>
-      </Card>
-      <Card className="absolute bottom-2 left-0 w-[260px] -rotate-[2deg] p-4 shadow-lg motion-safe:animate-[float_12s_ease-in-out_infinite_reverse]">
-        <p className="text-xs font-medium text-muted">Your progress</p>
-        <p className="mt-1 text-sm font-semibold">Python for Data Analysis</p>
-        <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-2">
-          <div className="h-full w-[68%] rounded-full bg-primary" />
-        </div>
-        <p className="mt-2 text-xs text-muted">68% complete · 12 lectures left</p>
-      </Card>
-      <Card className="absolute top-10 left-0 flex w-[230px] items-center gap-3 p-4 shadow-lg motion-safe:animate-[float_9s_ease-in-out_infinite]">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-success-soft text-success">
-          <Award className="size-5" />
-        </span>
-        <div>
-          <p className="text-sm font-semibold">Certificate earned</p>
-          <p className="text-xs text-muted">Fire Safety Awareness</p>
-        </div>
-      </Card>
-    </div>
-  )
-}
-
 function Section({ title, description, action, children }: { title: string; description?: string; action?: React.ReactNode; children: React.ReactNode }) {
+  const reveal = useReveal<HTMLDivElement>()
   return (
     <section className="page-width px-4 py-12 sm:px-6">
-      <div className="mb-6 flex items-end justify-between gap-4">
+      <div ref={reveal} className="mb-6 flex items-end justify-between gap-4">
         <div className="min-w-0">
           <h2 className="text-2xl font-semibold tracking-tight">{title}</h2>
           {description ? <p className="mt-1 text-sm text-muted">{description}</p> : null}
@@ -129,10 +79,11 @@ function Section({ title, description, action, children }: { title: string; desc
 
 function Categories() {
   const { data, isLoading } = useCategories()
+  const reveal = useReveal<HTMLDivElement>({ ready: !isLoading && !!data, contentKey: data })
   return (
-    <div className={cn('grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7', data && 'stagger')}>
+    <div ref={reveal} data-gsap className={cn('home-category-grid grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7', data && 'stagger')}>
       {isLoading || !data
-        ? Array.from({ length: 7 }, (_, i) => <Skeleton key={i} className="h-24 rounded-lg" />)
+        ? Array.from({ length: 7 }, (_, i) => <Skeleton key={i} className="h-[72px] rounded-lg" />)
         : data.map((c) => {
             const Icon = categoryIcons[c.icon] ?? Sparkles
             return (
@@ -150,10 +101,11 @@ function Categories() {
 
 function Plans() {
   const { data } = usePlans()
+  const reveal = useReveal<HTMLDivElement>()
   const personal = data?.find((p) => p.audience === 'personal')
   const team = data?.find((p) => p.audience === 'team')
   return (
-    <div className="stagger grid gap-4 lg:grid-cols-[1.2fr_1fr_1fr]">
+    <div ref={reveal} data-gsap className="stagger grid gap-4 lg:grid-cols-[1.2fr_minmax(0,1fr)_minmax(0,1fr)]">
       <div className="flex flex-col justify-center">
         <h2 className="text-2xl font-semibold tracking-tight">Choose a subscription plan</h2>
         <p className="mt-2 text-muted">Learn from the whole personal library for one monthly price, or give your team the training it needs to stay compliant.</p>
@@ -175,8 +127,8 @@ function Plans() {
             <Icon className="size-5" />
           </span>
           <p className="mt-4 font-semibold">{title}</p>
-          <p className="mt-1 text-3xl font-bold tracking-tight tabular">
-            {plan ? money(plan.amount_minor, plan.currency, plan.exponent) : <Skeleton className="h-9 w-24" />}
+          <p className="home-plan-price mt-1 text-3xl font-bold tracking-tight tabular">
+            <span>{plan ? money(plan.amount_minor, plan.currency, plan.exponent) : <Skeleton className="inline-block h-9 w-24 align-middle" />}</span>
             <span className="ml-1 text-sm font-normal text-muted">{unit}</span>
           </p>
           <p className="mt-1 text-sm text-muted">{note}</p>
@@ -195,6 +147,7 @@ export function HomePage() {
   const { shop } = useVisibility()
   const popular = useCourses({ sort: 'popular', limit: 8 })
   const fresh = useCourses({ sort: 'newest', limit: 4 })
+  const signupReveal = useReveal<HTMLElement>({ ready: !me, contentKey: !!me })
 
   return (
     <>
@@ -246,7 +199,7 @@ export function HomePage() {
         <CourseGrid courses={fresh.data?.items} loading={fresh.isLoading} count={4} />
       </Section>
       {!me ? (
-        <section className="page-width px-4 pb-16 sm:px-6">
+        <section ref={signupReveal} className="page-width px-4 pb-16 sm:px-6">
           <div className="relative overflow-hidden rounded-2xl bg-primary px-6 py-10 text-on-primary sm:px-10">
             <Backdrop variant="aurora" onDark height="100%" fade={false} />
             <div className="relative flex flex-wrap items-center justify-between gap-6">

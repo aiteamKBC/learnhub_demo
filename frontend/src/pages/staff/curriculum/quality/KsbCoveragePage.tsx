@@ -53,7 +53,7 @@ export function KsbCoveragePage() {
                       </p>
                       <p className="truncate text-xs text-muted">{r.standard_title}</p>
                       <div className="mt-3 flex items-center gap-3">
-                        <Progress value={pct} tone={r.gaps.length ? 'warning' : 'success'} label={`${r.programme}: ${pct}% covered`} className="h-2 max-w-sm" />
+                        <Progress title="KSB coverage" value={pct} label={`${r.programme}: ${pct}% covered`} className="max-w-sm" />
                         <span className="shrink-0 text-sm tabular text-muted">
                           {r.mapped} of {r.total} covered
                         </span>

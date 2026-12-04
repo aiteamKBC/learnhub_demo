@@ -82,7 +82,7 @@ ACCOUNT_UNIQUE_EMAIL = True
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
 ACCOUNT_LOGIN_ON_EMAIL_CONFIRMATION = True
 ACCOUNT_PREVENT_ENUMERATION = True  # same responses whether or not an email is registered
-ACCOUNT_EMAIL_SUBJECT_PREFIX = "[LearnHub] "
+ACCOUNT_EMAIL_SUBJECT_PREFIX = "[Learnova] "
 ACCOUNT_RATE_LIMITS = {
     "login_failed": "10/m/ip,5/5m/key",
     "signup": "20/m/ip",
@@ -121,7 +121,7 @@ _PROVIDERS = {
 # Only providers with credentials are offered, so the login page never shows a dead button
 SOCIALACCOUNT_PROVIDERS = {name: cfg for name, cfg in _PROVIDERS.items() if cfg["APPS"][0]["client_id"]}
 MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]
-MFA_TOTP_ISSUER = "LearnHub"
+MFA_TOTP_ISSUER = "Learnova"
 MFA_ADAPTER = "apps.identity.adapters.MFAAdapter"  # issuer = platform name (console)
 
 MIDDLEWARE = [
@@ -439,5 +439,5 @@ MAIL_ALLOWED_DOMAINS = {
     d.strip().lower() for d in os.getenv("MAIL_ALLOWED_DOMAINS", "").split(",") if d.strip()
 }
 EMAIL_BACKEND = "core.mail.GraphEmailBackend" if MAIL_MODE == "graph" else "core.mail.SafeConsoleBackend"
-DEFAULT_FROM_EMAIL = f"LearnHub <{GRAPH_SENDER}>"
+DEFAULT_FROM_EMAIL = f"Learnova <{GRAPH_SENDER}>"
 SERVER_EMAIL = GRAPH_SENDER

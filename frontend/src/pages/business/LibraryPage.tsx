@@ -72,8 +72,7 @@ function ProgressSheet({ course, onClose }: { course: LibraryCourse | null; onCl
                         <Badge tone={s.tone}>{s.label}</Badge>
                       </div>
                       <div className="mt-3 flex items-center gap-2">
-                        <Progress value={r.progress_pct} tone={r.status === 'completed' ? 'success' : 'primary'} label={`${r.name}: ${Math.round(r.progress_pct)}% done`} />
-                        <span className="w-9 shrink-0 text-right text-xs text-muted tabular">{Math.round(r.progress_pct)}%</span>
+                        <Progress value={r.progress_pct} label={`${r.name}: ${Math.round(r.progress_pct)}% done`} />
                       </div>
                     </li>
                   )
@@ -128,7 +127,7 @@ function LibraryCard({ c, onProgress }: { c: LibraryCourse; onProgress: () => vo
               <span className="font-semibold text-text tabular">{c.completed}</span> completed
             </span>
           </div>
-          <Progress value={pct} tone="success" label={`${c.title}: ${c.completed} of ${c.assigned} completed`} />
+          <Progress value={pct} label={`${c.title}: ${c.completed} of ${c.assigned} completed`} />
         </div>
         <div className="mt-auto flex gap-2 pt-3">
           <Button variant="secondary" size="sm" className="flex-1" onClick={onProgress}>

@@ -36,8 +36,8 @@ LANGUAGES = ("en", "ar", "fr", "de", "es")
 
 SETTINGS: tuple[Def, ...] = (
     # general (shown site-wide: header, emails, PDFs, page titles)
-    Def("general.platform_name", "LearnHub", "str", "Platform name", "general", public=True, max_len=60),
-    Def("general.tagline", "Learn. Practise. Grow.", "str", "Tagline", "general", public=True, max_len=120),
+    Def("general.platform_name", "Learnova", "str", "Platform name", "general", public=True, max_len=60),
+    Def("general.tagline", "Learn. Innovate. Advance.", "str", "Tagline", "general", public=True, max_len=120),
     Def("general.logo_url", "", "str", "Logo", "general", public=True, max_len=500),
     Def("general.favicon_url", "", "str", "Favicon", "general", public=True, max_len=500),
     Def("general.default_language", "en", "choice", "Default language", "general", public=True, choices=LANGUAGES),

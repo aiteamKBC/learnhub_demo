@@ -164,15 +164,13 @@ function ByRequirement({ unitId, setUnitId }: { unitId: string; setUnitId: (v: s
 
 // ---------------------------------------------------------------- tab: by unit
 function UnitBar({ u, active, onPick }: { u: Dashboard['units'][number]; active: boolean; onPick: () => void }) {
-  const tone = complianceTone(u.compliance_pct)
   return (
     <li>
       <button type="button" onClick={onPick} aria-pressed={active} className={cn('w-full rounded-md p-3 text-left transition-colors duration-150 hover:bg-surface-2', active && 'bg-primary-soft/60 ring-1 ring-primary/30')}>
         <div className="mb-2 flex items-baseline justify-between gap-3 text-sm">
           <span className="min-w-0 truncate font-medium">{u.name}</span>
-          <CountUp value={u.compliance_pct} format={(n) => `${n.toFixed(0)}%`} className={cn('shrink-0 font-semibold tabular', TONE_TEXT[tone])} />
         </div>
-        <Progress value={u.compliance_pct} tone={tone} className="h-2.5" label={`${u.name} compliance`} />
+        <Progress title="Compliance" value={u.compliance_pct} label={`${u.name} compliance`} />
         <p className="mt-1.5 text-xs text-muted">
           {u.people_rows} required trainings · {u.overdue_or_expired ? `${u.overdue_or_expired} overdue or expired` : 'all in date'}
         </p>

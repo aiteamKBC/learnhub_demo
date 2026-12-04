@@ -56,7 +56,7 @@ class ConsoleOfferingOut(Schema):
     created_at: datetime
     # M27 (A): who made the course, and whether it can be sold to companies at all
     course_status: str = ""
-    course_owner: str = ""  # "LearnHub" (the provider) or the instructor's name
+    course_owner: str = ""  # "Learnova" (the provider) or the instructor's name
     on_sale: bool = True  # published; an instructor's course also needs their go-ahead
     off_sale_reason: str = ""  # why not, in plain words
 
@@ -197,7 +197,7 @@ def list_offerings(request, active_only: bool = False, limit: int = 50, offset: 
 
 
 def _owners(courses) -> dict:
-    """{course_id: "LearnHub" or the instructor names}. One query."""
+    """{course_id: "Learnova" or the instructor names}. One query."""
     from apps.catalog.models import Course, CourseInstructor
 
     names: dict = {}
@@ -208,7 +208,7 @@ def _owners(courses) -> dict:
     return {
         c.id: ", ".join(names.get(c.id, [])) or "Instructor"
         if c.ownership == Course.Ownership.INSTRUCTOR
-        else "LearnHub"
+        else "Learnova"
         for c in courses
     }
 

@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent } from '@/components/ui/dialog'
 import { Input, NativeSelect, Textarea } from '@/components/ui/input'
+import { Progress } from '@/components/ui/progress'
 import { Ring } from '@/components/ui/ring'
 import { type Answer, type Attempt, type LearnerQuestion, type Lecture, type ReviewItem, useAttempt, useStartAttempt, useSubmitAttempt } from '@/features/learning/api'
 import { cn } from '@/lib/cn'
@@ -221,9 +222,7 @@ function TakeQuiz({ attempt, enrollmentId, title }: { attempt: Attempt; enrollme
             </span>
           ) : null}
         </div>
-        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-surface-2">
-          <div className="h-full rounded-full bg-primary transition-[width] duration-300 ease-out motion-reduce:transition-none" style={{ width: `${(count / questions.length) * 100}%` }} />
-        </div>
+        <Progress value={questions.length ? (count / questions.length) * 100 : 0} title="Questions answered" className="mt-3" />
       </div>
 
       <nav aria-label="Questions" className="mb-6 flex flex-wrap gap-1.5">

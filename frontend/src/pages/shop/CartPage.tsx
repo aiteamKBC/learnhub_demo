@@ -42,7 +42,7 @@ export function CartPage() {
     checkout.mutate(
       { courseIds: cart.lines.map((l) => l.course.id), currency: cart.currency, coupon: cart.coupon ?? undefined },
       {
-        // Stripe hosts the card form: the card never touches LearnHub
+        // Stripe hosts the card form: the card never touches Learnova
         onSuccess: (r) => (r.checkout_url ? leavePage(r.checkout_url) : navigate(`/checkout/success?order=${r.order_id}`)),
         onError: (e) => toast.error((e as Error).message),
       },

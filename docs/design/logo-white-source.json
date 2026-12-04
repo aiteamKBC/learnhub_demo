@@ -1,0 +1,8 @@
+{
+  "asset": "frontend/public/images/logo-white.png",
+  "source": "User-provided graduation cap, circuit and open book logo attached in chat",
+  "tool": "image_gen.imagegen",
+  "mode": "built-in edit",
+  "transparent_background": true,
+  "prompt": "Use the USER'S original teal graduation-cap/circuit/open-book logo as the sole shape reference, ignore the incorrect glowing white result. Required correction: produce a crisp FLAT white single-color graphic on actual TRANSPARENT background. Absolutely NO glow, bloom, illumination, black backdrop, shadows, gradients, haze or filled-in missing gaps. Keep all shapes separated by transparent negative spaces: the cap diamond is separate from two lower panels, the three circular circuit nodes and branches are cut out in transparency inside those panels, book leaves retain transparent gaps between them and the outer book cover. Preserve original exact geometry. White flat silhouettes only (#FFFFFF); all other pixels completely transparent except anti-aliased edges. Tight crop to visible logo bounds. Output a transparent PNG asset, no scene, no text."
+}

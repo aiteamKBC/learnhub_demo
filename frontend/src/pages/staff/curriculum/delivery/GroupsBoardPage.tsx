@@ -10,6 +10,7 @@ import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { Field, NativeSelect } from '@/components/ui/input'
 import { EmptyState, ErrorState, PageHeader } from '@/components/ui/misc'
 import { Progress } from '@/components/ui/progress'
+import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { SearchBox, Toolbar } from '@/features/console/money-ui'
@@ -112,7 +113,7 @@ function GroupCard({ g, canManage, onAssign }: { g: DeliveryGroupRow; canManage:
           </span>
           <span>{g.capacity ? `room for ${Math.max(g.capacity - g.learners, 0)}` : 'no limit'}</span>
         </p>
-        {g.capacity ? <Progress value={pct} tone={g.full ? 'warning' : 'primary'} label={`${g.name}: ${g.learners} of ${g.capacity} places taken`} /> : null}
+        {g.capacity ? <Progress title="Places taken" value={pct} label={`${g.name}: ${g.learners} of ${g.capacity} places taken`} /> : null}
       </div>
       {canManage ? (
         <div className="mt-auto flex flex-wrap gap-2 pt-1">
@@ -173,22 +174,26 @@ export function GroupsBoardPage() {
         </Tabs>
         <Toolbar>
           <SearchBox value={qText} onChange={setQText} label="Search groups" placeholder="Group, cohort or programme" className="sm:max-w-xs" />
-          <NativeSelect aria-label="Filter by cohort" value={cohort} onChange={(e) => setCohort(e.target.value)} className="w-auto max-w-[14rem]">
-            <option value="">Every cohort</option>
-            {(cohortOptions.data?.pages[0]?.items ?? []).map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name} · {c.programme_title}
-              </option>
-            ))}
-          </NativeSelect>
-          <NativeSelect aria-label="Filter by tutor" value={tutor} onChange={(e) => setTutor(e.target.value)} className="w-auto max-w-[14rem]">
-            <option value="">Every tutor</option>
-            {(tutors.data ?? []).map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </NativeSelect>
+          <Select
+            aria-label="Filter by cohort"
+            value={cohort}
+            onValueChange={setCohort}
+            className="w-auto max-w-[14rem]"
+            options={[
+              { value: '', label: 'Every cohort' },
+              ...(cohortOptions.data?.pages[0]?.items ?? []).map((c) => ({ value: c.id, label: `${c.name} · ${c.programme_title}` })),
+            ]}
+          />
+          <Select
+            aria-label="Filter by tutor"
+            value={tutor}
+            onValueChange={setTutor}
+            className="w-auto max-w-[14rem]"
+            options={[
+              { value: '', label: 'Every tutor' },
+              ...(tutors.data ?? []).map((t) => ({ value: t.id, label: t.name })),
+            ]}
+          />
         </Toolbar>
       </Card>
       {list.error ? (

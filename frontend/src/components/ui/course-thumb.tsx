@@ -1,21 +1,46 @@
 import { Briefcase, Code2, HeartPulse, Megaphone, Palette, Server, ShieldCheck, Sparkles, type LucideIcon } from 'lucide-react'
 
-import { useId } from 'react'
+import { useId, useState } from 'react'
 
 import { cn } from '@/lib/cn'
 
-// Courses without an uploaded image get a branded cover: a gradient per category and
-// its icon. Same course, same cover, every time.
+// Keep the branded cover as a fallback if neither the uploaded nor local photo loads.
 const covers: Record<string, { from: string; to: string; Icon: LucideIcon }> = {
-  development: { from: '#7c3aed', to: '#4f46e5', Icon: Code2 },
+  development: { from: 'var(--brand-petrol)', to: 'var(--brand-deep)', Icon: Code2 },
   business: { from: '#0f766e', to: '#0e9f6e', Icon: Briefcase },
-  design: { from: '#db2777', to: '#9333ea', Icon: Palette },
+  design: { from: 'var(--brand-ink)', to: 'var(--brand-petrol)', Icon: Palette },
   'it-software': { from: '#2563eb', to: '#0891b2', Icon: Server },
   'health-safety': { from: '#ea580c', to: '#dc2626', Icon: ShieldCheck },
   'care-compliance': { from: '#0891b2', to: '#2563eb', Icon: HeartPulse },
   marketing: { from: '#f59e0b', to: '#ea580c', Icon: Megaphone },
 }
-const fallback = { from: '#6d28d9', to: '#a21caf', Icon: Sparkles }
+const fallback = { from: 'var(--brand-petrol)', to: 'var(--brand-deep)', Icon: Sparkles }
+
+const coursePhotos: Record<string, string> = {
+  development: 'development',
+  business: 'business',
+  design: 'design',
+  'it-software': 'it-software',
+  'health-safety': 'health-safety',
+  'care-compliance': 'care-compliance',
+  marketing: 'marketing',
+}
+
+function coursePhoto(title: string, category?: string | null) {
+  let photo = coursePhotos[slugOf(category)] ?? 'business'
+  if (/\b(python|django|react|git|github|programming|web development|rest api)\b/i.test(title)) photo = 'programming'
+  if (/\b(data|excel|sql|analytics)\b/i.test(title)) photo = 'data-analysis-v2'
+  if (/\b(design|figma|branding)\b/i.test(title)) photo = 'design'
+  if (/\b(cloud|network|server)\b/i.test(title)) photo = 'it-software'
+  if (/\b(security|cybersecurity|gdpr|privacy)\b/i.test(title)) photo = 'security'
+  if (/\b(safety|fire|manual handling)\b/i.test(title)) photo = 'health-safety'
+  if (/\b(care|safeguarding|infection|first aid)\b/i.test(title)) photo = 'care-compliance'
+  if (/\b(cybersecurity|cyber security)\b/i.test(title)) photo = 'cybersecurity'
+  if (/\b(manual handling)\b/i.test(title)) photo = 'manual-handling'
+  if (/\b(infection|first aid)\b/i.test(title)) photo = 'patient-care'
+  if (/\b(safeguarding)\b/i.test(title)) photo = 'safeguarding'
+  return `/images/courses/${photo}.webp`
+}
 
 /** The gradient a category uses (course covers, and the course page artwork). */
 // eslint-disable-next-line react/only-export-components
@@ -30,8 +55,11 @@ function slugOf(category?: string | null) {
 
 export function CourseThumb({ src, title, category, className }: { src?: string | null; title: string; category?: string | null; className?: string }) {
   const pid = useId()
-  if (src) {
-    return <img src={src} alt="" loading="lazy" decoding="async" className={cn('aspect-video w-full rounded-md object-cover', className)} />
+  const [failedSources, setFailedSources] = useState<string[]>([])
+  const localPhoto = coursePhoto(title, category)
+  const imageSrc = [src, localPhoto].find((url): url is string => !!url && !failedSources.includes(url))
+  if (imageSrc) {
+    return <img key={imageSrc} src={imageSrc} alt="" loading="lazy" decoding="async" onError={() => setFailedSources((failed) => [...failed, imageSrc])} className={cn('aspect-video w-full rounded-md object-cover', className)} />
   }
   const { from, to, Icon } = covers[slugOf(category)] ?? fallback
   return (

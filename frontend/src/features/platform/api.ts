@@ -28,8 +28,8 @@ export type PublicSettings = {
 }
 
 export const DEFAULT_SETTINGS: PublicSettings = {
-  'general.platform_name': 'LearnHub',
-  'general.tagline': 'Learn. Practise. Grow.',
+  'general.platform_name': 'Learnova',
+  'general.tagline': 'Learn. Innovate. Advance.',
   'general.logo_url': '',
   'general.favicon_url': '',
   'general.default_language': 'en',
@@ -59,7 +59,7 @@ export function usePublicSettings() {
   return { settings, isLoading: q.isLoading }
 }
 
-/** The platform name for headings and page titles ("LearnHub" until changed). */
+/** The platform name for headings and page titles ("Learnova" until changed). */
 export function usePlatformName() {
   return usePublicSettings().settings['general.platform_name']
 }

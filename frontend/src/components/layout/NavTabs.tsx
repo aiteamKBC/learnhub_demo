@@ -28,7 +28,7 @@ export function NavTabs({ entry, counts }: { entry: NavEntry; counts?: NavCounts
   const pages = entry.children ?? []
   if (pages.length < 2) return null
   return (
-    <nav aria-label={`${entry.label} pages`} className="-mx-1 mb-5 max-w-full overflow-x-auto px-1 [scrollbar-width:none]">
+    <nav aria-label={`${entry.label} pages`} className="workspace-page-tabs -mx-1 mb-5 max-w-full overflow-x-auto px-1 [scrollbar-width:none]">
       <ul className="flex w-max min-w-full gap-1 border-b border-border">
         {pages.map((p) => (
           <li key={p.to}>

@@ -41,7 +41,7 @@ function Row({ p }: { p: MonthlyPlanRow }) {
           <span className="text-sm font-semibold tabular">{money(p.amount_minor, p.currency, p.exponent)} a month</span>
           <Badge tone={tone}>{label}</Badge>
         </span>
-        <Progress value={pct} tone={p.status === 'past_due' ? 'danger' : 'primary'} label={`${p.paid_count} of ${p.count} payments made`} />
+        <Progress title="Payments made" value={pct} label={`${p.paid_count} of ${p.count} payments made`} />
         <span className="text-xs text-muted tabular">
           {p.paid_count} of {p.count} payments made
         </span>

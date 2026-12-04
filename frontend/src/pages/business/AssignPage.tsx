@@ -36,7 +36,7 @@ function Stepper({ step }: { step: number }) {
             <span
               className={cn(
                 'flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold transition-colors duration-200',
-                done ? 'bg-success text-white' : current ? 'bg-primary text-on-primary' : 'bg-surface-2 text-muted',
+                done ? 'bg-success text-on-success' : current ? 'bg-primary text-on-primary' : 'bg-surface-2 text-muted',
               )}
             >
               {done ? <Check className="size-4" /> : i + 1}

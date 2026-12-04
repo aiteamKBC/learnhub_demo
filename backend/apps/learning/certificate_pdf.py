@@ -111,7 +111,7 @@ def render(cert, template=None) -> bytes:
 
     layout = clean_layout(getattr(template, "layout", None) or {})
     primary, accent = colors.HexColor(layout["primary"]), colors.HexColor(layout["accent"])
-    platform = str(get_setting("general.platform_name") or "LearnHub")
+    platform = str(get_setting("general.platform_name") or "Learnova")
 
     buf = io.BytesIO()
     width, height = landscape(A4)

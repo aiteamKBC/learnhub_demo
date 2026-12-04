@@ -22,12 +22,12 @@ import type { CourseCardData } from '@/features/catalog/api'
 
 const sample = (o: Partial<CourseCardData>): CourseCardData => ({
   id: o.title ?? 'x', slug: 'fire-safety-awareness', title: 'Fire Safety Awareness', subtitle: '', thumbnail_url: '', level: 'all', category: 'Health & Safety',
-  rating_avg: 4.7, rating_count: 1284, student_count: 71, lecture_count: 7, total_duration_sec: 3007, instructors: ['LearnHub Academy'],
+  rating_avg: 4.7, rating_count: 1284, student_count: 71, lecture_count: 7, total_duration_sec: 3007, instructors: ['Learnova Academy'],
   price: { currency: 'GBP', exponent: 2, free: false, list_minor: 2499, sale_minor: null }, ...o,
 }) as CourseCardData
 
 const swatches = [
-  ['Primary', 'bg-primary'], ['Primary soft', 'bg-primary-soft'], ['Navy (sidebar)', 'bg-nav'], ['Background', 'bg-background'], ['Surface', 'bg-surface'], ['Surface 2', 'bg-surface-2'],
+  ['Primary', 'bg-primary'], ['Primary soft', 'bg-primary-soft'], ['Sidebar', 'bg-nav'], ['Background', 'bg-background'], ['Surface', 'bg-surface'], ['Surface 2', 'bg-surface-2'],
   ['Success', 'bg-success'], ['Warning', 'bg-warning'], ['Danger', 'bg-danger'], ['Info', 'bg-info'], ['Text', 'bg-text'], ['Muted', 'bg-muted'],
 ]
 
@@ -50,7 +50,7 @@ export function DesignPage() {
     <div className="relative isolate">
       <Backdrop variant="blueprint" height={460} />
     <div className="relative mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <PageHeader title="LearnHub design system" description="Colours, type and components used on every screen. Switch light / dark with the sun icon above." />
+      <PageHeader title="Learnova design system" description="Colours, type and components used on every screen. Switch light / dark with the sun icon above." />
 
       <Block title="Colour" note="Defined once as tokens; dark mode swaps the values, not the screens.">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
@@ -139,10 +139,13 @@ export function DesignPage() {
               <Avatar key={n} name={n} className="ring-2 ring-surface" />
             ))}
           </div>
-          <div className="w-48">
-            <Progress value={68} label="Progress" />
-          </div>
           <Ring value={67} size={96} stroke={9} label="compliant" />
+        </div>
+      </Block>
+
+      <Block title="Progress">
+        <div className="grid gap-x-9 gap-y-8 bg-surface p-6 sm:grid-cols-2 xl:grid-cols-3">
+          {[25, 50, 75, 100].map((value) => <Progress key={value} value={value} />)}
         </div>
       </Block>
 

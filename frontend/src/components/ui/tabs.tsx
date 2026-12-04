@@ -24,7 +24,7 @@ export function TabsList({ className, children, ...props }: ComponentProps<typeo
     return () => (mo.disconnect(), ro.disconnect())
   }, [])
   return (
-    <T.List ref={ref} className={cn('relative flex gap-1 overflow-x-auto border-b border-border scrollbar-none', className)} {...props}>
+    <T.List ref={ref} className={cn('ui-tabs-list relative flex gap-1 overflow-x-auto border-b border-border scrollbar-none', className)} {...props}>
       {children}
       {bar ? <span aria-hidden className="absolute bottom-0 h-0.5 rounded-full bg-primary transition-[left,width] duration-250 ease-out motion-reduce:transition-none" style={{ left: bar.left, width: bar.width }} /> : null}
     </T.List>
@@ -35,7 +35,7 @@ export function TabsTrigger({ className, ...props }: ComponentProps<typeof T.Tri
   return (
     <T.Trigger
       className={cn(
-        'inline-flex h-10 items-center gap-2 px-3 text-sm font-medium whitespace-nowrap text-muted transition-colors hover:text-text data-[state=active]:text-primary [&_svg]:size-4',
+        'ui-tabs-trigger inline-flex h-10 items-center gap-2 px-3 text-sm font-medium whitespace-nowrap text-muted transition-colors hover:text-text data-[state=active]:text-primary [&_svg]:size-4',
         className,
       )}
       {...props}

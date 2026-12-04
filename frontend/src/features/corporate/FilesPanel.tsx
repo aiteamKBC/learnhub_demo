@@ -74,7 +74,7 @@ export function FilesPanel({
           <UploadIcon /> Upload a file
         </Button>
       </div>
-      {pct != null ? <Progress value={pct} label={`Uploading, ${pct}%`} /> : null}
+      {pct != null ? <Progress title="Upload progress" value={pct} label={`Uploading, ${pct}%`} /> : null}
       <QueryBlock query={query} rows={2} empty={{ icon: <Paperclip />, title: 'No files yet', body: 'Contracts, purchase orders and other papers for this purchase.' }}>
         {(rows) => (
           <ul className="stagger grid gap-2">

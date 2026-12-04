@@ -363,7 +363,7 @@ def _pounds(minor: int) -> str:
 def csv_rows(data: dict, types: list[str]):
     rng = data["range"]
     yield [
-        "LearnHub report",
+        "Learnova report",
         f"{rng['start']:%Y-%m-%d} to {rng['end']:%Y-%m-%d}",
         f"generated {timezone.now():%Y-%m-%d %H:%M}",
     ]
@@ -438,7 +438,7 @@ def export(request, range: str = "30d", start: date | None = None, end: date | N
         content_type="text/csv; charset=utf-8",
     )
     response["Content-Disposition"] = (
-        f'attachment; filename="learnhub-report-{timezone.localdate():%Y-%m-%d}.csv"'
+        f'attachment; filename="learnova-report-{timezone.localdate():%Y-%m-%d}.csv"'
     )
     response["Cache-Control"] = "no-store"
     return response

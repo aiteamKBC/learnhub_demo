@@ -45,7 +45,7 @@ function Attendance({ r }: { r: SeatTeamRow }) {
   const pct = Math.round((r.sessions_attended / r.sessions_past) * 100)
   return (
     <span className="grid gap-1">
-      <Progress value={pct} tone={pct >= 80 ? 'success' : pct >= 60 ? 'warning' : 'danger'} label={`${pct}% attendance`} />
+      <Progress title="Attendance" value={pct} label={`${pct}% attendance`} />
       <span className="text-xs text-muted tabular">
         {r.sessions_attended} of {r.sessions_past} sessions
       </span>

@@ -1,18 +1,19 @@
-import { Bell, Coins, Crown, Heart, LifeBuoy, LogOut, Package, PenTool, ReceiptText, User } from 'lucide-react'
+import { Bell, ChevronsUpDown, Coins, Crown, Heart, LifeBuoy, LogOut, Package, PenTool, ReceiptText, User } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 
 import { Avatar } from '@/components/ui/avatar'
-import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@/components/ui/menu'
+import { Menu, MenuContent, MenuItem, MenuSeparator, MenuSub, MenuSubContent, MenuSubTrigger, MenuTrigger } from '@/components/ui/menu'
 import { useLogout, useMe } from '@/features/identity/auth'
 import { useVisibility } from '@/features/identity/visibility'
 import { useWorkspace } from '@/features/identity/workspace'
 import { cn } from '@/lib/cn'
 import { Link } from '@/lib/router'
 import { usePlatformName } from '@/features/platform/api'
+import { HeaderPreferenceItems } from './HeaderPreferences'
+import { WorkspaceMenuItems } from './WorkspaceSwitcher'
 
-/** Avatar menu: your own things (account, orders, help) and signing out. Moving between
- * areas (learning, a company, the studio, the console) is the "Switch to" menu's job. */
-export function UserMenu({ onDark }: { onDark?: boolean }) {
+/** Account actions. The compact public header also keeps workspace and display choices here. */
+export function UserMenu({ onDark, compact }: { onDark?: boolean; compact?: boolean }) {
   const platform = usePlatformName()
   const { data: me } = useMe()
   const { org } = useWorkspace()
@@ -29,11 +30,11 @@ export function UserMenu({ onDark }: { onDark?: boolean }) {
     <>
     <Menu>
       <MenuTrigger
-        className={cn('flex items-center gap-2 rounded-full p-0.5 pr-0.5 transition-colors duration-150 sm:rounded-lg sm:p-1 sm:pr-2', onDark ? 'hover:bg-nav-hover' : 'hover:bg-surface-2')}
+        className={cn('flex shrink-0 items-center gap-2 rounded-full p-1 transition-colors duration-150', !compact && 'sm:rounded-lg sm:pr-2', onDark ? 'hover:bg-nav-hover' : 'hover:bg-surface-2')}
         aria-label="Account menu"
       >
         <Avatar name={me.full_name || me.email} src={me.avatar_url} size="sm" />
-        <span className="hidden text-left leading-tight sm:block">
+        <span className={cn('hidden text-left leading-tight', !compact && 'sm:block')}>
           <span className={cn('block max-w-36 truncate text-[13px] font-medium', onDark ? 'text-white' : 'text-text')}>{me.full_name || me.email}</span>
           <span className={cn('block max-w-36 truncate text-xs', onDark ? 'text-nav-text' : 'text-muted')}>{role}</span>
         </span>
@@ -44,6 +45,16 @@ export function UserMenu({ onDark }: { onDark?: boolean }) {
           <p className="truncate text-xs text-muted">{me.email}</p>
         </div>
         <MenuSeparator />
+        {compact ? (
+          <>
+            <MenuSub>
+              <MenuSubTrigger><ChevronsUpDown /> Switch to</MenuSubTrigger>
+              <MenuSubContent className="w-72"><WorkspaceMenuItems /></MenuSubContent>
+            </MenuSub>
+            <HeaderPreferenceItems />
+            <MenuSeparator />
+          </>
+        ) : null}
         <MenuItem asChild>
           <Link to="/account">
             <User /> Account

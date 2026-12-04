@@ -209,9 +209,8 @@ function StudentPanel({ id, onAction }: { id: string; onAction: (p: Pending) => 
                 <li key={e.id}>
                   <div className="mb-1.5 flex items-center justify-between gap-3 text-sm">
                     <span className="truncate font-medium">{e.course}</span>
-                    <span className="text-xs text-muted tabular">{Math.round(e.progress_pct)}%</span>
                   </div>
-                  <Progress value={e.progress_pct} tone={e.status === 'completed' ? 'success' : 'primary'} label={`${e.course}: ${Math.round(e.progress_pct)}%`} />
+                  <Progress value={e.progress_pct} label={`${e.course}: ${Math.round(e.progress_pct)}%`} />
                 </li>
               ))}
             </ul>

@@ -43,7 +43,7 @@ function Instalments({ plan, currency, exponent }: { plan: NonNullable<Order['in
         </span>
         <Badge tone={plan.status === 'past_due' ? 'danger' : plan.status === 'completed' ? 'success' : 'neutral'}>{PLAN_STATUS[plan.status] ?? plan.status}</Badge>
       </div>
-      <Progress value={(plan.paid_count / plan.count) * 100} label="Monthly payments made" />
+      <Progress title="Payments made" value={(plan.paid_count / plan.count) * 100} label="Monthly payments made" />
       {plan.status === 'past_due' ? (
         <p className="text-[13px] text-danger">
           Your last payment didn't go through.{plan.grace_until ? ` Update your card by ${shortDate(plan.grace_until)} to keep your access.` : ''}{' '}

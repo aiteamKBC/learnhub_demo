@@ -6,28 +6,66 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Share the same left-to-right reveal across existing interactive underlines.
+   A background keeps wrapped text and links with icons in their normal layout. */
+:is(.hover\:underline, .focus-visible\:underline, .login-forgot, .login-card-footer a, .signup-heading a, .signup-existing a) {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: left calc(100% - 2px);
+  background-size: 0% 1px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background-size 320ms cubic-bezier(.22, 1, .36, 1), color 160ms ease,
+    background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease,
+    transform 800ms ease;
+}
+
+:is(.hover\:underline, .login-forgot, .login-card-footer a, .signup-heading a, .signup-existing a):is(:hover, :focus-visible),
+.focus-visible\:underline:focus-visible {
+  text-decoration-line: none;
+  background-size: 100% 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.hover\:underline, .focus-visible\:underline, .login-forgot, .login-card-footer a, .signup-heading a, .signup-existing a) {
+    transition: none;
+  }
+}
+
 :root {
-  --background: #f8f7fc;
+  --brand-petrol: #176b68;
+  --brand-deep: #104542;
+  --brand-ink: #142f32;
+  --brand-mint: #92c9bf;
+  --brand-pale: #d5ebe7;
+
+  --progress-start: #07877e;
+  --progress-end: #08dbc5;
+  --progress-track: #eaf2f1;
+  --progress-label: #526b73;
+  --progress-value: #00877e;
+
+  --background: #eaf4f2;
   --surface: #ffffff;
-  --surface-2: #f3f1fa; /* hover rows, subtle panels */
-  --border: #e6e3f0;
-  --border-strong: #d4cfe4;
-  --text: #17142b;
-  --text-muted: #635f7a;
-  --text-subtle: #8e8aa3;
+  --surface-2: #f2f7f6; /* hover rows, subtle panels */
+  --border: #d5e2df;
+  --border-strong: #829f9b;
+  --text: var(--brand-ink);
+  --text-muted: #52676c;
+  --text-subtle: #52676c;
 
-  --primary: #7c3aed; /* LearnHub purple */
-  --primary-hover: #6d28d9;
-  --primary-soft: #f1ebfe;
-  --primary-soft-text: #5b21b6;
+  --primary: var(--brand-petrol);
+  --primary-hover: var(--brand-deep);
+  --primary-soft: var(--brand-pale);
+  --primary-soft-text: var(--brand-deep);
   --on-primary: #ffffff;
-  --ring: #a78bfa;
+  --ring: var(--brand-petrol);
 
-  /* workspace sidebar (instructor, business, admin): deep navy as in the mockups */
-  --nav: #17133a;
-  --nav-hover: #241f52;
-  --nav-active: #7c3aed;
-  --nav-text: #c9c5e6;
+  /* Workspace navigation follows the theme, with brand colour for active items. */
+  --nav: var(--brand-ink);
+  --nav-hover: var(--brand-deep);
+  --nav-active: var(--brand-petrol);
+  --nav-text: #b1c8c5;
   --nav-text-active: #ffffff;
 
   --success: #15803d;
@@ -38,60 +76,88 @@
   --danger-soft: #fdecec;
   --info: #1d4ed8;
   --info-soft: #e8effd;
+  --on-danger: #ffffff;
+  --on-success: #ffffff;
 
-  --chart-1: #7c3aed;
-  --chart-2: #22a06b;
+  --glass-highlight: rgb(255 255 255 / .18);
+  --glass-edge: rgb(255 255 255 / .24);
+  --glass-button-highlight: rgb(255 255 255 / .28);
+  --glass-button-shade: rgb(255 255 255 / .08);
+  --glass-button-edge: rgb(255 255 255 / .35);
+
+  --chart-1: var(--brand-petrol);
+  --chart-2: var(--brand-mint);
   --chart-3: #e8a33d;
   --chart-4: #e5484d;
   --chart-5: #3e8ef7;
 
-  --shadow-sm: 0 1px 2px rgb(23 20 43 / 0.05);
-  --shadow: 0 1px 3px rgb(23 20 43 / 0.06), 0 6px 16px -6px rgb(23 20 43 / 0.08);
-  --shadow-lg: 0 12px 32px -8px rgb(23 20 43 / 0.18);
+  --shadow-sm: 0 2px 4px rgb(20 47 50 / 0.04);
+  --shadow: 0 4px 8px rgb(20 47 50 / 0.04), 0 12px 24px -12px rgb(20 47 50 / 0.12);
+  --shadow-lg: 0 16px 40px -12px rgb(20 47 50 / 0.18);
   color-scheme: light;
 }
 
 .dark {
-  --background: #0d0b16;
-  --surface: #15121f;
-  --surface-2: #1d1a2a;
-  --border: #2a2639;
-  --border-strong: #3a354d;
-  --text: #eeedf5;
-  --text-muted: #a8a4bd;
-  --text-subtle: #7d7993;
+  --progress-start: #0db8ae;
+  --progress-end: var(--primary);
+  --progress-track: #202020;
+  --progress-label: var(--text-muted);
+  --progress-value: var(--primary);
+  --brand-petrol: #080808;
+  --brand-deep: #101010;
+  --brand-ink: #000000;
+  --brand-mint: #19f5e8;
+  --brand-pale: #8afff6;
 
-  --primary: #8b5cf6;
-  --primary-hover: #9d74f8;
-  --primary-soft: #2a1f4a;
-  --primary-soft-text: #c9b5fd;
-  --on-primary: #ffffff;
-  --ring: #8b5cf6;
+  /* Black surfaces with a neon teal accent from the petrol brand hue. */
+  --background: #000000;
+  --surface: #0c0c0c;
+  --surface-2: #171717;
+  --border: #2a2a2a;
+  --border-strong: #71717a;
+  --text: #f4f4f5;
+  --text-muted: #b8b8c0;
+  --text-subtle: #a1a1aa;
 
-  --nav: #100d24;
-  --nav-hover: #1c1840;
-  --nav-active: #7c3aed;
-  --nav-text: #b3aed4;
-  --nav-text-active: #ffffff;
+  --primary: var(--brand-mint);
+  --primary-hover: var(--brand-pale);
+  --primary-soft: #062522;
+  --primary-soft-text: var(--brand-mint);
+  --on-primary: var(--background);
+  --ring: var(--brand-mint);
+
+  --nav: var(--background);
+  --nav-hover: var(--surface-2);
+  --nav-active: var(--brand-mint);
+  --nav-text: var(--text-muted);
+  --nav-text-active: var(--on-primary);
 
   --success: #4ade80;
-  --success-soft: #12301f;
+  --success-soft: #13221a;
   --warning: #f5b553;
-  --warning-soft: #33260f;
+  --warning-soft: #292114;
   --danger: #f87171;
-  --danger-soft: #3a1618;
+  --danger-soft: #2d191c;
   --info: #7aa7ff;
-  --info-soft: #152340;
+  --info-soft: #192332;
+  --on-danger: var(--background);
+  --on-success: var(--background);
 
-  --chart-1: #9d74f8;
-  --chart-2: #3ccf8e;
+  --glass-highlight: rgb(255 255 255 / .035);
+  --glass-edge: rgb(255 255 255 / .07);
+  --glass-button-highlight: rgb(255 255 255 / .05);
+  --glass-button-shade: rgb(255 255 255 / .02);
+  --glass-button-edge: rgb(255 255 255 / .09);
+
+  --chart-1: var(--brand-mint);
+  --chart-2: #367e91;
   --chart-3: #f2b75b;
   --chart-4: #f2696d;
   --chart-5: #6aa8ff;
 
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
-  --shadow: 0 1px 3px rgb(0 0 0 / 0.35), 0 6px 16px -6px rgb(0 0 0 / 0.4);
-  --shadow-lg: 0 12px 32px -8px rgb(0 0 0 / 0.6);
+  --shadow-sm: 0 2px 4px rgb(0 0 0 / 0.12);
+  --shadow: 0 4px 8px rgb(0 0 0 / 0.12), 0 12px 24px -12px rgb(0 0 0 / 0.24);
+  --shadow-lg: 0 16px 40px -12px rgb(0 0 0 / 0.4);
   color-scheme: dark;
 }
 
@@ -123,6 +189,8 @@
   --color-warning-soft: var(--warning-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
+  --color-on-danger: var(--on-danger);
+  --color-on-success: var(--on-success);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
   --color-chart-1: var(--chart-1);
@@ -154,7 +222,7 @@
     from { opacity: 0; }
   }
   @keyframes pop-in {
-    from { opacity: 0; transform: translate(-50%, -48%) scale(0.97); }
+    from { opacity: 0; transform: translateY(6px) scale(0.97); }
   }
   @keyframes float {
     0%, 100% { translate: 0 0; }
@@ -173,7 +241,7 @@
     to { opacity: 0; }
   }
   @keyframes pop-out {
-    to { opacity: 0; transform: translate(-50%, -49%) scale(0.98); }
+    to { opacity: 0; transform: translateY(4px) scale(0.98); }
   }
   @keyframes pop {
     40% { transform: scale(1.3); }
@@ -245,13 +313,20 @@
   * {
     scrollbar-color: var(--border-strong) var(--surface-2);
   }
-  :focus-visible {
-    @apply outline-2 outline-offset-2 outline-ring;
-  }
   ::selection {
     background: var(--primary-soft);
     color: var(--primary-soft-text);
   }
+}
+
+/* Focus must not add strokes. Keep normal borders, shadows and autofill paint. */
+:is(:focus, :focus-within),
+:is(:focus, :focus-within)::before,
+:is(:focus, :focus-within)::after {
+  outline: none !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+  --tw-ring-offset-shadow: 0 0 #0000 !important;
+  --tw-inset-ring-shadow: 0 0 #0000 !important;
 }
 
 @layer utilities {
@@ -291,6 +366,144 @@
 @keyframes vt-in {
   from { opacity: 0; transform: translateY(8px); }
 }
+.public-header {
+  --public-header-offset: 12px;
+  --public-header-bar-height: 64px;
+  top: var(--public-header-offset);
+  width: calc(100% - 24px);
+  max-width: 1440px;
+  margin: var(--public-header-offset) auto;
+  border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--surface) 74%, transparent);
+  box-shadow: 0 12px 36px -16px rgb(15 23 42 / 0.28), inset 0 1px 0 var(--glass-edge);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+}
+
+.public-header__bar {
+  height: var(--public-header-bar-height);
+}
+
+.menu-surface {
+  color: var(--text);
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+  background-image: linear-gradient(125deg, var(--glass-highlight), transparent 60%);
+  box-shadow: inset 0 1px 0 var(--glass-edge), var(--shadow-lg);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  backdrop-filter: blur(20px) saturate(140%);
+}
+
+.currency-menu {
+  max-height: min(18rem, var(--radix-dropdown-menu-content-available-height, calc(100dvh - 24px)));
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text) 32%, transparent) transparent;
+}
+
+.currency-menu::-webkit-scrollbar {
+  width: 6px;
+}
+
+.currency-menu::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.currency-menu::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 32%, transparent);
+}
+
+.currency-menu::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--text) 50%, transparent);
+}
+
+/* Dropdowns render in a portal outside the header, so match the hero glass
+   through the page state rather than a header descendant selector. */
+:where(body:has(main#main > section:first-child > .hero-background-video):has(.public-header[data-scrolled='false'])) .menu-surface {
+  --text: #ffffff;
+  --text-muted: rgb(255 255 255 / .85);
+  --text-subtle: rgb(255 255 255 / .75);
+  --surface-2: rgb(255 255 255 / .14);
+  --primary: #ffffff;
+  --border: rgb(255 255 255 / .3);
+  background-color: rgb(255 255 255 / .14);
+  background-image: linear-gradient(125deg, rgb(255 255 255 / .28), transparent 45%, rgb(255 255 255 / .08));
+}
+
+.public-header__search {
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  min-width: 40px;
+  width: 40px;
+  border-radius: var(--radius-md);
+  transition: width 280ms cubic-bezier(0.16, 1, 0.3, 1), background-color 200ms;
+}
+
+.public-header__search[data-open='true'] {
+  width: 28rem;
+  background: color-mix(in srgb, var(--surface) 38%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border) 65%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  backdrop-filter: blur(20px) saturate(140%);
+}
+
+.public-header__search-panel {
+  flex: 1;
+  min-width: 0;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateX(10px);
+  transition: opacity 200ms, transform 280ms;
+}
+
+.public-header__search[data-open='true'] .public-header__search-panel {
+  visibility: visible;
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.public-header__search-panel input {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.public-header__search-panel [role='listbox'] {
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+}
+
+@media (max-width: 39.999rem) {
+  .public-header[data-search-open='true'] .public-header__brand,
+  .public-header[data-search-open='true'] .public-header__actions > :not(.public-header__search) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .public-header__search,
+  .public-header__search-panel {
+    transition: none;
+  }
+}
+
+@media (min-width: 40rem) {
+  .public-header {
+    --public-header-offset: 16px;
+    width: calc(100% - 48px);
+  }
+}
+
+@media (min-width: 64rem) {
+  .public-header {
+    width: 90%;
+  }
+}
+
 .vt-header { view-transition-name: site-header; }
 .vt-sidebar { view-transition-name: workspace-nav; }
 .vt-bottom-nav { view-transition-name: bottom-nav; }
@@ -335,6 +548,11 @@
 .stagger > :nth-child(11) { animation-delay: 400ms; }
 .stagger > :nth-child(n + 12) { animation-delay: 440ms; }
 
+/* GSAP owns these entrances; keep the class for existing layout selectors. */
+.stagger[data-gsap] > * {
+  animation: none;
+}
+
 /* long-form lesson text written by instructors (sanitised HTML from the server) */
 .prose-lesson {
   font-size: 16px;
@@ -354,7 +572,7 @@
 .prose-lesson strong { font-weight: 650; }
 .prose-lesson blockquote { border-left: 3px solid var(--primary); background: var(--primary-soft); padding: 0.75em 1em; border-radius: 0 8px 8px 0; color: var(--text); }
 .prose-lesson code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.88em; background: var(--surface-2); border: 1px solid var(--border); border-radius: 5px; padding: 0.1em 0.35em; }
-.prose-lesson pre { background: #15121f; color: #eeedf5; border-radius: 10px; padding: 1em 1.1em; overflow-x: auto; font-size: 0.88em; line-height: 1.6; }
+.prose-lesson pre { background: var(--brand-ink); color: #eaf4f2; border-radius: 10px; padding: 1em 1.1em; overflow-x: auto; font-size: 0.88em; line-height: 1.6; }
 .prose-lesson pre code { background: none; border: 0; padding: 0; color: inherit; }
 .prose-lesson img { max-width: 100%; height: auto; border-radius: 10px; }
 .prose-lesson hr { border: 0; border-top: 1px solid var(--border); margin: 2em 0; }
@@ -373,5 +591,655 @@
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+.course-image-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  pointer-events: none;
+}
+
+[data-morph='cover'] > :is(img, [role='img'], .course-image-overlay) {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.course-image-reveal {
+  r: 0px;
+  transition: r 800ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+a:is(:hover, :focus-visible) > [data-morph='cover'] .course-image-reveal {
+  r: 150%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .course-image-reveal {
+    transition: none;
+  }
+}
+
+/* Marketplace homepage only. The hero video identifies the existing homepage;
+   the shared layout stops matching as soon as another route replaces its content.
+   Prefix every override with the homepage selector so browsers without @scope
+   support also apply the layout. All routes inherit the identity tokens above. */
+
+/* Layout overrides stay on the homepage; identity tokens above apply everywhere. */
+:where(div:has(> main#main > section:first-child > .hero-background-video)) {
+  --home-page-width: 90%;
+  --home-page-max-width: 1440px;
+  --home-section-spacing: 40px;
+  --home-panel-padding: 24px 32px;
+  --chart-5: var(--brand-mint);
+  background: var(--surface);
+  color: var(--text);
+  font-family: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) :is(h1, h2, h3) {
+  font-family: inherit;
+  letter-spacing: -0.03em;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) .page-width {
+  width: var(--home-page-width);
+  max-width: var(--home-page-max-width);
+  margin-inline: auto;
+  padding-inline: 0;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main,
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main .grid > * {
+  min-width: 0;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) :is(a, button).rounded-md,
+:where(div:has(> main#main > section:first-child > .hero-background-video)) input {
+  border-radius: 8px;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) .public-header {
+  --public-header-bar-height: 60px;
+  /* Let the hero video continue behind the floating glass navigation. */
+  margin-bottom: calc(0px - var(--public-header-bar-height) - 2px - var(--public-header-offset));
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) .public-header__bar {
+  gap: 12px;
+}
+
+/* Match the subscription button's glass over the hero. Scrolling restores
+   the surface tint so navigation stays readable over the page content. */
+:where(div:has(> main#main > section:first-child > .hero-background-video)) .public-header[data-scrolled='false'] {
+  border-color: rgb(255 255 255 / 0.3);
+  background-color: rgb(255 255 255 / 0.14);
+  background-image: linear-gradient(125deg, rgb(255 255 255 / 0.28), transparent 45%, rgb(255 255 255 / 0.08));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), var(--shadow-sm);
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) .public-header[data-scrolled='false'] .public-header__bar :is(nav a, button.text-muted, a.text-muted:not([href='/login'])),
+:where(div:has(> main#main > section:first-child > .hero-background-video)) .public-header[data-scrolled='false'] [aria-label='Account menu'] :is(.text-text, .text-muted) {
+  color: #ffffff;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) .public-header[data-scrolled='false'] .public-header__bar :is(nav a, button.text-muted, a.text-muted:not([href='/login']), [aria-label='Account menu']):hover {
+  background-color: rgb(255 255 255 / 0.14);
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) header nav a {
+  color: var(--text);
+  font-weight: 550;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) header nav a:hover {
+  background: var(--primary-soft);
+  color: var(--primary-soft-text);
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) header form input {
+  background: var(--surface-2);
+  border-radius: 8px;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) header a[href='/login'] {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  padding-inline: 16px;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section:first-child {
+  isolation: isolate;
+  width: 100%;
+  margin: 0 0 4px;
+  padding-top: 78px; /* Navigation height plus its top offset, on desktop and phones. */
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: #171717;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section:first-child::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background: rgb(0 0 0 / 0.65);
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section:first-child > .hero-background-video {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 1;
+  pointer-events: none;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section:first-child > .page-width {
+  display: flex;
+  align-items: center;
+  min-height: 720px;
+  gap: 32px;
+  padding: 80px 0;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section:first-child h1 {
+  margin-top: 0;
+  color: #ffffff;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section:first-child .stagger > :is(p, ul),
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section:first-child .stagger > ul svg {
+  color: rgb(255 255 255 / 0.85);
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main h1 {
+  max-width: 640px;
+  margin-top: 20px;
+  font-size: clamp(36px, 4vw, 56px);
+  font-weight: 750;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section:first-child .stagger > p {
+  max-width: 620px;
+  margin-top: 16px;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main form[role='search'] {
+  max-width: 640px;
+  margin-top: 20px;
+  gap: 4px;
+  border-radius: 8px;
+  padding: 4px;
+  box-shadow: var(--shadow-sm);
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main form[role='search'] > div {
+  min-width: 0;
+  flex: 1;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main form[role='search'] :is(input, button) {
+  height: 48px;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section:first-child .stagger > .flex .inline-flex {
+  height: 44px;
+  padding-inline: 16px;
+  font-size: 14px;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section:first-child .stagger > ul {
+  margin-top: 20px;
+  gap: 12px 16px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section:first-child .stagger > ul li + li {
+  border-left: 1px solid rgb(255 255 255 / 0.25);
+  padding-left: 16px;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main [role='img'][style*='background-image'] {
+  background-image: linear-gradient(135deg, var(--brand-petrol), var(--brand-ink)) !important;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section.page-width {
+  padding-block: var(--home-section-spacing);
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section.page-width > .flex {
+  margin-bottom: 24px;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section.page-width > .flex > a {
+  min-height: 44px;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main h2 {
+  font-size: clamp(22px, 2vw, 28px);
+  line-height: 1.25;
+  font-weight: 700;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section.page-width > .flex > div > p {
+  margin-top: 4px;
+  line-height: 1.5;
+}
+
+/* Only the existing category grid; its data and loading placeholders stay intact. */
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main .home-category-grid {
+  grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+  gap: 12px;
+}
+
+/* Keep dark category cards in the petrol palette, with distinct mint accents. */
+:where(.dark) .home-category-grid {
+  --home-category-background: color-mix(in srgb, var(--brand-mint) 8%, var(--surface));
+  --border: color-mix(in srgb, var(--brand-mint) 24%, var(--surface));
+  --primary-soft: color-mix(in srgb, var(--brand-mint) 14%, var(--surface));
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main a[href^='/courses?category='].group {
+  min-width: 0;
+  min-height: 72px;
+  flex-direction: row;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 12px;
+  padding: 12px;
+  text-align: left;
+  background: var(--home-category-background, linear-gradient(var(--surface), var(--surface-2)));
+  box-shadow: var(--shadow-sm);
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main a[href^='/courses?category='].group > span:first-child {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main a[href^='/courses?category='].group > span:last-child {
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main a[href^='/courses?category='].group:hover {
+  border-color: var(--primary);
+  box-shadow: var(--shadow);
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main .course-card {
+  border-radius: 12px;
+  padding: 0;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main a:has(> [data-morph='cover']):hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow);
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main [data-morph='cover'] > :is(img, [role='img'], .course-image-overlay),
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main .course-card-cover {
+  aspect-ratio: 12 / 5;
+  border-radius: 11px 11px 0 0;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main a:has(> [data-morph='cover']) > div:last-child,
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main .course-card-body {
+  padding: 16px;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main [data-morph='title'] {
+  min-height: 2.8em;
+  font-size: 15px;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main [data-morph='title'] + p {
+  font-size: 12px;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main [data-morph='cover'] > .absolute {
+  background: var(--primary-soft);
+  color: var(--primary-soft-text);
+  border-color: transparent;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section.border-y {
+  width: var(--home-page-width);
+  max-width: var(--home-page-max-width);
+  margin: 0 auto;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--background) 65%, var(--surface));
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section.border-y > .page-width {
+  width: 100%;
+  padding: var(--home-panel-padding);
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section.border-y .stagger {
+  gap: 20px;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section.border-y .stagger > div:first-child > p {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section.border-y .stagger > .border {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 16px;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section.border-y .stagger > .border.relative {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow);
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section.border-y .stagger > .border > .absolute {
+  top: 12px;
+  right: 12px;
+  font-size: 11px;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section.border-y .stagger > .border > .mt-4 {
+  margin-top: 8px;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section.border-y .stagger > .border > .text-3xl {
+  font-size: 28px;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main .home-plan-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main .home-plan-price > span {
+  margin-left: 0;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section.border-y .stagger > .border > a {
+  min-height: 44px;
+  margin-top: auto;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section.border-y .stagger > .border > p:last-of-type {
+  margin-bottom: 12px;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section.page-width > .bg-primary {
+  border: 1px solid var(--brand-petrol);
+  border-radius: 16px;
+  padding: var(--home-panel-padding);
+  background: linear-gradient(110deg, var(--brand-petrol), var(--brand-deep));
+  color: #ffffff;
+  box-shadow: var(--shadow);
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section.page-width > .bg-primary .inline-flex.bg-white {
+  border-color: transparent;
+  background: #ffffff;
+  color: var(--brand-deep);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section.page-width > .bg-primary .inline-flex.bg-white:not(:disabled, [aria-disabled='true'], [aria-busy='true']):is(:hover, :focus-visible) {
+  color: var(--on-primary);
+}
+
+/* The hover fill expands from a point in the top-left corner behind the
+   text and icons, keeping the button's dimensions and content in place. */
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) :is(a, button).bg-primary.text-on-primary {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 8px;
+  background-color: var(--primary);
+  color: var(--on-primary);
+}
+
+/* Keep the fill and text as quick as the shared secondary button transition. */
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) :is(a, button).inline-flex:is(.bg-surface, .bg-white) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  background-color: color-mix(in srgb, var(--surface) 74%, transparent);
+  background-image: linear-gradient(125deg, var(--glass-button-highlight), transparent 45%, var(--glass-button-shade));
+  color: var(--text);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  box-shadow: inset 0 1px 0 var(--glass-button-edge), var(--shadow-sm);
+  transition: color 800ms ease, background-color 800ms, border-color 800ms, box-shadow 800ms, transform 800ms;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) :is(a, button).inline-flex:is(.bg-surface, .bg-white):not(:disabled, [aria-disabled='true'], [aria-busy='true']):is(:hover, :focus-visible) {
+  color: var(--on-primary);
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section:first-child :is(a, button).inline-flex.bg-surface {
+  background-color: rgb(255 255 255 / 0.14);
+  border-color: rgb(255 255 255 / 0.3);
+  color: #ffffff;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) :is(a, button).bg-primary.text-on-primary::before,
+:where(div:has(> main#main > section:first-child > .hero-background-video)) :is(a, button).inline-flex:is(.bg-surface, .bg-white)::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--primary-hover);
+  clip-path: circle(0px at 0px 0px);
+  transition: clip-path 800ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) :is(a, button).inline-flex:is(.bg-surface, .bg-white)::before {
+  inset: -1px;
+  background: var(--primary);
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) :is(a, button).bg-primary.text-on-primary:not(:disabled, [aria-disabled='true'], [aria-busy='true']):is(:hover, :focus-visible)::before,
+:where(div:has(> main#main > section:first-child > .hero-background-video)) :is(a, button).inline-flex:is(.bg-surface, .bg-white):not(:disabled, [aria-disabled='true'], [aria-busy='true']):is(:hover, :focus-visible)::before {
+  clip-path: circle(150% at 0px 0px);
+}
+
+:where(div:has(> main#main > section:first-child > .hero-background-video)) :is(a, button).bg-primary.text-on-primary:is(:disabled, [aria-disabled='true'], [aria-busy='true'])::before,
+:where(div:has(> main#main > section:first-child > .hero-background-video)) :is(a, button).inline-flex:is(.bg-surface, .bg-white):is(:disabled, [aria-disabled='true'], [aria-busy='true'])::before {
+  content: none;
+  transition: none;
+}
+
+@media (width >= 64rem) {
+
+  :where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section.page-width > .grid:has(> a > [data-morph='cover']) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (width < 80rem) {
+
+  :where(div:has(> main#main > section:first-child > .hero-background-video)) header > .page-width {
+    gap: 8px;
+  }
+
+  :where(div:has(> main#main > section:first-child > .hero-background-video)) header nav {
+    margin-left: 8px;
+  }
+
+  :where(div:has(> main#main > section:first-child > .hero-background-video)) header nav a {
+    padding-inline: 8px;
+  }
+
+  :where(div:has(> main#main > section:first-child > .hero-background-video)) header form {
+    min-width: 0;
+    margin-inline: 8px;
+  }
+
+  :where(div:has(> main#main > section:first-child > .hero-background-video)) header form input {
+    min-width: 0;
+  }
+
+  :where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section:first-child > .page-width {
+    min-height: 560px;
+    padding: 64px 0;
+    gap: 24px;
+  }
+
+  :where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section.border-y .stagger > .border {
+    padding: 16px;
+  }
+}
+
+@media (width < 64rem) {
+
+  :where(div:has(> main#main > section:first-child > .hero-background-video)) {
+    --home-page-width: calc(100% - 48px);
+    --home-panel-padding: 24px;
+  }
+
+  :where(div:has(> main#main > section:first-child > .hero-background-video)) #main h1 {
+    max-width: 640px;
+    font-size: clamp(34px, 5vw, 44px);
+  }
+
+  :where(div:has(> main#main > section:first-child > .hero-background-video)) #main .home-category-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  :where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section.border-y .stagger > div:first-child {
+    max-width: 640px;
+    margin-bottom: 8px;
+  }
+}
+
+@media (width < 40rem) {
+
+  :where(div:has(> main#main > section:first-child > .hero-background-video)) {
+    --home-page-width: calc(100% - 32px);
+    --home-section-spacing: 28px;
+    --home-panel-padding: 24px 20px;
+  }
+
+  :where(div:has(> main#main > section:first-child > .hero-background-video)) .public-header {
+    --public-header-bar-height: 64px;
+  }
+
+  :where(div:has(> main#main > section:first-child > .hero-background-video)) .public-header__bar {
+    gap: 4px;
+  }
+
+  :where(div:has(> main#main > section:first-child > .hero-background-video)) header img {
+    max-width: 88px;
+  }
+
+  :where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section:first-child > .page-width {
+    min-height: 520px;
+    padding: 48px 0;
+  }
+
+  :where(div:has(> main#main > section:first-child > .hero-background-video)) #main h1 {
+    font-size: clamp(30px, 8vw, 38px);
+  }
+
+  :where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section:first-child .stagger > p {
+    margin-top: 16px;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  :where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section:first-child .stagger > ul li + li {
+    border-left: 0;
+    padding-left: 0;
+  }
+
+  :where(div:has(> main#main > section:first-child > .hero-background-video)) #main form[role='search'] {
+    padding: 4px;
+    gap: 4px;
+  }
+
+  :where(div:has(> main#main > section:first-child > .hero-background-video)) #main form[role='search'] :is(input, button) {
+    height: 48px;
+  }
+
+  :where(div:has(> main#main > section:first-child > .hero-background-video)) #main form[role='search'] input {
+    font-size: 16px;
+  }
+
+  :where(div:has(> main#main > section:first-child > .hero-background-video)) #main form[role='search'] button {
+    padding-inline: 16px;
+    font-size: 14px;
+  }
+
+  :where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section.page-width > .flex {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  :where(div:has(> main#main > section:first-child > .hero-background-video)) #main .home-category-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  :where(div:has(> main#main > section:first-child > .hero-background-video)) #main a[href^='/courses?category='].group {
+    justify-content: flex-start;
+    padding: 12px 8px;
+  }
+
+  :where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section.page-width > .bg-primary .inline-flex {
+    max-width: 100%;
+    padding-inline: 16px;
+    font-size: 14px;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  :where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section:first-child > .hero-background-video {
+    display: none;
+  }
+
+  :where(div:has(> main#main > section:first-child > .hero-background-video)) :is(a, button).inline-flex:is(.bg-surface, .bg-white),
+  :where(div:has(> main#main > section:first-child > .hero-background-video)) :is(a, button).inline-flex:is(.bg-surface, .bg-white)::before,
+  :where(div:has(> main#main > section:first-child > .hero-background-video)) :is(a, button).bg-primary.text-on-primary::before {
+    transition: none !important;
   }
 }

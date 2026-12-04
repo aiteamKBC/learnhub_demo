@@ -16,7 +16,7 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
         <div aria-hidden className="h-24 overflow-hidden lg:hidden">
           <AuthBand />
         </div>
-        {/* form side: a dot grid and soft violet light in the corners, never a flat colour */}
+        {/* Form side: a dot grid and soft brand-coloured light in the corners. */}
         <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,var(--border-strong)_1px,transparent_0)] [background-size:22px_22px] [mask-image:radial-gradient(60%_55%_at_0%_0%,black,transparent)]" />
           <div className="absolute -top-40 -left-40 size-[520px] rounded-full bg-[radial-gradient(closest-side,var(--primary-soft),transparent)] opacity-90" />

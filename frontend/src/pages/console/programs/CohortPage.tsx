@@ -555,7 +555,7 @@ function GroupSheet({ cohort, group, onOpenChange }: { cohort: CohortDetail; gro
                           </button>
                           <p className="truncate text-xs text-muted">{m.email}</p>
                         </div>
-                        <div className="hidden w-24 shrink-0 sm:block">
+                        <div className="hidden w-40 shrink-0 sm:block">
                           <Progress value={m.progress_pct} label={`${Math.round(m.progress_pct)}% complete`} />
                         </div>
                         {cohort.can_manage ? (
@@ -664,7 +664,7 @@ function Groups({ cohort }: { cohort: CohortDetail }) {
                   </span>
                   {g.capacity ? <span>{g.capacity} places</span> : null}
                 </div>
-                {g.capacity ? <Progress className="mt-1.5" value={(g.learner_count / g.capacity) * 100} tone={g.learner_count >= g.capacity ? 'warning' : 'primary'} label={`${g.learner_count} of ${g.capacity} places taken`} /> : null}
+                {g.capacity ? <Progress title="Places taken" className="mt-1.5" value={(g.learner_count / g.capacity) * 100} label={`${g.learner_count} of ${g.capacity} places taken`} /> : null}
               </button>
             </li>
           ))}

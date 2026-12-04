@@ -214,7 +214,7 @@ function Questions({
               {savedAt ? <span className="ml-2 text-subtle">· Saved</span> : null}
             </p>
           </div>
-          <Progress value={(answered / total) * 100} label="Questions answered" />
+          <Progress title="Questions answered" value={(answered / total) * 100} label="Questions answered" />
           <ol className="flex flex-wrap gap-1.5" aria-label="Parts">
             {sections.map((s, i) => {
               const done = s.questions.every((qq) => answers[qq.id] != null)

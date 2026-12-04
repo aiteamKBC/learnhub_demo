@@ -13,7 +13,7 @@ const options: { value: ThemeChoice; label: string; Icon: typeof Sun }[] = [
 ]
 
 export function ThemeToggle({ className, onDark }: { className?: string; onDark?: boolean }) {
-  const { choice, dark, setChoice } = useTheme()
+  const { dark } = useTheme()
   return (
     <Menu>
       <MenuTrigger asChild>
@@ -22,14 +22,21 @@ export function ThemeToggle({ className, onDark }: { className?: string; onDark?
         </Button>
       </MenuTrigger>
       <MenuContent>
-        <MenuRadioGroup value={choice} onValueChange={(v) => setChoice(v as ThemeChoice)}>
-          {options.map(({ value, label, Icon }) => (
-            <MenuRadioItem key={value} value={value}>
-              <Icon /> {label}
-            </MenuRadioItem>
-          ))}
-        </MenuRadioGroup>
+        <ThemeMenuItems />
       </MenuContent>
     </Menu>
+  )
+}
+
+export function ThemeMenuItems() {
+  const { choice, setChoice } = useTheme()
+  return (
+    <MenuRadioGroup value={choice} onValueChange={(v) => setChoice(v as ThemeChoice)}>
+      {options.map(({ value, label, Icon }) => (
+        <MenuRadioItem key={value} value={value}>
+          <Icon /> {label}
+        </MenuRadioItem>
+      ))}
+    </MenuRadioGroup>
   )
 }

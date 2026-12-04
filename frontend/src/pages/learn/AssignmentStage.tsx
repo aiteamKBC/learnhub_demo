@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Field, Input, Textarea } from '@/components/ui/input'
+import { Progress } from '@/components/ui/progress'
 import { type Lecture, type Submission, uploadSubmissionFile, useSubmitAssignment } from '@/features/learning/api'
 import { cn } from '@/lib/cn'
 import { shortDate } from '@/lib/format'
@@ -209,16 +210,14 @@ function SubmitForm({ lecture, enrollmentId, onDone, onCancel }: { lecture: Lect
                 {files.map((f) => (
                   <li key={f.id} className="flex items-center gap-3 rounded-md border border-border px-3 py-2 text-sm">
                     <Paperclip className="size-4 shrink-0 text-muted" />
-                    <span className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-1">
                       <span className="block truncate">{f.file.name}</span>
                       {f.error ? (
                         <span className="block text-xs text-danger">{f.error}</span>
                       ) : f.assetId ? null : (
-                        <span className="mt-1 block h-1 overflow-hidden rounded-full bg-surface-2">
-                          <span className="block h-full bg-primary transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${f.pct}%` }} />
-                        </span>
+                        <Progress value={f.pct} title="Upload progress" label={`Uploading ${f.file.name}`} className="mt-2" />
                       )}
-                    </span>
+                    </div>
                     {f.assetId ? <CheckCircle2 className="size-4 text-success" /> : null}
                     <button type="button" aria-label={`Remove ${f.file.name}`} className="rounded p-1 text-muted hover:bg-surface-2 hover:text-text" onClick={() => setFiles((prev) => prev.filter((x) => x.id !== f.id))}>
                       <X className="size-4" />

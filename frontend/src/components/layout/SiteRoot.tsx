@@ -18,13 +18,13 @@ import { Link } from '@/lib/router'
 const CATALOGUE = [/^\/$/, /^\/courses(\/|$)/, /^\/plans$/]
 const AUTH_PAGES = /^\/(login|signup|account\/(verify-email|password|provider))/
 
-/** Uses the platform name in every browser tab title (pages write "… · LearnHub"; a
+/** Uses the platform name in every browser tab title (pages write "… · Learnova"; a
  * renamed platform replaces it) and the uploaded favicon. */
 function useBranding(name: string, favicon: string) {
   useEffect(() => {
-    if (name === 'LearnHub') return
+    if (name === 'Learnova') return
     const swap = () => {
-      if (document.title.includes('LearnHub')) document.title = document.title.replaceAll('LearnHub', name)
+      if (document.title.includes('Learnova')) document.title = document.title.replaceAll('Learnova', name)
     }
     swap()
     const title = document.querySelector('title')
@@ -46,7 +46,7 @@ function useBranding(name: string, favicon: string) {
 const AREAS: [RegExp, string][] = [[/^\/console(\/|$)/, 'Console'], [/^\/studio(\/|$)/, 'Studio'], [/^\/business(?!\/start)(\/|$)/, 'Business']]
 
 /** Every route names its browser tab with `handle: { title }`; a page with a more specific
- * name (a course, a person) sets it with usePageName. The tab reads "Name · Area · LearnHub".
+ * name (a course, a person) sets it with usePageName. The tab reads "Name · Area · Learnova".
  * useBranding then swaps in a renamed platform. */
 function usePageTitle(userId: string | undefined) {
   const matches = useMatches()
@@ -59,7 +59,7 @@ function usePageTitle(userId: string | undefined) {
   const name = (pageName ?? title ?? '').replace(/ · (Console|Studio)$/, '')
   const area = AREAS.find(([re]) => re.test(pathname))?.[1]
   useLayoutEffect(() => {
-    document.title = name ? `${name}${area ? ` · ${area}` : ''} · LearnHub` : 'LearnHub'
+    document.title = name ? `${name}${area ? ` · ${area}` : ''} · Learnova` : 'Learnova'
   }, [name, area])
   // remember the visit (Back links name it; search lists recent pages), once named
   useEffect(() => {

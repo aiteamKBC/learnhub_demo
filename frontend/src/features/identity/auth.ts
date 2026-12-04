@@ -78,7 +78,7 @@ function raise(r: AllauthResponse): never {
   const pending = r.status === 401 && !!r.data?.flows?.some((f) => f.id === 'verify_email' && f.is_pending)
   throw new AuthError(
     pending
-      ? 'Your email is not confirmed yet. Open the latest LearnHub confirmation email, then return to your invitation. A password reset is only needed if you have forgotten your password.'
+      ? 'Your email is not confirmed yet. Open the latest Learnova confirmation email, then return to your invitation. A password reset is only needed if you have forgotten your password.'
       : (r.errors?.[0]?.message ?? 'Something went wrong. Please try again.'),
     fields,
     pending,

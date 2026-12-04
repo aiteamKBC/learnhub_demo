@@ -132,7 +132,7 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
           { path: '/packages', element: page(<PackagesPage />), handle: { title: 'Course bundles', art: 'ribbons' } },
           { path: '/checkout/review', element: page(<CheckoutReviewPage />), handle: { title: 'Review your order', art: 'ribbons' } },
           { path: '/account', element: page(<AccountPage />), handle: { title: 'Account', art: 'dials' } },
-          { path: '/teach', element: page(<TeachPage />), handle: { title: 'Teach on LearnHub', art: 'blueprint' } },
+          { path: '/teach', element: page(<TeachPage />), handle: { title: 'Teach on Learnova', art: 'blueprint' } },
           { path: '/teach/invite/:token', element: page(<InstructorInvitePage />), handle: { title: 'Instructor invitation', art: 'blueprint' } },
           { path: '/staff/invite/:token', element: page(<StaffInvitePage />), handle: { title: 'Staff invitation', art: 'orgchart' } },
           { path: '/support', element: page(<SupportPage />), handle: { title: 'Help and support', art: 'bubbles' } },

@@ -16,8 +16,8 @@ export type IssuedCert = Awaited<ReturnType<typeof fetchIssued>>['items'][number
 
 export const DEFAULT_LAYOUT: CertLayout = {
   style: 'classic',
-  primary: '#4F46E5',
-  accent: '#F59E0B',
+  primary: '#176B68',
+  accent: '#92C9BF',
   heading: 'Certificate of Completion',
   intro: 'This is to certify that',
   completion: 'has successfully completed the course',

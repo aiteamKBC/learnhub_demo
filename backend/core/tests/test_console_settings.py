@@ -33,14 +33,14 @@ class SettingsTest(SchemaTransactionTestCase):
     def test_save_validates_everything_first_and_audits(self):
         r = self.save({"general.platform_name": "Kent Academy", "payouts.hold_days": 999})
         self.assertEqual(r.json()["error"]["code"], "bad_value")
-        self.assertEqual(platform.get_setting("general.platform_name"), "LearnHub")  # nothing half-saved
-        r = self.save({"general.platform_name": "Kent Academy", "general.tagline": "Learn. Practise. Grow."})
+        self.assertEqual(platform.get_setting("general.platform_name"), "Learnova")  # nothing half-saved
+        r = self.save({"general.platform_name": "Kent Academy", "general.tagline": "Learn. Innovate. Advance."})
         self.assertEqual(r.json()["changed"], ["general.platform_name"])  # the tagline did not change
         rows = {s["key"]: s for s in self.client.get(f"{API}/console/settings").json()["settings"]}
         self.assertEqual(rows["general.platform_name"]["value"], "Kent Academy")
         self.assertEqual(rows["general.platform_name"]["updated_by"], "Staff")
         audit = self.client.get(f"{API}/console/audit?action=setting.").json()["items"]
-        self.assertEqual(audit[0]["data"], {"from": "LearnHub", "to": "Kent Academy"})
+        self.assertEqual(audit[0]["data"], {"from": "Learnova", "to": "Kent Academy"})
         self.assertEqual(self.save({"nope.key": 1}).json()["error"]["code"], "bad_key")
         self.assertEqual(
             self.save({"general.logo_url": "/api/v1/platform/branding/logo?v=abc"}).status_code, 200

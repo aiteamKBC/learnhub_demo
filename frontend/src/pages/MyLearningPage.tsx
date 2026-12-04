@@ -216,18 +216,15 @@ export function MyLearningPage() {
         <div className="mt-6 grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="min-w-0">
           {current ? (
-            <Card className="flex animate-reveal flex-col gap-5 p-4 sm:flex-row sm:items-center sm:p-5">
-              <CourseThumb src={current.thumbnail_url} title={current.title} className="sm:w-56" />
+            <Card className="flex animate-reveal flex-col gap-4 p-4 sm:flex-row sm:items-center">
+              <CourseThumb src={current.thumbnail_url} title={current.title} className="shrink-0 sm:w-36 xl:w-40" />
               <div className="min-w-0 flex-1">
                 <Badge tone="primary">{current.progress_pct > 0 ? 'In progress' : 'Up next'}</Badge>
-                <h2 className="mt-2 text-lg font-semibold tracking-tight">{current.title}</h2>
+                <h2 className="mt-1.5 text-base font-semibold tracking-tight">{current.title}</h2>
                 <p className="text-sm text-muted">{current.instructors.join(', ')}</p>
-                <div className="mt-4 flex items-center gap-3">
-                  <Progress value={current.progress_pct} label="Progress" />
-                  <span className="text-xs text-muted tabular">{Math.round(current.progress_pct)}%</span>
-                </div>
+                <Progress value={current.progress_pct} label="Progress" className="mt-3 max-w-md" />
               </div>
-              <Button size="lg" asChild>
+              <Button className="w-full sm:w-auto" asChild>
                 <Link to={`/learn/${current.slug}`}>
                   <PlayCircle /> {current.progress_pct > 0 ? 'Continue' : 'Start course'}
                 </Link>
@@ -268,8 +265,7 @@ export function MyLearningPage() {
                     </p>
                   ) : null}
                   <div className="mt-3 flex items-center gap-3">
-                    <Progress value={c.progress_pct} tone={c.progress_pct >= 100 ? 'success' : 'primary'} label="Progress" />
-                    <span className="text-xs text-muted tabular">{Math.round(c.progress_pct)}%</span>
+                    <Progress value={c.progress_pct} label="Progress" />
                   </div>
                 </div>
               </Link>

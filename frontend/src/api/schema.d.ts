@@ -19929,12 +19929,12 @@ export interface components {
             style: "classic" | "modern" | "minimal";
             /**
              * Primary
-             * @default #4F46E5
+             * @default #176B68
              */
             primary: string;
             /**
              * Accent
-             * @default #F59E0B
+             * @default #92C9BF
              */
             accent: string;
             /**
@@ -19980,8 +19980,8 @@ export interface components {
             /**
              * @default {
              *       "style": "classic",
-             *       "primary": "#4F46E5",
-             *       "accent": "#F59E0B",
+             *       "primary": "#176B68",
+             *       "accent": "#92C9BF",
              *       "heading": "Certificate of Completion",
              *       "intro": "This is to certify that",
              *       "completion": "has successfully completed the course",

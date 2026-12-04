@@ -139,7 +139,7 @@ export function ProgramBuy({ course, progress }: { course: Detail; progress: num
         <div>
           <p className="text-sm font-medium">You're enrolled</p>
           <p className="mt-0.5 text-xs text-muted">{haveLabel(access, course.modules)}</p>
-          <Progress value={progress ?? 0} className="mt-3" label="Programme progress" />
+          <Progress title="Programme progress" value={progress ?? 0} className="mt-3" label="Programme progress" />
           {access.live && access.cohort_id ? <MyLivePlace programId={course.id} /> : null}
           <Button size="lg" className="mt-4 w-full" asChild>
             <Link to={`/learn/${course.slug}`}>

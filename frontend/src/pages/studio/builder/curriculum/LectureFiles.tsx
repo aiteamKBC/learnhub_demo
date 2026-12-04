@@ -80,9 +80,8 @@ export function LectureFiles({ courseId, lecture, readOnly }: { courseId: string
         <div className="animate-reveal rounded-lg border border-border bg-surface-2/50 p-3" aria-live="polite">
           <div className="mb-2 flex justify-between gap-3 text-[13px]">
             <span className="min-w-0 truncate">Uploading {upload.name}</span>
-            <span className="shrink-0 tabular text-muted">{upload.pct}%</span>
           </div>
-          <Progress value={upload.pct} label={`Uploading ${upload.name}`} />
+          <Progress title="Upload progress" value={upload.pct} label={`Uploading ${upload.name}`} />
         </div>
       ) : null}
       {error ? <p role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-[13px] text-danger">{error}</p> : null}

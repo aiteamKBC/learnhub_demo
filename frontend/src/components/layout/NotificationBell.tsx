@@ -66,14 +66,14 @@ export function NotificationBell({ onDark }: { onDark?: boolean }) {
         <Button variant="ghost" size="icon" aria-label={count ? `Notifications, ${count} unread` : 'Notifications'} className={cn('relative', onDark && 'text-nav-text hover:bg-nav-hover hover:text-white')}>
           <Bell key={count} className={count ? 'animate-bounce-once' : undefined} />
           {count ? (
-            <span className="absolute top-1 right-0.5 flex h-[18px] min-w-[18px] animate-pop items-center justify-center rounded-full bg-danger px-1 text-[11px] font-bold text-white ring-2 ring-surface tabular">
+            <span className="pointer-events-none absolute top-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger-soft px-1 text-[10px] leading-none font-medium text-danger ring-1 ring-surface tabular">
               {count > 99 ? '99+' : count}
             </span>
           ) : null}
         </Button>
       </P.Trigger>
       <P.Portal>
-        <P.Content align="end" sideOffset={8} collisionPadding={12} className="z-50 w-[min(380px,calc(100vw-24px))] origin-(--radix-popover-content-transform-origin) animate-menu-in overflow-hidden rounded-xl border border-border bg-surface shadow-lg data-[state=closed]:animate-menu-out">
+        <P.Content align="end" sideOffset={8} collisionPadding={12} className="menu-surface z-50 w-[min(380px,calc(100vw-24px))] origin-(--radix-popover-content-transform-origin) animate-menu-in overflow-hidden rounded-xl border border-border bg-surface shadow-lg data-[state=closed]:animate-menu-out">
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
             <p className="text-sm font-semibold">Notifications</p>
             {count ? (

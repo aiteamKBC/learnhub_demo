@@ -13,7 +13,7 @@ import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@/compo
 import { EmptyState, ErrorState, PageHeader } from '@/components/ui/misc'
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
-import { complianceTone, useSummary } from '@/features/compliance/api'
+import { useSummary } from '@/features/compliance/api'
 import { useHrDepartments, useHrOverview } from '@/features/integrations/api'
 import {
   type JobRole,
@@ -355,8 +355,7 @@ function Detail({ unit, units, admin, onAction }: { unit: Unit; units: Unit[]; a
               <Skeleton className="mt-1 h-7 w-16" />
             ) : stats.due ? (
               <div className="animate-reveal">
-                <p className="mt-1 text-2xl font-semibold tabular">{stats.pct.toFixed(0)}%</p>
-                <Progress value={stats.pct} tone={complianceTone(stats.pct)} className="mt-1.5" label={`${unit.name} compliance`} />
+                <Progress title="Compliance" value={stats.pct} className="mt-1.5" label={`${unit.name} compliance`} />
                 <p className="mt-1 text-xs text-subtle">{stats.late ? `${stats.late} overdue or expired` : 'nothing overdue'}, including the teams inside</p>
               </div>
             ) : (

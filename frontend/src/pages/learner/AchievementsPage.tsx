@@ -2,10 +2,11 @@ import { Award, BookOpen, Flame, GraduationCap, Heart, Lock, type LucideIcon, Me
 
 import { Card } from '@/components/ui/card'
 import { EmptyState, ErrorState, PageHeader } from '@/components/ui/misc'
+import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useBadges } from '@/features/engagement/api'
 import { cn } from '@/lib/cn'
-import { useCountUp, useFill } from '@/lib/motion'
+import { useCountUp } from '@/lib/motion'
 import { shortDate } from '@/lib/format'
 
 /** Badge icons are stored as lucide names; only this set is bundled (unknown → award). */
@@ -23,7 +24,6 @@ export function AchievementsPage() {
   const earned = q.data?.filter((b) => b.earned_at).length ?? 0
   const total = q.data?.length ?? 0
   const n = useCountUp(earned, !!q.data)
-  const fill = useFill(total ? (earned / total) * 100 : 0, !!q.data)
   const groups = [
     { title: 'Earned', list: (q.data ?? []).filter((b) => b.earned_at) },
     { title: 'Still to earn', list: (q.data ?? []).filter((b) => !b.earned_at) },
@@ -56,9 +56,7 @@ export function AchievementsPage() {
                 {Math.round(n)} <span className="text-base font-normal text-muted">of {total}</span>
               </p>
             </div>
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-2 sm:w-64">
-              <div className="h-full rounded-full bg-gradient-to-r from-chart-3 to-primary transition-[width] duration-300 ease-out motion-reduce:transition-none" style={{ width: `${fill}%` }} />
-            </div>
+            <Progress value={(earned / total) * 100} title="Badges earned" className="sm:w-64" />
           </Card>
           {/* earned first, then what's still to earn: two groups, so progress reads at a glance */}
           {groups.map(({ title, list }) => list.length ? (

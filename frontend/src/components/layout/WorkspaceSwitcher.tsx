@@ -88,6 +88,10 @@ function Items({ targets }: { targets: Target[] }) {
   )
 }
 
+export function WorkspaceMenuItems() {
+  return <Items targets={useWorkspaceTargets()} />
+}
+
 /** In a workspace sidebar: the area (or company) you're in, opening the switch menu. */
 export function SidebarSwitcher({ label, detail, mark, rail }: { label: string; detail?: string; mark?: ReactNode; rail?: boolean }) {
   const targets = useWorkspaceTargets()

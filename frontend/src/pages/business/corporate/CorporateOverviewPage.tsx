@@ -74,8 +74,7 @@ function ProgressTab() {
                 <Td className="hidden max-w-[16rem] truncate md:table-cell">{r.course_title}</Td>
                 <Td className="min-w-[7rem]">
                   <div className="flex items-center gap-2">
-                    <Progress value={r.progress_pct} className="w-20" label={`${r.progress_pct}% done`} />
-                    <span className="text-xs tabular-nums text-muted">{r.progress_pct}%</span>
+                    <Progress value={r.progress_pct} className="w-40" label={`${r.progress_pct}% done`} />
                   </div>
                 </Td>
                 <Td className="hidden capitalize sm:table-cell">

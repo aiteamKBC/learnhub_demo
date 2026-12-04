@@ -70,8 +70,8 @@ class ConsoleCertTemplateOut(Schema):
 
 class ConsoleCertLayoutIn(Schema):
     style: Literal["classic", "modern", "minimal"] = "classic"
-    primary: str = Field("#4F46E5", pattern=r"^#[0-9A-Fa-f]{6}$")
-    accent: str = Field("#F59E0B", pattern=r"^#[0-9A-Fa-f]{6}$")
+    primary: str = Field("#176B68", pattern=r"^#[0-9A-Fa-f]{6}$")
+    accent: str = Field("#92C9BF", pattern=r"^#[0-9A-Fa-f]{6}$")
     heading: str = Field("Certificate of Completion", max_length=60)
     intro: str = Field("This is to certify that", max_length=80)
     completion: str = Field("has successfully completed the course", max_length=80)

@@ -52,7 +52,7 @@ export function CertificatePreview({ data, className }: { data: PreviewData; cla
         </span>
       ) : null}
       <div className="absolute inset-x-[12%] top-[14%] flex flex-col items-center text-center">
-        {l.show_platform ? <p className="text-[2.6cqw] font-bold tracking-[0.2em] text-[var(--p)] uppercase">{data.platform ?? 'LearnHub'}</p> : null}
+        {l.show_platform ? <p className="text-[2.6cqw] font-bold tracking-[0.2em] text-[var(--p)] uppercase">{data.platform ?? 'Learnova'}</p> : null}
         <p className={cn('mt-[1.5cqw] text-[5.4cqw] leading-tight font-bold', modern && 'text-[var(--p)]')}>{l.heading}</p>
         <p className="mt-[1.6cqw] text-[2.2cqw] text-[#6B7280]">{l.intro}</p>
         <p className="mt-[1.4cqw] text-[4.6cqw] leading-tight font-bold">Sara Mahmoud</p>

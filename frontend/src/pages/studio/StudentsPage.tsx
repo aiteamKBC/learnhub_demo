@@ -170,8 +170,7 @@ function Students({ courseId }: { courseId: string }) {
                     </Td>
                     <Td>
                       <div className="flex items-center gap-2">
-                        <Progress value={s.progress_pct} tone={s.status === 'completed' ? 'success' : 'primary'} className="min-w-12 flex-1" label={`${s.name}: ${Math.round(s.progress_pct)}% complete`} />
-                        <span className="w-10 text-right text-[13px] tabular">{Math.round(s.progress_pct)}%</span>
+                        <Progress value={s.progress_pct} className="min-w-12 flex-1" label={`${s.name}: ${Math.round(s.progress_pct)}% complete`} />
                       </div>
                       <span className="mt-1 block sm:hidden">
                         <StageBadge stage={stageOf(s)} />

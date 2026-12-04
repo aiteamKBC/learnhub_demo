@@ -61,7 +61,7 @@ function CourseSeats({ row, selected, onSelect }: { row: InventoryRow; selected:
       )}
     >
       <span className="line-clamp-2 font-semibold">{row.course_title}</span>
-      <Progress value={used} label={`${row.allocated} of ${row.purchased} seats given`} />
+      <Progress title="Seats allocated" value={used} label={`${row.allocated} of ${row.purchased} seats given`} />
       <span className="flex justify-between text-sm">
         <span className="text-muted">
           {row.allocated} of {row.purchased} given

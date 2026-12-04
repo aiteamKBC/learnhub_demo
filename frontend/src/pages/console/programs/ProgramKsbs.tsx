@@ -188,7 +188,7 @@ function Matrix({ programId, map }: { programId: string; map: KsbMap }) {
             {linked} of {std.items.length} KSBs linked to a component
           </p>
         </div>
-        <Progress value={std.items.length ? (linked / std.items.length) * 100 : 0} tone={uncovered.length ? 'warning' : 'success'} label={`${linked} of ${std.items.length} KSBs linked`} />
+        <Progress title="KSBs linked" value={std.items.length ? (linked / std.items.length) * 100 : 0} label={`${linked} of ${std.items.length} KSBs linked`} />
         {uncovered.length ? (
           <div className="flex flex-wrap items-center gap-1.5 text-[13px] text-muted">
             <span>Not linked yet:</span>

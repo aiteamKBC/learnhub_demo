@@ -34,7 +34,7 @@ export function RichText({ id, value, onChange, label, placeholder, readOnly, mi
   }
 
   return (
-    <div className={cn('overflow-hidden rounded-md border border-border bg-surface shadow-sm transition-colors focus-within:border-primary focus-within:ring-3 focus-within:ring-primary/20', readOnly && 'opacity-80')}>
+    <div className={cn('overflow-hidden rounded-md border border-border bg-surface shadow-sm transition-colors', readOnly && 'opacity-80')}>
       {readOnly ? null : (
         <div role="toolbar" aria-label={`${label} formatting`} className="flex flex-wrap gap-0.5 border-b border-border bg-surface-2/60 p-1">
           <Tool label="Bold" onClick={() => run('bold')}><Bold /></Tool>

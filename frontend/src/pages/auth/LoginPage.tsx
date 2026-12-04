@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
+import { LockKeyhole, Mail } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
@@ -11,7 +12,8 @@ import { usePublicSettings } from '@/features/platform/api'
 import { staffHome } from '@/lib/area-entry'
 
 import { AudienceSwitch, orgSignupNext, useAudience } from './AudienceSwitch'
-import { AuthShell } from './AuthShell'
+import { LoginShell } from './LoginShell'
+import { LoginSubmit } from './LoginSubmit'
 import { SocialButtons } from './SocialButtons'
 import { Link, useNavigate } from '@/lib/router'
 
@@ -58,7 +60,7 @@ export function LoginPage() {
   if (step === 'code') {
     const codeErr = mfa.error instanceof AuthError ? mfa.error : null
     return (
-      <AuthShell title="Enter your code" subtitle="Open your authenticator app and type the 6-digit code. Lost your phone? Use one of your recovery codes.">
+      <LoginShell verification title="Enter your code" subtitle="Open your authenticator app and type the 6-digit code. Lost your phone? Use one of your recovery codes.">
         <form
           className="grid gap-4"
           onSubmit={(e) => {
@@ -76,44 +78,44 @@ export function LoginPage() {
             Back
           </Button>
         </form>
-      </AuthShell>
+      </LoginShell>
     )
   }
 
   return (
-    <AuthShell
-      title={org ? 'Organisation log in' : 'Welcome back'}
-      subtitle={
+    <LoginShell
+      title={org ? 'Organisation sign in' : 'Sign in'}
+      subtitle={org ? 'Your people. Their potential. Sign in to your workspace.' : 'Pick up where you left off. Sign in to continue.'}
+      footer={
         settings['access.registration_enabled'] ? (
           <>
-            {org ? 'Manage your team’s training and compliance. New here? ' : `New to ${settings['general.platform_name']}? `}
+            {org ? 'New here? ' : 'No account yet? '}
             <Link to={signupHref} className="font-medium text-primary hover:underline">
               {org ? 'Set up your organisation' : 'Create an account'}
             </Link>
           </>
-        ) : org ? (
-          'Log in to manage your team’s training.'
-        ) : (
-          'Log in to continue.'
-        )
+        ) : null
       }
     >
       <AudienceSwitch path="/login" />
       <SocialButtons next={next} />
-      <form onSubmit={submit} className="grid gap-4" noValidate>
+      <form onSubmit={submit} className="login-form">
         {err && !Object.keys(err.fields).length ? (
           <p role="alert" className={err.pendingVerification ? 'rounded-md bg-info-soft px-3 py-2.5 text-sm text-info' : 'rounded-md bg-danger-soft px-3 py-2.5 text-sm text-danger'}>
             {err.message}
           </p>
         ) : null}
-        <Field label="Email" error={err?.fields.email}>
-          {(p) => <Input {...p} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />}
-        </Field>
-        <Field label="Password" error={err?.fields.password}>
-          {(p) => <PasswordInput {...p} autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />}
-        </Field>
-        <div className="-mt-1 text-right">
-          <Link to="/account/password/reset" className="text-[13px] font-medium text-primary hover:underline">
+        <div className="login-email-field">
+          <Field label="Email" error={err?.fields.email}>
+            {(p) => <Input {...p} icon={<Mail aria-hidden />} type="email" name="email" placeholder="you@example.com" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />}
+          </Field>
+        </div>
+        <div className="login-password-field">
+          <Field label="Password" error={err?.fields.password}>
+            {(p) => <PasswordInput {...p} name="password" placeholder="Enter your password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />}
+          </Field>
+          <LockKeyhole className="login-password-icon" aria-hidden />
+          <Link to="/account/password/reset" className="login-forgot">
             Forgot password?
           </Link>
         </div>
@@ -137,10 +139,8 @@ export function LoginPage() {
             </div>
           </div>
         ) : null}
-        <Button type="submit" size="lg" loading={login.isPending} className="w-full">
-          Log in
-        </Button>
+        <LoginSubmit ready={!!email.trim() && !!password} loading={login.isPending || switchAccount.isPending} />
       </form>
-    </AuthShell>
+    </LoginShell>
   )
 }

@@ -112,7 +112,7 @@ function companyStatus(course: StudioCourse, sales: Sales) {
   return sales.allowed ? 'Waiting for our team to put it on sale.' : 'Not offered to companies.'
 }
 
-/** M27 (C): the instructor lets companies buy seats on their course. LearnHub's team makes the
+/** M27 (C): the instructor lets companies buy seats on their course. Learnova's team makes the
  * company package and sets the real price; the instructor earns their usual share. */
 function CompanySales({ course, sales }: { course: StudioCourse; sales: Sales }) {
   const save = useSetCompanySales(course.id)

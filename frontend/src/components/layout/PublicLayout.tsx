@@ -1,12 +1,12 @@
-import { BookOpen, Building2, Compass, History, LayoutGrid, LifeBuoy, Menu as MenuIcon, PenTool, PlayCircle, Search, ShieldCheck, ShoppingCart, Tags, type LucideIcon } from 'lucide-react'
+import { BookOpen, Compass, History, LayoutGrid, LifeBuoy, Menu as MenuIcon, PenTool, PlayCircle, Search, ShieldCheck, ShoppingCart, Tags, X, type LucideIcon } from 'lucide-react'
 import { type FormEvent, type KeyboardEvent, type RefObject, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Outlet, useSearchParams } from 'react-router-dom'
 
+import brandLogo from '@/assets/brand/AI Learning Book Logo.png'
 import { Button } from '@/components/ui/button'
 import { Dialog, MenuPanel } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Logo } from '@/components/ui/logo'
-import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { useCategories, useSearchSuggestions } from '@/features/catalog/api'
 import { useCartCount } from '@/features/commerce/api'
 import { useMe } from '@/features/identity/auth'
@@ -14,20 +14,20 @@ import { useVisibility } from '@/features/identity/visibility'
 import { useNavWho } from '@/features/identity/nav-access'
 import { learnerNav } from '@/features/learning/nav'
 import { useRecentCourses } from '@/features/learning/recent'
-import { matchPages, shortcutLabel, useRecentPages } from '@/components/search/JumpSearch'
+import { matchPages, useRecentPages } from '@/components/search/JumpSearch'
 import { visibleNav } from '@/lib/nav'
 import { usePlatformName, usePublicSettings } from '@/features/platform/api'
 import { cn } from '@/lib/cn'
 import { useOn } from '@/lib/motion'
 
 import { BottomNav } from './BottomNav'
-import { CurrencyMenu } from './CurrencyMenu'
+import { HeaderPreferences } from './HeaderPreferences'
+import { LoginMenu } from './LoginMenu'
 import { NotificationBell } from './NotificationBell'
 import { UserMenu } from './UserMenu'
-import { HeaderSwitcher, SwitcherList } from './WorkspaceSwitcher'
+import { PublicFooter } from './PublicFooter'
+import { SwitcherList } from './WorkspaceSwitcher'
 import { Link, NavLink, useNavigate } from '@/lib/router'
-
-const YEAR = new Date().getFullYear()
 
 /** The cart icon shows how many courses are in it, and bounces when one is added. */
 function CartButton() {
@@ -40,7 +40,7 @@ function CartButton() {
       <Link to="/cart">
         <ShoppingCart key={n} className={n ? 'animate-bounce-once' : undefined} />
         {count ? (
-          <span key={`c${count}`} className="absolute top-1 right-0.5 flex h-[18px] min-w-[18px] animate-pop items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold text-on-primary ring-2 ring-surface tabular">
+          <span className="pointer-events-none absolute top-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-soft px-1 text-[10px] leading-none font-medium text-primary-soft-text ring-1 ring-surface tabular">
             {count}
           </span>
         ) : null}
@@ -53,7 +53,7 @@ type Suggestion = { key: string; label: string; kind: string; to: string; thumb?
 
 /** Header search with instant suggestions (mockup 37): matching categories and courses as you
  * type, plus "Search for …". A combobox: arrows move, Enter opens, Escape closes. */
-function SearchBox({ className, autoFocus, inputRef }: { className?: string; autoFocus?: boolean; inputRef?: RefObject<HTMLInputElement | null> }) {
+function SearchBox({ className, inputRef, onNavigate }: { className?: string; inputRef?: RefObject<HTMLInputElement | null>; onNavigate?: () => void }) {
   const [params] = useSearchParams()
   const [q, setQ] = useState(params.get('q') ?? '')
   const [debounced, setDebounced] = useState(q.trim())
@@ -97,6 +97,7 @@ function SearchBox({ className, autoFocus, inputRef }: { className?: string; aut
   const go = (to: string) => {
     setOpen(false)
     setActive(-1)
+    onNavigate?.()
     navigate(to)
   }
   const submit = (e: FormEvent) => {
@@ -134,14 +135,8 @@ function SearchBox({ className, autoFocus, inputRef }: { className?: string; aut
         aria-activedescendant={show && active >= 0 ? `${listId}-${active}` : undefined}
         aria-keyshortcuts={inputRef ? 'Control+K Meta+K' : undefined}
         autoComplete="off"
-        autoFocus={autoFocus}
-        className="rounded-full bg-surface-2/60 pr-16"
+        className="rounded-full bg-surface-2/60"
       />
-      {inputRef && !q ? (
-        <kbd className="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded border border-border bg-surface px-1.5 py-0.5 font-sans text-[11px] text-subtle lg:block" aria-hidden>
-          {shortcutLabel}
-        </kbd>
-      ) : null}
       {show ? (
         <ul id={listId} role="listbox" aria-label="Suggestions" className="absolute inset-x-0 top-full z-50 mt-2 animate-reveal overflow-hidden rounded-xl border border-border bg-surface py-1 shadow-lg">
           {options.map((o, i) => (
@@ -192,7 +187,6 @@ function SiteDrawer({ open, onOpenChange }: { open: boolean; onOpenChange: (v: b
   const browse = [
     ...(shop ? [{ to: '/courses', label: 'Browse courses', Icon: Compass }, { to: '/plans', label: 'Plans and pricing', Icon: Tags }] : []),
     { to: '/verify', label: 'Verify a certificate', Icon: ShieldCheck },
-    ...(me ? [] : [{ to: '/login?as=org', label: 'For organisations', Icon: Building2 }]),
     ...(shop ? [{ to: '/teach', label: `Teach on ${platform}`, Icon: PenTool }] : []),
   ]
   const section = 'px-3 pt-4 pb-1.5 text-xs font-medium text-subtle'
@@ -202,9 +196,7 @@ function SiteDrawer({ open, onOpenChange }: { open: boolean; onOpenChange: (v: b
         <nav aria-label="Site" className="grid gap-0.5 overflow-y-auto overscroll-contain p-2">
           {me ? null : (
             <div className="mb-2 grid grid-cols-2 gap-2">
-              <Button variant="secondary" asChild onClick={close}>
-                <Link to="/login">Log in</Link>
-              </Button>
+              <LoginMenu onNavigate={close} />
               <Button asChild onClick={close}>
                 <Link to="/signup">Sign up</Link>
               </Button>
@@ -240,44 +232,52 @@ function SiteDrawer({ open, onOpenChange }: { open: boolean; onOpenChange: (v: b
   )
 }
 
-type FooterLink = { label: string; to: string }
-
-/** Footer columns. Mail links use the contact email from console > Settings and are left
- * out while it is empty, so no link ever points at an address nobody reads. */
-function footerColumns(contact: string, platform: string, shop = true): { title: string; links: FooterLink[] }[] {
-  const mail = (subject: string) => (contact ? `mailto:${contact}?subject=${encodeURIComponent(subject)}` : '')
-  // M25: a company account has no shop, so no plans or Teach; its team training is the Marketplace
-  const keep = (links: FooterLink[]) => links.filter((l) => l.to && (shop || !['/plans', '/teach'].includes(l.to)))
-  return [
-    { title: 'Learn', links: keep([{ label: 'Browse courses', to: '/courses' }, { label: 'Plans and pricing', to: '/plans' }, { label: 'Verify a certificate', to: '/verify' }]) },
-    { title: 'Business', links: keep([{ label: 'Training for teams', to: shop ? '/plans#teams' : '/business/marketplace' }, { label: 'Book a demo', to: mail(`${platform} demo`) }]) },
-    { title: platform, links: keep([{ label: `Teach on ${platform}`, to: '/teach' }, { label: 'Help centre', to: '/help' }, { label: 'Help and support', to: '/support' }, { label: 'Contact us', to: mail('Hello') }]) },
-    { title: 'Legal', links: [{ label: 'Privacy policy', to: '/privacy' }, { label: 'Terms of use', to: '/terms' }, { label: 'Cookies', to: '/privacy#cookies' }] },
-  ]
-}
-
 /** Marketplace pages: top navigation, footer; phones get the learner bottom bar. */
 export function PublicLayout() {
   const { data: me, isLoading } = useMe()
-  const { shop, manages } = useVisibility() // M25: company accounts get no shop (Courses, Plans, cart, currency)
+  const { shop } = useVisibility() // M25: company accounts get no shop (Courses, Plans, cart, currency)
   const { settings } = usePublicSettings()
-  const footer = footerColumns(settings['general.contact_email'], settings['general.platform_name'], shop)
   const [searchOpen, setSearchOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
   const searchInput = useRef<HTMLInputElement>(null)
+  const searchGroup = useRef<HTMLDivElement>(null)
+  const searchPanelId = useId()
+  useEffect(() => {
+    if (!searchOpen) return
+    const frame = requestAnimationFrame(() => {
+      searchInput.current?.focus()
+      searchInput.current?.select()
+    })
+    const dismiss = (e: PointerEvent) => {
+      if (e.target instanceof Node && !searchGroup.current?.contains(e.target)) setSearchOpen(false)
+    }
+    document.addEventListener('pointerdown', dismiss)
+    return () => {
+      cancelAnimationFrame(frame)
+      document.removeEventListener('pointerdown', dismiss)
+    }
+  }, [searchOpen])
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 32)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
+      if (!shop) return
       const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName))
       const combo = (e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)
       if (!combo && !(e.key === '/' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey)) return
       e.preventDefault()
       const el = searchInput.current
-      if (el && el.offsetParent !== null) (el.focus(), el.select())
+      if (searchOpen && el) (el.focus(), el.select())
       else setSearchOpen(true)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [shop, searchOpen])
   const link = ({ isActive }: { isActive: boolean }) => cn('rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150', isActive ? 'text-primary' : 'text-muted hover:text-text')
 
   return (
@@ -285,15 +285,15 @@ export function PublicLayout() {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2">
         Skip to content
       </a>
-      <header className="vt-header sticky top-0 z-40 border-b border-border bg-surface/90 backdrop-blur-md">
-        <div className="page-width flex h-16 items-center gap-3 px-4 sm:px-6">
+      <header className="vt-header public-header sticky z-40" data-scrolled={scrolled} data-search-open={searchOpen}>
+        <div className="public-header__bar flex min-w-0 items-center gap-1 px-2 sm:gap-3 sm:px-6">
           <Button variant="ghost" size="icon" className="-ml-2 lg:hidden" aria-label="Open menu" onClick={() => setMenuOpen(true)}>
             <MenuIcon />
           </Button>
-          <Link to="/" aria-label={`${settings['general.platform_name']} home`} className="shrink-0">
-            <Logo />
+          <Link to="/" aria-label={`${settings['general.platform_name']} home`} className="public-header__brand shrink-0">
+            <Logo src={brandLogo} className="public-header__logo h-12 sm:h-14" />
           </Link>
-          <nav className="ml-4 hidden items-center lg:flex" aria-label="Primary">
+          <nav className="ml-4 hidden shrink-0 items-center whitespace-nowrap lg:flex" aria-label="Primary">
             {shop ? (
               <>
                 <NavLink to="/courses" className={link}>Browse courses</NavLink>
@@ -302,51 +302,43 @@ export function PublicLayout() {
             ) : null}
             {me ? <NavLink to="/learn" className={link}>My learning</NavLink> : null}
           </nav>
-          {shop ? <SearchBox className="mx-4 hidden max-w-md flex-1 md:block" inputRef={searchInput} /> : null}
-          <div className="ml-auto flex items-center gap-1">
+          <div className="public-header__actions ml-auto flex min-w-0 flex-1 items-center justify-end gap-1 sm:gap-2">
             {shop ? (
               <>
-                <Button variant="ghost" size="icon" className="md:hidden" aria-label="Search" onClick={() => setSearchOpen((v) => !v)}>
-                  <Search />
-                </Button>
-                <span className="hidden sm:inline-flex">
-                  <CurrencyMenu />
-                </span>
+                <div
+                  ref={searchGroup}
+                  className="public-header__search"
+                  data-open={searchOpen}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      e.preventDefault()
+                      setSearchOpen(false)
+                      searchGroup.current?.querySelector<HTMLButtonElement>('button')?.focus()
+                    }
+                  }}
+                  onBlur={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget)) setSearchOpen(false)
+                  }}
+                >
+                  <div id={searchPanelId} className="public-header__search-panel" inert={!searchOpen} aria-hidden={!searchOpen}>
+                      <SearchBox inputRef={searchInput} onNavigate={() => setSearchOpen(false)} />
+                  </div>
+                  <Button variant="ghost" size="icon" aria-label={searchOpen ? 'Close search' : 'Search'} aria-expanded={searchOpen} aria-controls={searchPanelId} aria-keyshortcuts="Control+K Meta+K /" onClick={() => setSearchOpen((open) => !open)}>
+                    {searchOpen ? <X aria-hidden /> : <Search aria-hidden />}
+                  </Button>
+                </div>
               </>
             ) : null}
-            <ThemeToggle />
             {shop ? <CartButton /> : null}
-            {/* M25: learners who run no company may start one; company accounts already have theirs */}
-            {me && shop && manages.length === 0 ? (
-              <Button variant="secondary" size="sm" asChild className="hidden lg:inline-flex">
-                <Link to="/business/start">
-                  <Building2 /> For organisations
-                </Link>
-              </Button>
-            ) : null}
-            {me ? <HeaderSwitcher /> : null}
             {me ? <NotificationBell /> : null}
+            {!me && !isLoading ? <HeaderPreferences /> : null}
             {isLoading ? null : me ? (
-              <UserMenu />
+              <UserMenu compact />
             ) : (
-              <>
-                {/* companies have their own way in: the log-in page opens on its organisation side */}
-                <Button variant="secondary" size="sm" asChild className="mr-1 hidden lg:inline-flex">
-                  <Link to="/login?as=org">
-                    <Building2 /> For organisations
-                  </Link>
-                </Button>
-                <Button variant="ghost" asChild className="hidden sm:inline-flex">
-                  <Link to="/login">Log in</Link>
-                </Button>
-                <Button asChild size="sm" className="sm:h-10 sm:px-4 sm:text-sm">
-                  <Link to="/signup">Sign up</Link>
-                </Button>
-              </>
+              <LoginMenu className="hidden sm:inline-flex" />
             )}
           </div>
         </div>
-        {searchOpen && shop ? <SearchBox className="border-t border-border px-4 py-3 md:hidden" autoFocus /> : null}
       </header>
       <SiteDrawer open={menuOpen} onOpenChange={setMenuOpen} />
 
@@ -354,31 +346,7 @@ export function PublicLayout() {
         <Outlet />
       </main>
 
-      <footer className={cn('border-t border-border bg-surface', me && 'pb-16 md:pb-0')}>
-        <div className="page-width grid gap-8 px-4 py-10 sm:px-6 sm:grid-cols-2 md:grid-cols-[1.5fr_1fr_1fr_1fr_1fr]">
-          <div>
-            <Logo />
-            <p className="mt-3 max-w-xs text-sm text-muted">Courses from expert instructors, and compliance training your whole team can keep up with.</p>
-          </div>
-          {footer.map(({ title, links }) => (
-            <div key={title}>
-              <p className="text-sm font-semibold">{title}</p>
-              <ul className="mt-3 grid gap-2 text-sm text-muted">
-                {links.map(({ label, to }) => (
-                  <li key={label}>
-                    {to.startsWith('mailto:') ? (
-                      <a href={to} className="rounded-sm transition-colors hover:text-text">{label}</a>
-                    ) : (
-                      <Link to={to} className="rounded-sm transition-colors hover:text-text">{label}</Link>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-        <p className="border-t border-border py-4 text-center text-xs text-subtle">© {YEAR} {settings['general.platform_name']}. All rights reserved.</p>
-      </footer>
+      <PublicFooter shop={shop} reserveBottomNav={!!me} />
       {me ? <BottomNav /> : null}
     </div>
   )

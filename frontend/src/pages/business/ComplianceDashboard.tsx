@@ -350,9 +350,8 @@ export function ComplianceDashboard() {
                     <div key={u.unit_id}>
                       <div className="mb-2 flex items-baseline justify-between gap-3 text-sm">
                         <span className="min-w-0 truncate font-medium">{u.name}</span>
-                        <span className={cn('font-semibold tabular', toneText[toneFor(u.compliance_pct)])}>{u.compliance_pct.toFixed(0)}%</span>
                       </div>
-                      <Progress value={u.compliance_pct} tone={toneFor(u.compliance_pct)} className="h-2" label={`${u.name} compliance`} />
+                      <Progress title="Compliance" value={u.compliance_pct} label={`${u.name} compliance`} />
                       <p className="mt-1.5 text-xs text-muted">{u.overdue_or_expired ? `${u.overdue_or_expired} overdue or expired` : 'All in date'}</p>
                     </div>
                   ))

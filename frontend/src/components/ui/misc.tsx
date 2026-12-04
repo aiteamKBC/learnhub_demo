@@ -11,7 +11,7 @@ import { Card } from './card'
 
 export function PageHeader({ title, description, actions, back }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; back?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4 [.grid>&]:mb-0">
+    <div className="ui-page-header mb-6 flex flex-wrap items-end justify-between gap-4 [.grid>&]:mb-0">
       <div className="min-w-0">
         {back}
         <h1 className="text-2xl font-semibold tracking-tight text-text sm:text-[26px]">{title}</h1>
@@ -53,7 +53,7 @@ export function StatCard({ label, value, icon, tone = 'primary', hint, trend, to
   return (
     <Link
       to={to}
-      className="block min-w-0 rounded-lg border border-border bg-surface p-5 shadow-sm transition-colors duration-150 hover:border-border-strong focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+      className="ui-stat-link block min-w-0 rounded-lg border border-border bg-surface p-5 shadow-sm transition-colors duration-150 hover:border-border-strong focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
     >
       {body}
     </Link>
@@ -62,7 +62,7 @@ export function StatCard({ label, value, icon, tone = 'primary', hint, trend, to
 
 export function EmptyState({ icon, title, body, action, className }: { icon: ReactNode; title: string; body?: ReactNode; action?: ReactNode; className?: string }) {
   return (
-    <div className={cn('flex flex-col items-center px-6 py-12 text-center', className)}>
+    <div className={cn('ui-empty-state flex flex-col items-center px-6 py-12 text-center', className)}>
       <span className="flex size-12 items-center justify-center rounded-full bg-primary-soft text-primary-soft-text [&_svg]:size-6">{icon}</span>
       <h3 className="mt-4 text-base font-semibold">{title}</h3>
       {body ? <p className="mt-1 max-w-sm text-sm text-muted">{body}</p> : null}

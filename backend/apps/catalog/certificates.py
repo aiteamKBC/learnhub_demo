@@ -21,8 +21,8 @@ from .services import _tell_staff, authoring
 STYLES = ("classic", "modern", "minimal")
 LAYOUT_DEFAULTS: dict = {
     "style": "classic",  # border and decoration
-    "primary": "#4F46E5",  # headings and border
-    "accent": "#F59E0B",  # seal and highlights
+    "primary": "#176B68",  # headings and border
+    "accent": "#92C9BF",  # seal and highlights
     "heading": "Certificate of Completion",
     "intro": "This is to certify that",
     "completion": "has successfully completed the course",
@@ -46,7 +46,7 @@ def clean_layout(layout: dict | None) -> dict:
         raise ServiceError("bad_layout", "Choose the classic, modern or minimal style.")
     for key in ("primary", "accent"):
         if not isinstance(out[key], str) or not _HEX.match(out[key]):
-            raise ServiceError("bad_colour", "Colours are written like #4F46E5.")
+            raise ServiceError("bad_colour", "Colours are written like #176B68.")
         out[key] = out[key].upper()
     for key, limit in TEXT_LIMITS.items():
         out[key] = html.plain(str(out[key]), limit).strip() or LAYOUT_DEFAULTS[key]

@@ -396,7 +396,7 @@ export function ConsoleReportsPage() {
   async function exportCsv() {
     setExporting(true)
     try {
-      await downloadCsv(reportCsvPath(applied, types.length ? types : TYPES.map((t) => t.key)), 'learnhub-report.csv')
+      await downloadCsv(reportCsvPath(applied, types.length ? types : TYPES.map((t) => t.key)), 'learnova-report.csv')
     } finally {
       setExporting(false)
     }

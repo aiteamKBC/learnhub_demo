@@ -93,7 +93,7 @@ def create_course(
 ) -> Course:
     if slug.strip().lower() in RESERVED_SLUGS:
         raise ServiceError(
-            "slug_reserved", f"“{slug}” is used by a LearnHub page. Choose another web address."
+            "slug_reserved", f"“{slug}” is used by a Learnova page. Choose another web address."
         )
     if (ownership == Course.Ownership.ORGANIZATION) != (owner_org_id is not None):
         raise ServiceError("ownership", "Company-private courses need an owner company, and only they do.")

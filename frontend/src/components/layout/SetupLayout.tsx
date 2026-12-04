@@ -1,5 +1,6 @@
 import { Outlet } from 'react-router-dom'
 
+import brandLogo from '@/assets/brand/AI Learning Book Logo.png'
 import { Backdrop } from '@/components/art/backdrops'
 import { Logo } from '@/components/ui/logo'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
@@ -20,10 +21,10 @@ export function SetupLayout() {
         Skip to content
       </a>
       <Backdrop variant="launch" height={520} className="animate-fade-in" />
-      <header className="vt-header relative z-10">
+      <header className="vt-header relative z-10 shrink-0">
         <div className="page-width flex h-16 items-center gap-3 px-4 sm:px-6">
           <Link to="/" aria-label={`${platform} home`} className="shrink-0">
-            <Logo />
+            <Logo src={brandLogo} className="h-12 sm:h-14" />
           </Link>
           <div className="ml-auto flex items-center gap-1">
             <ThemeToggle />
@@ -32,7 +33,7 @@ export function SetupLayout() {
           </div>
         </div>
       </header>
-      <main id="main" className="page-width relative w-full flex-1 px-4 pt-4 pb-12 sm:px-6 lg:pt-8">
+      <main id="main" className="page-width relative flex w-full flex-1 flex-col justify-center px-4 py-8 sm:px-6 sm:py-12">
         <Outlet />
       </main>
     </div>

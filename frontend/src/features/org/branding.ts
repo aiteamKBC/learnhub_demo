@@ -16,22 +16,22 @@ export function contrast(a: string, b: string) {
   return (x! + 0.05) / (y! + 0.05)
 }
 
-const DARK_TEXT = '#14112b'
+const DARK_TEXT = '#03333c'
 
 /** White or near-black: whichever is easier to read on this colour. */
 export function textOn(hex: string) {
   return contrast(hex, '#ffffff') >= contrast(hex, DARK_TEXT) ? '#ffffff' : DARK_TEXT
 }
 
-// the sidebar background (light and dark themes are both deep navy)
-const NAV_BG = '#17133a'
+// Both themes use the dark brand colour for the sidebar.
+const NAV_BACKGROUNDS = ['#03333c']
 
 /** CSS variables for the workspace root. Only valid #rrggbb values are used, and a
- * primary colour too close to the navy sidebar is skipped so the active item stays
+ * primary colour too close to the sidebar is skipped so the active item stays
  * visible. */
 export function brandStyle(primary?: string | null, accent?: string | null): CSSProperties | undefined {
   const style: Record<string, string> = {}
-  if (primary && HEX.test(primary) && contrast(primary, NAV_BG) >= 1.6) {
+  if (primary && HEX.test(primary) && NAV_BACKGROUNDS.every((background) => contrast(primary, background) >= 1.6)) {
     style['--nav-active'] = primary
     style['--nav-text-active'] = textOn(primary)
   }

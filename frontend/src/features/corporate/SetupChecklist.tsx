@@ -36,7 +36,7 @@ export function SetupChecklist({ title = 'Finish setting up', className }: { tit
     <Card className={cn('animate-reveal', className)}>
       <CardHeader title={title} description={`${done} of ${total} done`} />
       <CardBody className="grid gap-4">
-        <Progress value={Math.round((done / total) * 100)} label={`${done} of ${total} setup steps done`} />
+        <Progress title="Setup progress" value={Math.round((done / total) * 100)} label={`${done} of ${total} setup steps done`} />
         <ul className="stagger grid gap-2">
           {q.data.items.map((i) => {
             const item = ITEMS[i.key]

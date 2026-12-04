@@ -1,0 +1,27 @@
+.audience-switch::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset-block: 4px;
+  inset-inline-start: 4px;
+  width: calc(50% - 6px);
+  border-radius: var(--radius-sm);
+  background: var(--primary-soft);
+  box-shadow: var(--shadow-sm);
+  pointer-events: none;
+  transition: transform 360ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.audience-switch[data-audience='org']::before {
+  transform: translateX(calc(100% + 4px));
+}
+
+.audience-switch:dir(rtl)[data-audience='org']::before {
+  transform: translateX(calc(-100% - 4px));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .audience-switch::before {
+    transition: none;
+  }
+}

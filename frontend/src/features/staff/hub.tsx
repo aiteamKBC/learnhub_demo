@@ -39,7 +39,7 @@ export function HubCards({ cards, label, columns = 3 }: { cards: HubCardDef[]; l
         <li key={c.title}>
           <Link
             to={c.to}
-            className="group flex h-full flex-col gap-3 rounded-lg border border-border bg-surface p-5 shadow-sm transition-[border-color,background-color,transform] duration-150 hover:-translate-y-0.5 hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary motion-reduce:transform-none motion-reduce:transition-none"
+            className="ui-hub-card group flex h-full flex-col gap-3 rounded-lg border border-border bg-surface p-5 shadow-sm transition-[border-color,background-color,transform] duration-150 hover:-translate-y-0.5 hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary motion-reduce:transform-none motion-reduce:transition-none"
           >
             <span className="flex items-center gap-3">
               <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-lg [&_svg]:size-5', TONES[c.tone])}>

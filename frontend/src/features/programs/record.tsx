@@ -94,7 +94,7 @@ export function KsbGrid({ ksbs }: { ksbs: Ksb[] }) {
   return (
     <div className="grid gap-3">
       <div className="flex items-center gap-3">
-        <Progress value={(met / ksbs.length) * 100} tone="success" label="KSBs met" className="min-w-0 flex-1" />
+        <Progress title="KSBs met" value={(met / ksbs.length) * 100} label="KSBs met" className="min-w-0 flex-1" />
         <span className="shrink-0 text-sm text-muted tabular">
           {met} of {ksbs.length} met
         </span>
@@ -140,7 +140,7 @@ export function CpdList({ cpd }: { cpd: Cpd }) {
                 {hours(m.earned_min)} / {hours(m.available_min)}
               </span>
             </div>
-            <Progress value={m.available_min ? (m.earned_min / m.available_min) * 100 : 0} label={`CPD for ${m.title}`} />
+            <Progress title="CPD earned" value={m.available_min ? (m.earned_min / m.available_min) * 100 : 0} label={`CPD for ${m.title}`} />
           </li>
         ))}
       </ul>

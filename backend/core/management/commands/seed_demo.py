@@ -179,8 +179,8 @@ class Command(BaseCommand):
 
     # ------------------------------------------------------------------ steps
     def reference(self):
-        self.admin = self.user("admin", "LearnHub Admin", staff=True)
-        self.academy = self.user("academy", "LearnHub Academy", staff=True)  # author of the platform library
+        self.admin = self.user("admin", "Learnova Admin", staff=True)
+        self.academy = self.user("academy", "Learnova Academy", staff=True)  # author of the platform library
         with self.staff_ctx():
             self.categories = {}
             for i, (slug, name, icon) in enumerate(C.CATEGORIES):
@@ -193,7 +193,7 @@ class Command(BaseCommand):
                 cdn_hostname=settings.BUNNY_STREAM.get("CDN_HOST", "") or "vz-demo.b-cdn.net", is_default=True,
             )  # fmt: skip
             self.template = CertificateTemplate.objects.create(
-                name="LearnHub certificate", is_default=True, created_by=self.admin,
+                name="Learnova certificate", is_default=True, created_by=self.admin,
                 signatory_name="Dr Helen Ward", signatory_title="Head of Learning",
             )  # fmt: skip
             # exchange rates: live ECB if reachable, otherwise a recent snapshot

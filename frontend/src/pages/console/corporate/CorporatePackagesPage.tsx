@@ -232,7 +232,7 @@ function Offerings() {
                     <Td className="max-w-[16rem]">
                       <span className="block truncate font-medium">{o.course_title}</span>
                       <span className="block truncate text-xs text-muted">
-                        {o.course_owner === 'LearnHub' ? 'LearnHub' : `By ${o.course_owner}`}
+                        {o.course_owner === 'Learnova' ? 'Learnova' : `By ${o.course_owner}`}
                       </span>
                       {/* why companies can't buy it now, from the server (removed, unpublished, instructor said no) */}
                       {o.on_sale ? null : <span className="block text-xs text-warning">{o.off_sale_reason}</span>}
