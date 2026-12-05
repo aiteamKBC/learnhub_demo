@@ -560,7 +560,7 @@ function GroupSheet({ cohort, group, onOpenChange }: { cohort: CohortDetail; gro
                         </div>
                         {cohort.can_manage ? (
                           <Button
-                            variant="ghost"
+                            variant="danger"
                             size="icon-sm"
                             aria-label={`Remove ${m.name || m.email} from the group`}
                             onClick={() =>

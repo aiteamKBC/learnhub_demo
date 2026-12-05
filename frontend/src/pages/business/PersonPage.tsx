@@ -229,7 +229,7 @@ function RemoveButton({ person }: { person: PersonData }) {
   const [open, setOpen] = useState(false)
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <Button variant="secondary" className="text-danger" onClick={() => setOpen(true)}>
+      <Button variant="danger" onClick={() => setOpen(true)}>
         <UserX /> Remove from company
       </Button>
       <DialogContent size="sm" title={`Remove ${person.name || person.email}?`} description="They lose access to the company's training straight away. Their records stay for your audits.">

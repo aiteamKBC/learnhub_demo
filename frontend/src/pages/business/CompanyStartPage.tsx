@@ -83,7 +83,7 @@ function NameList({ label, hint, placeholder, names, onChange }: { label: string
                   <span className="min-w-0 truncate">{n}</span>
                   <button
                     type="button"
-                    className="grid size-5 shrink-0 place-items-center rounded-full transition-colors duration-150 hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    className="ui-button bg-danger text-on-danger shadow-sm grid size-5 shrink-0 place-items-center rounded-full transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                     aria-label={`Remove ${n}`}
                     onClick={() => onChange(names.filter((x) => x !== n))}
                   >

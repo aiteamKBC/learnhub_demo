@@ -1,4 +1,6 @@
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useState, useSyncExternalStore } from 'react'
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+
+import './theme-transition.css'
 
 export type ThemeChoice = 'light' | 'dark' | 'system'
 
@@ -32,13 +34,65 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [choice, setChoiceState] = useState<ThemeChoice>(read)
   const system = useSyncExternalStore(subscribeSystem, systemDark, () => false)
   const dark = choice === 'dark' || (choice === 'system' && system)
+  const mounted = useRef(false)
+  const origin = useRef<{ x: number; y: number } | null>(null)
 
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', dark)
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--background').trim())
+    const root = document.documentElement
+    let cancelled = false
+    const apply = () => {
+      if (cancelled) return
+      root.classList.toggle('dark', dark)
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(root).getPropertyValue('--background').trim())
+    }
+    const firstRender = !mounted.current
+    mounted.current = true
+
+    if (firstRender || root.classList.contains('dark') === dark || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      apply()
+      return
+    }
+
+    if (!document.startViewTransition) {
+      root.classList.add('theme-fading')
+      apply()
+      const timer = window.setTimeout(() => root.classList.remove('theme-fading'), 450)
+      return () => {
+        window.clearTimeout(timer)
+        root.classList.remove('theme-fading')
+      }
+    }
+
+    const { x, y } = origin.current ?? { x: window.innerWidth / 2, y: 0 }
+    const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y))
+    root.style.setProperty('--theme-reveal-x', `${x}px`)
+    root.style.setProperty('--theme-reveal-y', `${y}px`)
+    root.style.setProperty('--theme-reveal-radius', `${Math.ceil(radius)}px`)
+    // Include the header/sidebar in the same snapshot instead of their route morphs.
+    root.classList.add('theme-transition')
+    const transition = document.startViewTransition(apply)
+    const cleanup = () => {
+      root.classList.remove('theme-transition')
+      root.style.removeProperty('--theme-reveal-x')
+      root.style.removeProperty('--theme-reveal-y')
+      root.style.removeProperty('--theme-reveal-radius')
+    }
+    void transition.finished.catch(() => {}).then(() => {
+      if (!cancelled) cleanup()
+    })
+    return () => {
+      cancelled = true
+      transition.skipTransition()
+      cleanup()
+    }
   }, [dark])
 
   const setChoice = useCallback((c: ThemeChoice) => {
+    const active = document.activeElement
+    const menu = active?.closest('[role="menu"]')
+    const trigger = document.getElementById(menu?.getAttribute('aria-labelledby') ?? '')
+    const rect = (trigger ?? (active === document.body ? null : active))?.getBoundingClientRect()
+    origin.current = rect ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } : null
     try {
       localStorage.setItem(KEY, c)
     } catch {

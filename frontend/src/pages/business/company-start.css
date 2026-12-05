@@ -73,29 +73,16 @@
   max-width: calc(100vw - 24px);
   max-height: min(288px, var(--radix-select-content-available-height));
   overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 12px;
 }
 
 .company-setup-option {
-  display: flex;
-  align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  min-height: 38px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  font-size: 13px;
-  line-height: 20px;
   cursor: default;
-  outline: none;
   user-select: none;
 }
 
 .company-setup-option > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .company-setup-option > span:last-child { flex-shrink: 0; }
-.company-setup-option[data-highlighted] { background: color-mix(in srgb, var(--primary) 10%, transparent); }
-.company-setup-option[data-state='checked'] { color: var(--primary); font-weight: 600; }
 .company-setup-options-scroll { display: grid; height: 24px; place-items: center; color: var(--text-muted); }
 .company-setup-form > div > button { border-radius: 10px; }
 .company-setup-form > div > button:first-child { background: color-mix(in srgb, var(--surface) 50%, transparent); }

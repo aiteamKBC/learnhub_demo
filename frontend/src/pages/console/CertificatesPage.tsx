@@ -138,7 +138,7 @@ function TemplateEditor({ template, open, onOpenChange }: { template: CertTempla
                     }
                   }}
                 />
-                {f.signature_image_url ? <Button type="button" size="sm" variant="ghost" onClick={() => (setF({ ...f, signature_image_url: '' }), setPreview(''))}>Remove</Button> : <span className="text-[13px] text-muted">Without one, the name is written in script.</span>}
+                {f.signature_image_url ? <Button type="button" size="sm" variant="danger" onClick={() => (setF({ ...f, signature_image_url: '' }), setPreview(''))}>Remove</Button> : <span className="text-[13px] text-muted">Without one, the name is written in script.</span>}
               </div>
             </div>
           </div>

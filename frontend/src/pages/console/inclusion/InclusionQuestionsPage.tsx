@@ -317,7 +317,7 @@ function QuestionForm({ section, question, defaults, onDone }: { section: Editor
           <div key={i} className="flex items-center gap-2">
             <Input aria-label={`Answer ${i + 1}`} value={o.label} onChange={(e) => setOpt(i, { label: e.target.value })} maxLength={80} required className="min-w-0 flex-1" />
             <Input aria-label={`Score for answer ${i + 1}`} type="number" inputMode="numeric" min={0} max={10} value={o.value} onChange={(e) => setOpt(i, { value: e.target.value })} required className="w-20" />
-            <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove answer ${i + 1}`} disabled={options.length <= 2} onClick={() => setOptions((os) => os.filter((_, j) => j !== i))}>
+            <Button type="button" variant="danger" size="icon-sm" aria-label={`Remove answer ${i + 1}`} disabled={options.length <= 2} onClick={() => setOptions((os) => os.filter((_, j) => j !== i))}>
               <X />
             </Button>
           </div>

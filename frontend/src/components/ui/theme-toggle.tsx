@@ -18,7 +18,10 @@ export function ThemeToggle({ className, onDark }: { className?: string; onDark?
     <Menu>
       <MenuTrigger asChild>
         <Button variant="ghost" size="icon" aria-label="Theme" className={cn(onDark && 'text-nav-text hover:bg-nav-hover hover:text-white', className)}>
-          {dark ? <Moon /> : <Sun />}
+          <span className="theme-toggle__icons" data-dark={dark} aria-hidden="true">
+            <Sun className="theme-toggle__sun" />
+            <Moon className="theme-toggle__moon" />
+          </span>
         </Button>
       </MenuTrigger>
       <MenuContent>

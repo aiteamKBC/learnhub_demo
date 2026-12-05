@@ -82,7 +82,7 @@ function GroupCard({ g, canManage, onAssign }: { g: DeliveryGroupRow; canManage:
     <li className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 shadow-sm">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <Link to={`/curriculum/cohorts/${g.cohort_id}`} className="block truncate font-semibold hover:underline">
+          <Link to={`/curriculum/cohorts/${g.cohort_id}`} className="block truncate font-semibold">
             {g.name}
           </Link>
           <p className="truncate text-xs text-muted">

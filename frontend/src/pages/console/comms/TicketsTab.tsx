@@ -242,7 +242,7 @@ function Thread({ id, onClose }: { id: string; onClose?: () => void }) {
               {file.id ? <Paperclip className="size-3 shrink-0" aria-hidden /> : <Loader2 className="size-3 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />}
               <span className="truncate">{file.name}</span>
               {file.id ? null : <span className="tabular">{file.pct}%</span>}
-              <button type="button" aria-label="Remove attachment" className="grid size-5 shrink-0 place-items-center rounded-sm text-muted transition-colors duration-150 hover:text-text focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none" onClick={() => setFile(null)}>
+              <button type="button" aria-label="Remove attachment" className="ui-button bg-danger text-on-danger shadow-sm grid size-5 shrink-0 place-items-center rounded-sm transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none" onClick={() => setFile(null)}>
                 <X className="size-3" />
               </button>
             </span>

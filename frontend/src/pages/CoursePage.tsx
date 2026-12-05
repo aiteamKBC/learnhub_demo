@@ -366,8 +366,8 @@ function BuyBox({ course, onPreview }: { course: Detail; onPreview?: () => void 
               <Button size="lg" className="flex-1" loading={addToCart.isPending} onClick={() => (me ? (v.in_cart ? navigate('/cart') : add()) : needLogin())}>
                 <ShoppingCart /> {v.in_cart ? 'Go to cart' : 'Add to cart'}
               </Button>
-              <Button size="lg" variant="secondary" className="px-3.5" aria-label={v.in_wishlist ? 'Remove from wishlist' : 'Save to wishlist'} aria-pressed={v.in_wishlist} onClick={() => (me ? wishlist.mutate(course.id, { onSuccess: (r) => toast.success(r.in_wishlist ? 'Saved to your wishlist' : 'Removed from your wishlist'), onError: fail }) : needLogin())}>
-                <Heart key={String(v.in_wishlist)} className={cn(v.in_wishlist && 'animate-pop fill-danger text-danger')} />
+              <Button size="lg" variant={v.in_wishlist ? 'danger' : 'secondary'} className="px-3.5" aria-label={v.in_wishlist ? 'Remove from wishlist' : 'Save to wishlist'} aria-pressed={v.in_wishlist} onClick={() => (me ? wishlist.mutate(course.id, { onSuccess: (r) => toast.success(r.in_wishlist ? 'Saved to your wishlist' : 'Removed from your wishlist'), onError: fail }) : needLogin())}>
+                <Heart key={String(v.in_wishlist)} className={cn(v.in_wishlist && 'animate-pop fill-current')} />
               </Button>
             </div>
             <Button size="lg" variant="soft" className="mt-2 w-full" loading={checkout.isPending} onClick={() => (me ? buyNow() : needLogin())}>

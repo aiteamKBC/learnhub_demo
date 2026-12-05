@@ -14,7 +14,7 @@ const buttonVariants = cva(
         secondary: 'border border-border bg-surface text-text shadow-sm hover:bg-surface-2',
         soft: 'bg-primary-soft text-primary-soft-text hover:bg-primary-soft/70',
         ghost: 'text-muted hover:bg-surface-2 hover:text-text',
-        danger: 'bg-danger text-on-danger shadow-sm hover:bg-danger/90',
+        danger: 'bg-danger text-on-danger shadow-sm',
         link: 'h-auto px-0 text-primary underline-offset-4 hover:underline',
       },
       size: {

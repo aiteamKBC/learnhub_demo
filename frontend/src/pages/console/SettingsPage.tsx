@@ -163,7 +163,7 @@ function BrandingField({ kind, url, name }: { kind: BrandingKind; url: string; n
               <ImageUp /> Upload {label.toLowerCase()}
             </Button>
             {url ? (
-              <Button type="button" variant="ghost" size="sm" loading={remove.isPending} onClick={() => remove.mutate(kind, { onSuccess: () => toast.success(`${label} removed`), onError: (er) => toast.error(er.message) })}>
+              <Button type="button" variant="danger" size="sm" loading={remove.isPending} onClick={() => remove.mutate(kind, { onSuccess: () => toast.success(`${label} removed`), onError: (er) => toast.error(er.message) })}>
                 <Trash2 /> Remove
               </Button>
             ) : null}

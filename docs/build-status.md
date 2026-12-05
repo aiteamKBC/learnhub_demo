@@ -2,6 +2,12 @@
 
 Maintained by Claude Code (`/status`) and read by the planner session. Newest milestone first.
 
+## Removal button styling and course row alignment (2026-12-05)
+
+- Unified removal buttons and icon controls on the theme's danger colours, including cart, wishlist, forms and management screens. Danger buttons share the existing corner-fill hover with a red gradient that keeps text readable in both themes; disabled/loading states and reduced motion are respected.
+- Aligned cart and wishlist thumbnails with the full content and action height, and used consistent action spacing while preserving the catalogue row layout.
+- Verified: TypeScript, oxlint, production build and whitespace checks pass. Isolated browser previews of the real cart and wishlist pages pass at 320, 390, 640, 768, 1024 and 1440 px in light/dark, with aligned image/action bottoms, no overflow or runtime errors. Hover, keyboard focus, disabled/loading states and reduced motion checked. Fixture data stayed in the local browser harness; screenshots: `shots/remove-*.png`.
+
 ## Certificate preview spacing (2026-12-05)
 
 - Separated the seal and platform name from the certificate heading, balanced the text and footer spacing, scaled the classic frame with the paper, and bounded signature images. Long template wording uses smaller type and two-line wrapping.

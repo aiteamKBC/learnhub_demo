@@ -112,7 +112,7 @@ export function UnitPicker({ units, value, onChange, label = 'Units' }: { units:
                 <Badge tone={i === 0 ? 'primary' : 'neutral'} className="gap-1.5 py-1 pr-1">
                   {u?.name ?? 'Unknown location'}
                   {i === 0 ? <span className="text-[11px] opacity-80">primary</span> : null}
-                  <button type="button" className="rounded-full p-0.5 hover:bg-black/10" aria-label={`Remove ${u?.name ?? 'location'}`} onClick={() => onChange(value.filter((v) => v !== id))}>
+                  <button type="button" className="ui-button bg-danger text-on-danger shadow-sm rounded-full p-0.5" aria-label={`Remove ${u?.name ?? 'location'}`} onClick={() => onChange(value.filter((v) => v !== id))}>
                     <X className="size-3" />
                   </button>
                 </Badge>

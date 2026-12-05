@@ -197,7 +197,7 @@ function BulkUploadForm({ courseId, sections, defaultSectionId, onBusy, stopRef,
                 </div>
                 <ItemStatus item={it} />
                 {['queued', 'creating', 'uploading'].includes(it.state) ? (
-                  <Button type="button" size="icon-sm" variant="ghost" aria-label={`${it.state === 'queued' && !running ? 'Remove' : 'Cancel'} ${it.file.name}`} onClick={() => cancelItem(it)}><X /></Button>
+                  <Button type="button" size="icon-sm" variant="danger" aria-label={`${it.state === 'queued' && !running ? 'Remove' : 'Cancel'} ${it.file.name}`} onClick={() => cancelItem(it)}><X /></Button>
                 ) : null}
               </div>
               {it.state === 'uploading' || it.state === 'attaching' ? <Progress title="Upload progress" value={it.pct} label={`Uploading ${it.file.name}`} /> : null}

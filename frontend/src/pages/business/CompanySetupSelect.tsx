@@ -22,15 +22,15 @@ export function CompanySetupSelect({ value, onValueChange, options, placeholder 
         <Select.Icon><ChevronDown className="size-4" aria-hidden /></Select.Icon>
       </Select.Trigger>
       <Select.Portal>
-        <Select.Content position="popper" sideOffset={6} collisionPadding={12} className="menu-surface company-setup-options">
+        <Select.Content position="popper" sideOffset={6} collisionPadding={12} className="option-menu company-setup-options">
           <Select.ScrollUpButton className="company-setup-options-scroll"><ChevronUp className="size-4" aria-hidden /></Select.ScrollUpButton>
-          <Select.Viewport className="p-1">
-            {allowEmpty ? <Select.Item value={EMPTY} className="company-setup-option">
+          <Select.Viewport className="p-2">
+            {allowEmpty ? <Select.Item value={EMPTY} className="option-menu__item company-setup-option">
               <Select.ItemText>{placeholder}</Select.ItemText>
               <Select.ItemIndicator><Check className="size-4" aria-hidden /></Select.ItemIndicator>
             </Select.Item> : null}
             {options.map((option) => (
-              <Select.Item key={option.value} value={option.value} className="company-setup-option">
+              <Select.Item key={option.value} value={option.value} className="option-menu__item company-setup-option">
                 <Select.ItemText>{option.label}</Select.ItemText>
                 <Select.ItemIndicator><Check className="size-4" aria-hidden /></Select.ItemIndicator>
               </Select.Item>

@@ -31,16 +31,16 @@ export function Select({ value, onValueChange, options, className, name, require
           position="popper"
           sideOffset={6}
           collisionPadding={12}
-          className="menu-surface z-50 max-h-[min(20rem,var(--radix-select-content-available-height))] min-w-[var(--radix-select-trigger-width)] max-w-[calc(100vw-24px)] overflow-hidden rounded-lg border border-border shadow-lg"
+          className="option-menu z-50 max-h-[min(20rem,var(--radix-select-content-available-height))] min-w-[var(--radix-select-trigger-width)] max-w-[calc(100vw-24px)] overflow-hidden"
         >
           <S.ScrollUpButton className="flex h-6 items-center justify-center text-muted"><ChevronUp className="size-4" aria-hidden /></S.ScrollUpButton>
-          <S.Viewport className="p-1">
+          <S.Viewport className="p-2">
             {options.map((option) => (
               <S.Item
                 key={option.value}
                 value={option.value === '' ? emptyValue : option.value}
                 disabled={option.disabled}
-                className="relative flex cursor-default items-center rounded-md py-2 pr-9 pl-3 text-sm text-text outline-none select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-primary/10 data-[state=checked]:font-medium data-[state=checked]:text-primary"
+                className="option-menu__item option-menu__select-item cursor-default select-none"
               >
                 <S.ItemText>{option.label}</S.ItemText>
                 <S.ItemIndicator className="absolute right-2.5"><Check className="size-4" aria-hidden /></S.ItemIndicator>

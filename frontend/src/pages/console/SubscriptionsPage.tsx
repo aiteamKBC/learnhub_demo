@@ -231,7 +231,7 @@ function CoursePicker({ value, onChange }: { value: string[]; onChange: (ids: st
         <ul className="flex flex-wrap gap-1.5" aria-label="Chosen courses">
           {value.map((id) => (
             <li key={id}>
-              <button type="button" onClick={() => toggle(id)} className="rounded-full bg-primary-soft px-2.5 py-1 text-xs text-primary-soft-text hover:bg-primary-soft/70" aria-label={`Remove ${names[id] ?? 'course'}`}>
+              <button type="button" onClick={() => toggle(id)} className="ui-button bg-danger text-on-danger shadow-sm rounded-full px-2.5 py-1 text-xs" aria-label={`Remove ${names[id] ?? 'course'}`}>
                 {names[id] ?? 'Course'} ×
               </button>
             </li>

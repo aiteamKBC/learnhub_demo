@@ -1,27 +1,6 @@
 .public-mobile-menu {
-  --public-menu-text: var(--text);
-  --public-menu-muted: var(--text-muted);
-  --public-menu-accent: var(--primary);
-  --public-menu-border: color-mix(in srgb, var(--border) 75%, transparent);
   top: 88px;
   max-height: calc(100dvh - 100px);
-  border-color: var(--public-menu-border);
-  border-radius: var(--radius-xl);
-  color: var(--public-menu-text);
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
-  background-image: linear-gradient(125deg, var(--glass-button-highlight), transparent 60%);
-  box-shadow: inset 0 1px 0 var(--glass-edge), var(--shadow-lg);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
-  backdrop-filter: blur(20px) saturate(140%);
-}
-
-/* The panel is portalled outside the header; keep the hero's glass readable. */
-:where(body:has(main#main > section:first-child > .hero-background-video):has(.public-header[data-scrolled='false'])) .public-mobile-menu {
-  --public-menu-text: #ffffff;
-  --public-menu-muted: rgb(255 255 255 / .72);
-  --public-menu-accent: #92c9bf;
-  --public-menu-border: rgb(255 255 255 / .2);
-  background-color: rgb(20 47 50 / .84);
 }
 
 .public-mobile-menu__auth {
@@ -30,7 +9,7 @@
   gap: 12px;
   margin-bottom: 8px;
   padding-bottom: 16px;
-  border-bottom: 1px solid var(--public-menu-border);
+  border-bottom: 1px solid var(--option-border);
 }
 
 .public-mobile-menu__auth .ui-button {
@@ -41,74 +20,12 @@
 
 .public-mobile-menu__section {
   margin: 8px 0 4px;
-  padding-inline: 12px;
-  color: var(--public-menu-muted);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-}
-
-.public-mobile-menu__login,
-.public-mobile-menu__link,
-.public-mobile-menu [aria-label='Switch to'] button {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  min-height: 44px;
-  align-items: center;
-  gap: 12px;
-  overflow: hidden;
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  padding: 10px 12px;
-  color: var(--public-menu-text);
-  font-size: 14px;
-  font-weight: 500;
-  transition: color 800ms ease, background-color 800ms ease, border-color 800ms ease;
+  padding-block: 0;
 }
 
 .public-mobile-menu__login {
-  border-color: var(--public-menu-border);
-  background: color-mix(in srgb, var(--public-menu-text) 6%, transparent);
-}
-
-.public-mobile-menu__link > svg,
-.public-mobile-menu [aria-label='Switch to'] button > svg {
-  flex-shrink: 0;
-  color: var(--public-menu-accent);
-  transition: color 800ms ease;
-}
-
-.public-mobile-menu__link[aria-current='page'],
-.public-mobile-menu [aria-label='Switch to'] button[aria-current='page'] {
-  border-color: var(--public-menu-border);
-  background: color-mix(in srgb, var(--public-menu-accent) 12%, transparent);
-}
-
-:is(.public-mobile-menu__login, .public-mobile-menu__link, .public-mobile-menu [aria-label='Switch to'] button)::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: -1px;
-  border-radius: inherit;
-  background: var(--primary);
-  clip-path: circle(0px at 0px 0px);
-  transition: clip-path 800ms cubic-bezier(.22, 1, .36, 1);
-  pointer-events: none;
-}
-
-:is(.public-mobile-menu__login, .public-mobile-menu__link, .public-mobile-menu [aria-label='Switch to'] button):is(:hover, :focus-visible) {
-  color: var(--on-primary);
-}
-
-:is(.public-mobile-menu__login, .public-mobile-menu__link, .public-mobile-menu [aria-label='Switch to'] button):is(:hover, :focus-visible)::before {
-  clip-path: circle(150% at 0px 0px);
-}
-
-.public-mobile-menu__link:is(:hover, :focus-visible) > svg,
-.public-mobile-menu [aria-label='Switch to'] button:is(:hover, :focus-visible) > svg {
-  color: inherit;
+  border-color: var(--option-border);
+  background: color-mix(in srgb, var(--option-text) 6%, transparent);
 }
 
 @media (min-width: 40rem) {
@@ -116,12 +33,5 @@
     top: 92px;
     left: 24px;
     max-height: calc(100dvh - 104px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .public-mobile-menu *,
-  .public-mobile-menu *::before {
-    transition: none;
   }
 }

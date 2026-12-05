@@ -122,7 +122,7 @@ export function AssignmentFields({ value: d, onChange, errors, readOnly }: { val
           <div key={i} className="grid grid-cols-[1fr_5.5rem_auto] items-center gap-2">
             <Input aria-label={`Criterion ${i + 1}`} placeholder="e.g. Clear structure" value={r.criterion} maxLength={200} disabled={readOnly} onChange={(e) => set({ rubric: d.rubric.map((x, j) => (j === i ? { ...x, criterion: e.target.value } : x)) })} />
             <Input aria-label={`Points for criterion ${i + 1}`} type="number" min={0} value={r.points} disabled={readOnly} onChange={(e) => set({ rubric: d.rubric.map((x, j) => (j === i ? { ...x, points: e.target.value } : x)) })} />
-            {readOnly ? <span /> : <Button type="button" size="icon-sm" variant="ghost" aria-label={`Remove criterion ${i + 1}`} onClick={() => set({ rubric: d.rubric.filter((_, j) => j !== i) })}><Trash2 /></Button>}
+            {readOnly ? <span /> : <Button type="button" size="icon-sm" variant="danger" aria-label={`Remove criterion ${i + 1}`} onClick={() => set({ rubric: d.rubric.filter((_, j) => j !== i) })}><Trash2 /></Button>}
           </div>
         ))}
         {errors.rubric ? <p className="text-[13px] text-danger">{errors.rubric}</p> : null}

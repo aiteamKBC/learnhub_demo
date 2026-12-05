@@ -88,7 +88,7 @@ export function Subtitles({ assetId, captions, readOnly }: { assetId: string; ca
                 <Button
                   type="button"
                   size="icon-sm"
-                  variant="ghost"
+                  variant="danger"
                   aria-label={`Remove ${c.label || c.srclang} subtitles`}
                   loading={remove.isPending && remove.variables === c.srclang}
                   onClick={() => window.confirm(`Remove the ${c.label || c.srclang} subtitles?`) && remove.mutate(c.srclang, { onError: (e) => setError(errText(e)) })}

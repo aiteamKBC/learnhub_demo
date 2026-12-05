@@ -356,7 +356,7 @@ export function InstalmentPlanForm({ onClose }: { onClose: () => void }) {
                 <Input aria-label={`Instalment ${n + 1} amount in pounds`} inputMode="decimal" placeholder="£ amount" value={r.amount} onChange={(e) => set(n, { amount: e.target.value })} />
                 <Input aria-label={`Instalment ${n + 1} due date`} type="date" value={r.due} onChange={(e) => set(n, { due: e.target.value })} />
                 <Input aria-label={`Instalment ${n + 1} months covered`} inputMode="numeric" value={r.months} onChange={(e) => set(n, { months: e.target.value })} />
-                <Button type="button" variant="ghost" size="icon" aria-label={`Remove instalment ${n + 1}`} disabled={rows.length <= 2} onClick={() => setRows(rows.filter((_, i) => i !== n))}>
+                <Button type="button" variant="danger" size="icon" aria-label={`Remove instalment ${n + 1}`} disabled={rows.length <= 2} onClick={() => setRows(rows.filter((_, i) => i !== n))}>
                   <Trash2 />
                 </Button>
               </div>

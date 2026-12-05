@@ -12,6 +12,7 @@ npm run analyze      # dist/stats.html: what is inside each JS chunk
 ```
 
 - Design tokens (colours, radius, shadows, light + dark): `src/index.css`. Change the brand there.
+- Removal controls use the shared danger button colours and corner-fill hover. The danger hover gradient follows the theme and respects reduced motion.
 - Components: `src/components/ui`; layouts: `src/components/layout`.
 - Shared progress bars use a 12 px heading and 6 px track at every width. Keep them compact; the current-course card caps its bar at 448 px.
 - Workspace styling: `src/components/layout/workspace.css`, shared by all staff areas, Business and Studio. Keep its colours on the design tokens; shared `ui-*` hooks cover cards, forms, tables, tabs and page states. Menus and dialogs use the shared `menu-surface` treatment, including portalled content.

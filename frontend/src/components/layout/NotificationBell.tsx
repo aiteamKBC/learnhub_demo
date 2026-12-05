@@ -73,7 +73,7 @@ export function NotificationBell({ onDark }: { onDark?: boolean }) {
         </Button>
       </P.Trigger>
       <P.Portal>
-        <P.Content align="end" sideOffset={8} collisionPadding={12} className="menu-surface z-50 w-[min(380px,calc(100vw-24px))] origin-(--radix-popover-content-transform-origin) animate-menu-in overflow-hidden rounded-xl border border-border bg-surface shadow-lg data-[state=closed]:animate-menu-out">
+        <P.Content align="end" sideOffset={8} collisionPadding={12} className="option-menu z-50 w-[min(380px,calc(100vw-24px))] origin-(--radix-popover-content-transform-origin) animate-menu-in overflow-hidden data-[state=closed]:animate-menu-out">
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
             <p className="text-sm font-semibold">Notifications</p>
             {count ? (

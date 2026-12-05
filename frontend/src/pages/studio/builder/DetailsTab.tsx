@@ -84,7 +84,7 @@ function BulletList({ label, hint, items, onChange, placeholder }: { label: stri
             <Button type="button" variant="ghost" size="icon-sm" aria-label={`Move item ${i + 1} down`} disabled={i === items.length - 1} onClick={() => move(i, 1)}>
               <ArrowDown />
             </Button>
-            <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove item ${i + 1}`} onClick={() => onChange(items.filter((_, j) => j !== i))}>
+            <Button type="button" variant="danger" size="icon-sm" aria-label={`Remove item ${i + 1}`} onClick={() => onChange(items.filter((_, j) => j !== i))}>
               <X />
             </Button>
           </li>

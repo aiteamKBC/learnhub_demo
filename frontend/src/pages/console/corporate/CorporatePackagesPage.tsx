@@ -599,7 +599,7 @@ function QuoteForm({ onClose }: { onClose: () => void }) {
                 </NativeSelect>
                 <Input aria-label={`Item ${n + 1} quantity`} type="number" min={1} value={it.quantity} onChange={(e) => setItems(items.map((x, i) => (i === n ? { ...x, quantity: parseInt(e.target.value, 10) || 0 } : x)))} />
                 <Input aria-label={`Item ${n + 1} price per seat in pounds`} inputMode="decimal" placeholder="£ each" value={it.price} onChange={(e) => setItems(items.map((x, i) => (i === n ? { ...x, price: e.target.value } : x)))} />
-                <Button type="button" variant="ghost" size="icon" aria-label={`Remove item ${n + 1}`} disabled={items.length === 1} onClick={() => setItems(items.filter((_, i) => i !== n))}>
+                <Button type="button" variant="danger" size="icon" aria-label={`Remove item ${n + 1}`} disabled={items.length === 1} onClick={() => setItems(items.filter((_, i) => i !== n))}>
                   <Trash2 />
                 </Button>
               </div>

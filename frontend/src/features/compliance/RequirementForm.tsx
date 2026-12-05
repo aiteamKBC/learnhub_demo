@@ -214,7 +214,7 @@ export function RequirementForm({ requirement, onDone }: { requirement?: Require
             {reminders.map((d) => (
               <li key={d} className="animate-reveal inline-flex items-center gap-1 rounded-full bg-primary-soft py-1 pr-1 pl-3 text-xs font-medium text-primary-soft-text">
                 {d} {d === 1 ? 'day' : 'days'}
-                <button type="button" onClick={() => setReminders((r) => r.filter((x) => x !== d))} className="rounded-full p-0.5 hover:bg-primary/15" aria-label={`Remove the reminder ${d} days before`}>
+                <button type="button" onClick={() => setReminders((r) => r.filter((x) => x !== d))} className="ui-button bg-danger text-on-danger shadow-sm rounded-full p-0.5" aria-label={`Remove the reminder ${d} days before`}>
                   <X className="size-3.5" />
                 </button>
               </li>

@@ -30,7 +30,7 @@ export function ClosureRows({ rows, onRemove, canManage = true }: { rows: Closur
           </div>
           {c.provider_wide ? <Badge tone="neutral">Every cohort</Badge> : null}
           {canManage ? (
-            <Button variant="ghost" size="icon" aria-label={`Remove closure: ${c.reason}`} onClick={() => onRemove(c.id)}>
+            <Button variant="danger" size="icon" aria-label={`Remove closure: ${c.reason}`} onClick={() => onRemove(c.id)}>
               <Trash2 />
             </Button>
           ) : null}

@@ -280,7 +280,7 @@ function MethodsCard({ me }: { me: MyPayouts }) {
                       <p className="truncate text-xs text-muted">{m.detail || M?.hint}</p>
                     </div>
                     {m.is_default ? null : (
-                      <Button size="icon" variant="ghost" aria-label={`Remove ${m.label}`} onClick={() => setRemoving({ method: m.method as PayoutMethod, label: m.label })}>
+                      <Button size="icon" variant="danger" aria-label={`Remove ${m.label}`} onClick={() => setRemoving({ method: m.method as PayoutMethod, label: m.label })}>
                         <Trash2 />
                       </Button>
                     )}

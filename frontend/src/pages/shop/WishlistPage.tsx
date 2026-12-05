@@ -39,8 +39,8 @@ export function WishlistPage() {
                     <Button size="sm" loading={add.isPending && add.variables === c.id} onClick={() => add.mutate(c.id, { onSuccess: () => toast.success('Moved to your cart'), onError: fail })}>
                       <ShoppingCart /> Add to cart
                     </Button>
-                    <Button size="sm" variant="ghost" onClick={() => toggle.mutate(c.id, { onSuccess: () => toast.success('Removed from your wishlist'), onError: fail })}>
-                      <Heart className="fill-danger text-danger" /> Remove
+                    <Button size="sm" variant="danger" onClick={() => toggle.mutate(c.id, { onSuccess: () => toast.success('Removed from your wishlist'), onError: fail })}>
+                      <Heart className="fill-current" /> Remove
                     </Button>
                   </>
                 }

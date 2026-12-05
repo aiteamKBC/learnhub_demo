@@ -234,7 +234,7 @@ function AdminsSection({ c }: { c: ConsoleCompanyDetail }) {
                 <p className="truncate text-xs text-muted">{a.email}</p>
               </div>
               <Badge tone={a.role === 'owner' ? 'primary' : 'neutral'}>{a.role === 'owner' ? 'Owner' : 'Admin'}</Badge>
-              <Button variant="ghost" size="icon" aria-label={`Remove ${a.name} as admin`} onClick={() => setRemoving({ id: a.member_id, name: a.name })}>
+              <Button variant="danger" size="icon" aria-label={`Remove ${a.name} as admin`} onClick={() => setRemoving({ id: a.member_id, name: a.name })}>
                 <UserMinus />
               </Button>
             </li>

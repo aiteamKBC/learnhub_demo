@@ -227,7 +227,7 @@ export function CoursesPage() {
             {chips.length ? (
               <div className="mt-3 flex flex-wrap items-center gap-1.5">
                 {chips.map(([k, label]) => (
-                  <button key={k} type="button" onClick={() => set(k)} className="inline-flex h-8 max-w-full items-center gap-1.5 rounded-full border border-primary/30 bg-primary-soft pr-2 pl-3 text-[13px] font-medium text-primary-soft-text transition-colors duration-150 hover:bg-primary-soft/70" aria-label={`Remove filter ${label}`}>
+                  <button key={k} type="button" onClick={() => set(k)} className="ui-button bg-danger text-on-danger shadow-sm inline-flex h-8 max-w-full items-center gap-1.5 rounded-full border border-danger/30 pr-2 pl-3 text-[13px] font-medium transition-colors duration-150" aria-label={`Remove filter ${label}`}>
                     <span className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">{label}</span> <X className="size-3.5 shrink-0" />
                   </button>
                 ))}

@@ -156,7 +156,7 @@ function ManagersSheet({ unit, open, onOpenChange }: { unit: Unit; open: boolean
                 <li key={id}>
                   <Badge tone="primary" className="gap-1.5 py-1 pr-1">
                     {names.get(id) ?? 'Someone'}
-                    <button type="button" className="rounded-full p-0.5 hover:bg-black/10" aria-label={`Remove ${names.get(id) ?? 'manager'}`} onClick={() => setPicked(selected.filter((x) => x !== id))}>
+                    <button type="button" className="ui-button bg-danger text-on-danger shadow-sm rounded-full p-0.5" aria-label={`Remove ${names.get(id) ?? 'manager'}`} onClick={() => setPicked(selected.filter((x) => x !== id))}>
                       <X className="size-3" />
                     </button>
                   </Badge>

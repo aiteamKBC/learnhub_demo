@@ -175,7 +175,7 @@ function Attendees({ b, admin }: { b: LiveBooking; admin: boolean }) {
                   </span>
                   {canEdit ? (
                     <Button
-                      variant="ghost"
+                      variant="danger"
                       size="icon-sm"
                       aria-label={`Remove ${a.user_name}`}
                       disabled={remove.isPending}

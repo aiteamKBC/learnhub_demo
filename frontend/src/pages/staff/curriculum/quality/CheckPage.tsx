@@ -199,7 +199,7 @@ function Actions({ c }: { c: QualityCheck }) {
                   </span>
                 </span>
                 {locked || keepLast ? null : (
-                  <Button size="icon-sm" variant="ghost" aria-label={`Remove action: ${x.text}`} onClick={() => window.confirm('Remove this action?') && a.deleteAction.mutate(x.id, { onError: (er) => toast.error(errText(er)) })}>
+                  <Button size="icon-sm" variant="danger" aria-label={`Remove action: ${x.text}`} onClick={() => window.confirm('Remove this action?') && a.deleteAction.mutate(x.id, { onError: (er) => toast.error(errText(er)) })}>
                     <Trash2 />
                   </Button>
                 )}

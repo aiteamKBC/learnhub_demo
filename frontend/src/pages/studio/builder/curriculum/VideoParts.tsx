@@ -247,7 +247,7 @@ function RowList({ title, hint, icon, nameLabel, namePlaceholder, addLabel, rows
                       <Button type="button" size="sm" variant="ghost" onClick={() => setRows(byTime(rows.map((x) => (x.id === r.id ? { ...x, time: formatTime(player.current()) } : x))))} disabled={!player.ready} title={player.ready ? undefined : 'Play the preview to use its time'}>
                         Use current time
                       </Button>
-                      <Button type="button" size="icon-sm" variant="ghost" onClick={() => setRows(rows.filter((x) => x.id !== r.id))} aria-label={`Remove ${r.name.trim() || 'this row'}`}>
+                      <Button type="button" size="icon-sm" variant="danger" onClick={() => setRows(rows.filter((x) => x.id !== r.id))} aria-label={`Remove ${r.name.trim() || 'this row'}`}>
                         <Trash2 />
                       </Button>
                     </>

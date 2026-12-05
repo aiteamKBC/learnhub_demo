@@ -219,7 +219,7 @@ function SubmitForm({ lecture, enrollmentId, onDone, onCancel }: { lecture: Lect
                       )}
                     </div>
                     {f.assetId ? <CheckCircle2 className="size-4 text-success" /> : null}
-                    <button type="button" aria-label={`Remove ${f.file.name}`} className="rounded p-1 text-muted hover:bg-surface-2 hover:text-text" onClick={() => setFiles((prev) => prev.filter((x) => x.id !== f.id))}>
+                    <button type="button" aria-label={`Remove ${f.file.name}`} className="ui-button bg-danger text-on-danger shadow-sm rounded p-1" onClick={() => setFiles((prev) => prev.filter((x) => x.id !== f.id))}>
                       <X className="size-4" />
                     </button>
                   </li>

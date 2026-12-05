@@ -1,0 +1,163 @@
+/* One surface and option treatment for dropdowns, selects and search suggestions. */
+.option-menu {
+  --option-text: var(--text);
+  --option-muted: var(--text-muted);
+  --option-accent: var(--primary);
+  --option-border: color-mix(in srgb, var(--border) 75%, transparent);
+  border: 1px solid var(--option-border);
+  border-radius: var(--radius-xl);
+  color: var(--option-text);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  background-image: linear-gradient(125deg, var(--glass-button-highlight), transparent 60%);
+  box-shadow: inset 0 1px 0 var(--glass-edge), var(--shadow-lg);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  backdrop-filter: blur(20px) saturate(140%);
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--option-text) 32%, transparent) transparent;
+}
+
+/* The dark surface follows the theme, including portalled submenus. */
+:where(.dark) .option-menu {
+  --text: #ffffff;
+  --text-muted: rgb(255 255 255 / .85);
+  --text-subtle: rgb(255 255 255 / .8);
+  --surface-2: rgb(255 255 255 / .1);
+  --border: rgb(255 255 255 / .2);
+  --option-accent: #92c9bf;
+  --option-border: var(--border);
+  background-color: rgb(20 47 50 / .96);
+  background-image: linear-gradient(125deg, rgb(255 255 255 / .06), transparent 60%);
+}
+
+/* On the light homepage, match the header's frosted glass over the video.
+   Away from the video the default light surface keeps dark text readable. */
+:where(html:not(.dark) body:has(main#main > section:first-child > .hero-background-video):has(.public-header[data-scrolled='false'])) .option-menu {
+  --text: #ffffff;
+  --text-muted: rgb(255 255 255 / .85);
+  --text-subtle: rgb(255 255 255 / .8);
+  --surface-2: rgb(255 255 255 / .14);
+  --primary: #ffffff;
+  --on-primary: #142f32;
+  --primary-soft: #062522;
+  --primary-soft-text: #19f5e8;
+  --border: rgb(255 255 255 / .3);
+  --option-accent: #92c9bf;
+  --option-border: var(--border);
+  background-color: rgb(255 255 255 / .14);
+  background-image: linear-gradient(125deg, rgb(255 255 255 / .28), transparent 45%, rgb(255 255 255 / .08));
+}
+
+.option-menu__item {
+  --option-item-fill: var(--primary);
+  --option-item-on-fill: var(--on-primary);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 12px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  color: var(--option-text);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  outline: none;
+  transition: color 800ms ease, background-color 800ms ease, border-color 800ms ease;
+}
+
+.option-menu__item.text-danger {
+  --option-item-fill: var(--danger);
+  --option-item-on-fill: var(--on-danger);
+  color: var(--danger);
+}
+
+.option-menu__item > svg,
+.option-menu__indicator {
+  flex-shrink: 0;
+  color: var(--option-accent);
+  transition: color 800ms ease;
+}
+
+.option-menu__item > svg {
+  width: 18px;
+  height: 18px;
+}
+
+.option-menu__item.text-danger > svg {
+  color: inherit;
+}
+
+.option-menu__item:is([data-state='checked'], [aria-current='page']) {
+  border-color: var(--option-border);
+  background: color-mix(in srgb, var(--option-accent) 12%, transparent);
+  font-weight: 600;
+}
+
+.option-menu__item::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -1px;
+  border-radius: inherit;
+  background: var(--option-item-fill);
+  clip-path: circle(0px at 0px 0px);
+  transition: clip-path 800ms cubic-bezier(.22, 1, .36, 1);
+  pointer-events: none;
+}
+
+.option-menu__item:not([data-disabled], :disabled, [aria-disabled='true']):is(:hover, :focus-visible, [data-highlighted], [data-state='open'], [aria-selected='true']) {
+  color: var(--option-item-on-fill);
+}
+
+.option-menu__item:not([data-disabled], :disabled, [aria-disabled='true']):is(:hover, :focus-visible, [data-highlighted], [data-state='open'], [aria-selected='true'])::before {
+  clip-path: circle(150% at 0px 0px);
+}
+
+.option-menu__item:not([data-disabled], :disabled, [aria-disabled='true']):is(:hover, :focus-visible, [data-highlighted], [data-state='open'], [aria-selected='true']) :is(svg, .text-muted, .text-subtle, .text-primary, .option-menu__indicator) {
+  color: inherit;
+}
+
+.option-menu__item:is([data-disabled], :disabled, [aria-disabled='true']) {
+  pointer-events: none;
+  opacity: .5;
+}
+
+.option-menu__item:is([data-disabled], :disabled, [aria-disabled='true'])::before {
+  content: none;
+}
+
+.option-menu__select-item {
+  padding-inline-end: 36px;
+}
+
+.option-menu__item--stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+
+.option-menu__label {
+  padding: 8px 12px;
+  color: var(--option-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.option-menu__separator {
+  height: 1px;
+  margin: 8px 0;
+  background: var(--option-border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .option-menu *,
+  .option-menu *::before {
+    transition: none;
+  }
+}

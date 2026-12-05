@@ -36,7 +36,7 @@ export function CurrencyMenuItems() {
           <MenuRadioItem key={c.code} value={c.code}>
             <span className="w-10 shrink-0 font-semibold tabular">{c.code}</span>
             <span className="truncate text-muted">{c.name}</span>
-            {c.code === (code ?? 'GBP') ? <Check className="ml-auto shrink-0 !text-primary" aria-hidden /> : null}
+            {c.code === (code ?? 'GBP') ? <Check className="option-menu__indicator ml-auto shrink-0" aria-hidden /> : null}
           </MenuRadioItem>
         ))}
       </MenuRadioGroup>

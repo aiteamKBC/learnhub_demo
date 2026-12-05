@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { CourseThumb } from '@/components/ui/course-thumb'
 import { Rating } from '@/components/ui/misc'
+import { cn } from '@/lib/cn'
 import { duration } from '@/lib/format'
 import { Link } from '@/lib/router'
 
@@ -14,10 +15,10 @@ import { CardPrice } from './CourseCard'
 export function CourseRow({ course, aside, actions, showPrice = true }: { course: CourseCardData; aside?: ReactNode; actions?: ReactNode; showPrice?: boolean }) {
   return (
     <div className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-3 shadow-sm sm:flex-row">
-      <Link to={`/courses/${course.slug}`} className="shrink-0 sm:w-56" tabIndex={-1} aria-hidden>
-        <CourseThumb src={course.thumbnail_url} title={course.title} category={course.category} />
+      <Link to={`/courses/${course.slug}`} className={cn('shrink-0 sm:w-56', actions && 'sm:flex sm:self-stretch')} tabIndex={-1} aria-hidden>
+        <CourseThumb src={course.thumbnail_url} title={course.title} category={course.category} className={actions ? 'sm:aspect-auto sm:min-h-32 sm:self-stretch' : undefined} />
       </Link>
-      <div className="flex min-w-0 flex-1 flex-col gap-1 sm:py-1">
+      <div className={cn('flex min-w-0 flex-1 flex-col gap-1', !actions && 'sm:py-1')}>
         <Link to={`/courses/${course.slug}`} className="w-fit max-w-full text-base leading-snug font-semibold tracking-tight break-words transition-colors duration-150 hover:text-primary">
           {course.title}
         </Link>
@@ -33,7 +34,7 @@ export function CourseRow({ course, aside, actions, showPrice = true }: { course
           </span>
           {course.level && course.level !== 'all' ? <Badge tone="outline" className="capitalize">{course.level}</Badge> : null}
         </div>
-        {actions ? <div className="mt-auto flex flex-wrap gap-x-4 gap-y-1 pt-2">{actions}</div> : null}
+        {actions ? <div className="mt-auto flex flex-wrap gap-2 pt-2">{actions}</div> : null}
       </div>
       <div className="flex shrink-0 items-start justify-between gap-3 sm:flex-col sm:items-end sm:py-1">
         {aside ?? (showPrice ? <CardPrice course={course} className="text-lg" /> : null)}

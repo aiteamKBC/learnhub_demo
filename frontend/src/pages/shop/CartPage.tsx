@@ -96,11 +96,11 @@ export function CartPage() {
                       }
                       actions={
                         <>
-                          <Button variant="link" size="sm" className="text-danger" onClick={() => remove.mutate(l.course.id, { onSuccess: () => toast.success(`Removed “${l.course.title}”`) })}>
+                          <Button variant="danger" size="sm" onClick={() => remove.mutate(l.course.id, { onSuccess: () => toast.success(`Removed “${l.course.title}”`) })}>
                             <Trash2 /> Remove
                           </Button>
                           <Button
-                            variant="link"
+                            variant="primary"
                             size="sm"
                             onClick={() =>
                               remove.mutate(l.course.id, {
@@ -134,7 +134,7 @@ export function CartPage() {
                       <span className="inline-flex min-w-0 items-center gap-2 font-medium break-all">
                         <Tag className="size-4 shrink-0" /> {cart.coupon} applied
                       </span>
-                      <Button variant="ghost" size="icon-sm" aria-label="Remove coupon" onClick={() => (setCoupon(undefined), setCode(''))}>
+                      <Button variant="danger" size="icon-sm" aria-label="Remove coupon" onClick={() => (setCoupon(undefined), setCode(''))}>
                         <X />
                       </Button>
                     </div>

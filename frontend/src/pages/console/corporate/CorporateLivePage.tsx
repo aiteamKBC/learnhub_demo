@@ -193,7 +193,7 @@ function Companies({ c }: { c: CnCohort }) {
                   <StatusBadge map={BOOKING_STATUS} status={cc.status} />
                   {cc.payment_deadline ? <span className="text-xs text-muted">Pay by {day(cc.payment_deadline)}</span> : null}
                   {OPEN_COHORT.includes(c.status) && !['paid', 'active'].includes(cc.status) ? (
-                    <Button variant="ghost" size="icon-sm" aria-label={`Remove ${cc.org_name}`} onClick={() => setRemoving(cc.org_id)}>
+                    <Button variant="danger" size="icon-sm" aria-label={`Remove ${cc.org_name}`} onClick={() => setRemoving(cc.org_id)}>
                       <Trash2 />
                     </Button>
                   ) : null}

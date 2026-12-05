@@ -80,7 +80,7 @@ function Items({ targets }: { targets: Target[] }) {
               <span className="block truncate font-medium">{t.label}</span>
               {t.detail ? <span className="block truncate text-xs text-muted">{t.detail}</span> : null}
             </span>
-            {t.current ? <Check className="!text-primary" aria-label="You are here" /> : null}
+            {t.current ? <Check className="option-menu__indicator" aria-label="You are here" /> : null}
           </MenuItem>
         </Fragment>
       ))}
@@ -154,7 +154,7 @@ export function SwitcherList({ onNavigate, dark }: { onNavigate?: () => void; da
             onClick={() => (t.go(), onNavigate?.())}
             aria-current={t.current ? 'page' : undefined}
             className={cn(
-              'flex min-h-10 w-full items-center gap-3 rounded-md px-3 py-1.5 text-left text-sm font-medium transition-colors duration-150',
+              'option-menu__item flex min-h-10 w-full items-center gap-3 rounded-md px-3 py-1.5 text-left text-sm font-medium transition-colors duration-150',
               dark ? (t.current ? 'bg-nav-active text-nav-text-active' : 'hover:bg-nav-hover hover:text-white') : t.current ? 'bg-primary-soft text-primary-soft-text' : 'text-muted hover:bg-surface-2 hover:text-text',
             )}
           >

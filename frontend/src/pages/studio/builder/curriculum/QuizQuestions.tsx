@@ -351,7 +351,7 @@ export function QuestionEditor({ initial, editing, saving, onSave, onDirty, onDo
               <span className="w-4 shrink-0 text-center text-xs font-semibold text-muted" aria-hidden>{String.fromCharCode(65 + i)}</span>
               <Input aria-label={`Option ${String.fromCharCode(65 + i)}`} value={c.body} maxLength={1000} onChange={(e) => set({ choices: d.choices.map((x, j) => (j === i ? { ...x, body: e.target.value } : x)) })} />
               {c.correct ? <Badge tone="success" className="hidden shrink-0 sm:inline-flex">Correct</Badge> : null}
-              <Button type="button" size="icon-sm" variant="ghost" aria-label={`Remove option ${String.fromCharCode(65 + i)}`} disabled={d.choices.length <= 2} onClick={() => set({ choices: d.choices.filter((_, j) => j !== i) })}><Trash2 /></Button>
+              <Button type="button" size="icon-sm" variant="danger" aria-label={`Remove option ${String.fromCharCode(65 + i)}`} disabled={d.choices.length <= 2} onClick={() => set({ choices: d.choices.filter((_, j) => j !== i) })}><Trash2 /></Button>
             </div>
           ))}
           <Button type="button" variant="secondary" size="sm" className="justify-self-start" disabled={d.choices.length >= 20} onClick={() => set({ choices: [...d.choices, { body: '', correct: false }] })}><Plus /> Add option</Button>
@@ -380,7 +380,7 @@ export function QuestionEditor({ initial, editing, saving, onSave, onDirty, onDo
               <Input aria-label={`Pair ${i + 1}, left`} placeholder="Item" value={p.left} maxLength={1000} onChange={(e) => set({ pairs: d.pairs.map((x, j) => (j === i ? { ...x, left: e.target.value } : x)) })} />
               <ArrowLeftRight className="hidden size-4 text-muted sm:block" aria-hidden />
               <Input aria-label={`Pair ${i + 1}, right`} placeholder="Its match" value={p.right} maxLength={500} className="max-sm:col-start-1" onChange={(e) => set({ pairs: d.pairs.map((x, j) => (j === i ? { ...x, right: e.target.value } : x)) })} />
-              <Button type="button" size="icon-sm" variant="ghost" aria-label={`Remove pair ${i + 1}`} className="max-sm:row-start-1 max-sm:col-start-2" disabled={d.pairs.length <= 2} onClick={() => set({ pairs: d.pairs.filter((_, j) => j !== i) })}><Trash2 /></Button>
+              <Button type="button" size="icon-sm" variant="danger" aria-label={`Remove pair ${i + 1}`} className="max-sm:row-start-1 max-sm:col-start-2" disabled={d.pairs.length <= 2} onClick={() => set({ pairs: d.pairs.filter((_, j) => j !== i) })}><Trash2 /></Button>
             </div>
           ))}
           <Button type="button" variant="secondary" size="sm" className="justify-self-start" disabled={d.pairs.length >= 20} onClick={() => set({ pairs: [...d.pairs, { left: '', right: '' }] })}><Plus /> Add pair</Button>

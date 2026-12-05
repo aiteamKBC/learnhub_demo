@@ -162,7 +162,7 @@ function FormEditor({ template, onDone }: { template: CheckTemplate | null; onDo
                 <Button type="button" size="icon-sm" variant="ghost" aria-label={`Move item ${i + 1} down`} disabled={i === items.length - 1} onClick={() => move(i, 1)}>
                   <ArrowDown />
                 </Button>
-                <Button type="button" size="icon-sm" variant="ghost" aria-label={`Remove item ${i + 1}`} disabled={items.length <= 1} onClick={() => setItems((xs) => xs.filter((_, j) => j !== i))}>
+                <Button type="button" size="icon-sm" variant="danger" aria-label={`Remove item ${i + 1}`} disabled={items.length <= 1} onClick={() => setItems((xs) => xs.filter((_, j) => j !== i))}>
                   <Trash2 />
                 </Button>
               </div>

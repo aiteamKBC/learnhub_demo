@@ -437,7 +437,7 @@ export function SeatOrderBuilder({ setup }: { setup: SeatSetup }) {
                                 )}
                               </p>
                             </div>
-                            <Button size="icon" variant="ghost" aria-label={`Remove ${label} from order`} onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>
+                            <Button size="icon" variant="danger" aria-label={`Remove ${label} from order`} onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>
                               <Trash2 />
                             </Button>
                           </div>

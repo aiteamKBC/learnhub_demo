@@ -140,7 +140,7 @@ function SearchBox({ className, inputRef, onNavigate }: { className?: string; in
         className="rounded-full bg-surface-2/60"
       />
       {show ? (
-        <ul id={listId} role="listbox" aria-label="Suggestions" className="absolute inset-x-0 top-full z-50 mt-2 animate-reveal overflow-hidden rounded-xl border border-border bg-surface py-1 shadow-lg">
+        <ul id={listId} role="listbox" aria-label="Suggestions" className="option-menu absolute inset-x-0 top-full z-50 mt-2 max-h-80 animate-reveal overflow-y-auto p-2">
           {options.map((o, i) => (
             <li
               key={o.key}
@@ -153,7 +153,7 @@ function SearchBox({ className, inputRef, onNavigate }: { className?: string; in
                 go(o.to)
               }}
               onMouseEnter={() => setActive(i)}
-              className={cn('flex cursor-pointer items-center gap-3 px-3 py-2 text-sm', i === active && 'bg-primary-soft text-primary-soft-text', o.key === 'search' && 'border-t border-border text-muted')}
+              className={cn('option-menu__item cursor-pointer', o.key === 'search' && 'mt-1')}
             >
               {o.Icon ? (
                 <o.Icon className="size-4 shrink-0 text-primary" aria-hidden />
@@ -174,7 +174,7 @@ function SearchBox({ className, inputRef, onNavigate }: { className?: string; in
   )
 }
 
-const drawerLink = 'public-mobile-menu__link'
+const drawerLink = 'option-menu__item public-mobile-menu__link'
 
 /** Below 1024px the header has no room for links: a menu button opens them in a pop-up menu.
  * Visitors get Log in / Sign up here (phones have no room for Log in in the header);
@@ -191,14 +191,14 @@ function SiteDrawer({ open, onOpenChange }: { open: boolean; onOpenChange: (v: b
     { to: '/verify', label: 'Verify a certificate', Icon: ShieldCheck },
     ...(shop ? [{ to: '/teach', label: `Teach on ${platform}`, Icon: PenTool }] : []),
   ]
-  const section = 'public-mobile-menu__section'
+  const section = 'option-menu__label public-mobile-menu__section'
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <MenuPanel title="Menu" className="public-mobile-menu">
+      <MenuPanel title="Menu" className="option-menu public-mobile-menu">
         <nav aria-label="Site" className="grid gap-1 overflow-y-auto overscroll-contain p-3">
           {me ? null : (
             <div className="public-mobile-menu__auth">
-              <LoginMenu onNavigate={close} className="public-mobile-menu__login" />
+              <LoginMenu onNavigate={close} className="option-menu__item public-mobile-menu__login" />
               <Button asChild onClick={close}>
                 <Link to="/signup">Sign up</Link>
               </Button>

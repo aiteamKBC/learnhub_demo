@@ -58,13 +58,13 @@ function TargetPicker({ kind, value, label, onChange }: { kind: 'courses' | 'ins
     <div className="grid gap-1.5">
       <Input icon={<Search />} value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${kind === 'courses' ? 'courses' : 'instructors'}`} aria-label={label} />
       {term.length >= 2 ? (
-        <ul className="max-h-48 overflow-y-auto rounded-lg border border-border" role="listbox" aria-label={`${label} results`}>
+        <ul className="option-menu max-h-48 overflow-y-auto p-2" role="listbox" aria-label={`${label} results`}>
           {hits.length === 0 ? (
             <li className="px-3 py-2 text-sm text-muted">{search.isFetching ? 'Searching…' : 'Nothing matches.'}</li>
           ) : (
             hits.map((h) => (
               <li key={h.id} role="option" aria-selected={false}>
-                <button type="button" className="w-full px-3 py-2 text-left text-sm hover:bg-surface-2" onClick={() => (onChange({ id: h.id, title: h.title }), setQ(''))}>
+                <button type="button" className="option-menu__item option-menu__item--stacked w-full text-left" onClick={() => (onChange({ id: h.id, title: h.title }), setQ(''))}>
                   <span className="block truncate font-medium">{h.title}</span>
                   <span className="block truncate text-xs text-muted">{h.subtitle}</span>
                 </button>

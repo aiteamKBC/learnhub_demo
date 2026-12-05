@@ -252,7 +252,7 @@ export function InviteTeam({ onDone, doneLabel = 'Continue' }: { onDone?: () => 
                       </option>
                     ))}
                   </NativeSelect>
-                  <Button variant="ghost" size="sm" aria-label={`Remove ${r.email}`} onClick={() => setRows((all) => all.filter((_, j) => j !== i))}>
+                  <Button variant="danger" size="sm" aria-label={`Remove ${r.email}`} onClick={() => setRows((all) => all.filter((_, j) => j !== i))}>
                     <Trash2 />
                   </Button>
                 </li>

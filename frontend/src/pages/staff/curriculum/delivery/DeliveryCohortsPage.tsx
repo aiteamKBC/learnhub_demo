@@ -143,7 +143,7 @@ export function DeliveryCohortsPage() {
                   {rows.map((c) => (
                     <Tr key={c.id} className="cursor-pointer" onClick={() => navigate(c.url)}>
                       <Td>
-                        <Link to={c.url} className="block max-w-[18rem] truncate font-medium hover:underline" onClick={(e) => e.stopPropagation()}>
+                        <Link to={c.url} className="block max-w-[18rem] truncate font-medium" onClick={(e) => e.stopPropagation()}>
                           {c.name}
                         </Link>
                         <span className="block max-w-[18rem] truncate text-xs text-muted">{c.programme_title}</span>

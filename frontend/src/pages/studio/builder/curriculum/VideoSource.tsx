@@ -191,7 +191,7 @@ export function VideoSource({ courseId, lecture, readOnly, onDirty }: { courseId
             </span>
             <span aria-live="polite" className="shrink-0"><VideoStatus status={media.status} progress={media.encode_progress} /></span>
             {readOnly ? null : (
-              <Button type="button" size="icon-sm" variant="ghost" aria-label="Remove the video from this lesson" loading={updateLecture.isPending && updateLecture.variables?.body.video_id === null} onClick={removeVideo}><Trash2 /></Button>
+              <Button type="button" size="icon-sm" variant="danger" aria-label="Remove the video from this lesson" loading={updateLecture.isPending && updateLecture.variables?.body.video_id === null} onClick={removeVideo}><Trash2 /></Button>
             )}
           </div>
           {['ready', 'failed'].includes(media.status) ? null : <Progress title="Processing" className="px-3 pb-3" value={Math.max(4, media.encode_progress)} label="Processing" />}

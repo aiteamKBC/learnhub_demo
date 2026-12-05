@@ -169,12 +169,12 @@ export function JumpSearch({
         </button>
       ) : shortcut ? <span className="jump-search-shortcut" aria-hidden><kbd>{isMac ? '⌘' : 'Ctrl'}</kbd><kbd>K</kbd></span> : null}
       {showList ? (
-        <div id={listId} role="listbox" aria-label="Results" className="jump-search-results menu-surface absolute inset-x-0 top-full z-50 mt-3 min-w-[min(28rem,calc(100vw-32px))] origin-top-left animate-menu-in overflow-y-auto rounded-xl border border-border p-2 shadow-lg">
+        <div id={listId} role="listbox" aria-label="Results" className="jump-search-results option-menu absolute inset-x-0 top-full z-50 mt-3 min-w-[min(28rem,calc(100vw-32px))] origin-top-left animate-menu-in overflow-y-auto p-2">
           {!flat.length && !loading ? <p className="px-3 py-6 text-center text-sm text-muted">Nothing matches “{term}”.</p> : null}
           {groups.map((g) =>
             g.items.length ? (
               <div key={g.key} role="group" aria-label={g.label} className="py-1">
-                <p className="px-2.5 py-2 text-xs font-medium text-muted">{g.label}</p>
+                <p className="option-menu__label">{g.label}</p>
                 {g.items.map((h) => {
                   const idx = flat.indexOf(h)
                   const Icon = h.Icon ?? Search
@@ -186,7 +186,7 @@ export function JumpSearch({
                       aria-selected={idx === activeIndex}
                       onMouseEnter={() => setActive(idx)}
                       onMouseDown={(e) => (e.preventDefault(), go(h.to))}
-                      className={cn('jump-search-result flex cursor-pointer items-center gap-3 rounded-md px-2.5 py-2 text-sm transition-colors duration-150', idx === activeIndex ? 'bg-primary-soft text-primary-soft-text' : 'hover:bg-surface-2')}
+                      className="jump-search-result option-menu__item cursor-pointer"
                     >
                       <span className="jump-search-result-icon"><Icon className="size-4 opacity-80" aria-hidden /></span>
                       <span className="min-w-0 flex-1">
