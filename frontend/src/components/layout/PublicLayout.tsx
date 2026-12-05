@@ -29,6 +29,8 @@ import { PublicFooter } from './PublicFooter'
 import { SwitcherList } from './WorkspaceSwitcher'
 import { Link, NavLink, useNavigate } from '@/lib/router'
 
+import './public-mobile-menu.css'
+
 /** The cart icon shows how many courses are in it, and bounces when one is added. */
 function CartButton() {
   const [n, setN] = useState(0)
@@ -172,7 +174,7 @@ function SearchBox({ className, inputRef, onNavigate }: { className?: string; in
   )
 }
 
-const drawerLink = 'flex min-h-10 items-center gap-3 rounded-md px-3 py-1.5 text-sm font-medium text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-text aria-[current=page]:bg-primary-soft aria-[current=page]:text-primary-soft-text'
+const drawerLink = 'public-mobile-menu__link'
 
 /** Below 1024px the header has no room for links: a menu button opens them in a pop-up menu.
  * Visitors get Log in / Sign up here (phones have no room for Log in in the header);
@@ -189,14 +191,14 @@ function SiteDrawer({ open, onOpenChange }: { open: boolean; onOpenChange: (v: b
     { to: '/verify', label: 'Verify a certificate', Icon: ShieldCheck },
     ...(shop ? [{ to: '/teach', label: `Teach on ${platform}`, Icon: PenTool }] : []),
   ]
-  const section = 'px-3 pt-4 pb-1.5 text-xs font-medium text-subtle'
+  const section = 'public-mobile-menu__section'
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <MenuPanel title="Menu">
-        <nav aria-label="Site" className="grid gap-0.5 overflow-y-auto overscroll-contain p-2">
+      <MenuPanel title="Menu" className="public-mobile-menu">
+        <nav aria-label="Site" className="grid gap-1 overflow-y-auto overscroll-contain p-3">
           {me ? null : (
-            <div className="mb-2 grid grid-cols-2 gap-2">
-              <LoginMenu onNavigate={close} />
+            <div className="public-mobile-menu__auth">
+              <LoginMenu onNavigate={close} className="public-mobile-menu__login" />
               <Button asChild onClick={close}>
                 <Link to="/signup">Sign up</Link>
               </Button>

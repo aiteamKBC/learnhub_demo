@@ -22,7 +22,6 @@ import {
   type RequirementSummary,
   STATUS,
   STATUS_ORDER,
-  TONE_FILL,
   TONE_TEXT,
   useAudit,
   useDashboard,
@@ -129,7 +128,7 @@ function ByRequirement({ unitId, setUnitId }: { unitId: string; setUnitId: (v: s
           </>
         ) : (
           <div className="animate-reveal flex flex-col items-center gap-5">
-            <Ring value={d.compliance_pct} size={160} stroke={14} label="compliant" color={TONE_FILL[complianceTone(d.compliance_pct)]} />
+            <Ring value={d.compliance_pct} size={160} stroke={14} label="compliant" />
             <p className="text-sm text-muted">
               {d.ok} of {d.total - d.exempt} required trainings are complete and in date, across {d.headcount} people.
             </p>

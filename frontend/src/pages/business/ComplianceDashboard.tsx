@@ -32,7 +32,6 @@ function toneFor(pct: number) {
   return pct >= 85 ? 'success' : pct >= 65 ? 'warning' : 'danger'
 }
 const toneText = { success: 'text-success', warning: 'text-warning', danger: 'text-danger' } as const
-const toneFill = { success: 'var(--chart-2)', warning: 'var(--chart-3)', danger: 'var(--chart-4)' } as const
 
 /** One requirement: its stacked status bar grows in from the left when it scrolls into view. */
 function RequirementRow({ r }: { r: RequirementSummary }) {
@@ -275,7 +274,7 @@ export function ComplianceDashboard() {
         <div className="grid gap-6">
           <div className={cn('grid gap-4 sm:grid-cols-2 xl:grid-cols-[1.3fr_1fr_1fr_1fr]', d && 'stagger')}>
             <Card className="flex items-center gap-6 p-5 sm:col-span-2 xl:col-span-1">
-              {isLoading || !d ? <Skeleton className="size-[132px] rounded-full" /> : <Ring value={d.compliance_pct} label="compliant" color={toneFill[toneFor(d.compliance_pct)]} />}
+              {isLoading || !d ? <Skeleton className="size-[132px] rounded-full" /> : <Ring value={d.compliance_pct} label="compliant" />}
               <div className="min-w-0">
                 <p className="text-[13px] font-medium text-muted">Overall compliance</p>
                 <p className="mt-1 text-sm">{d ? `${d.ok} of ${d.total - d.exempt} required trainings are complete and in date.` : <Skeleton className="h-10 w-40" />}</p>

@@ -109,7 +109,7 @@ export function SidebarSwitcher({ label, detail, mark, rail }: { label: string; 
           <>
             <span className="min-w-0 flex-1 leading-tight">
               <span className="block truncate text-sm font-semibold text-white">{label}</span>
-              {detail ? <span className="block truncate text-xs text-nav-text/80">{detail}</span> : null}
+              {detail ? <span className="mt-1 block text-xs leading-4 whitespace-normal text-nav-text/80">{detail}</span> : null}
             </span>
             <ChevronsUpDown className="size-4 shrink-0 opacity-70 group-hover:opacity-100" aria-hidden />
           </>

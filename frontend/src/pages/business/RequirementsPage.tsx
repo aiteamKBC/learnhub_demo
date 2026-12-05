@@ -11,7 +11,7 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu'
 import { EmptyState, ErrorState, PageHeader } from '@/components/ui/misc'
 import { Ring } from '@/components/ui/ring'
 import { Skeleton } from '@/components/ui/skeleton'
-import { complianceTone, type Requirement, TONE_FILL, useArchiveRequirement, useRequirements } from '@/features/compliance/api'
+import { type Requirement, useArchiveRequirement, useRequirements } from '@/features/compliance/api'
 import { RequirementForm } from '@/features/compliance/RequirementForm'
 import { useIsOrgAdmin, useLibrary } from '@/features/org/api'
 import { Link } from '@/lib/router'
@@ -26,7 +26,6 @@ function schedule(r: Requirement) {
 }
 
 function RequirementCard({ r, thumb, admin, onEdit, onArchive }: { r: Requirement; thumb?: string; admin: boolean; onEdit: () => void; onArchive: () => void }) {
-  const tone = complianceTone(r.compliance_pct)
   return (
     <li>
       <Card className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
@@ -68,7 +67,7 @@ function RequirementCard({ r, thumb, admin, onEdit, onArchive }: { r: Requiremen
           </div>
         </div>
         <div className="flex items-center gap-5 border-t border-border pt-4 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-5">
-          <Ring value={r.compliance_pct} size={96} stroke={9} color={TONE_FILL[tone]} label="" />
+          <Ring value={r.compliance_pct} size={96} stroke={9} label="" />
           <dl className="grid gap-2 text-sm">
             <div>
               <dt className="text-xs text-muted">People</dt>

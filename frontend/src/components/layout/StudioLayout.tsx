@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react'
+import { PenTool, Plus } from 'lucide-react'
 import { useMemo } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -24,7 +24,7 @@ function createCourse(rail: boolean) {
       </Button>
     </Tooltip>
   ) : (
-    <Button asChild size="sm" className="w-full">
+    <Button asChild className="h-11 w-full justify-start gap-3 px-3 [&_svg]:size-[18px]">
       {link}
     </Button>
   )
@@ -35,5 +35,5 @@ export function StudioLayout() {
   const { data } = useStudioNavCounts()
   // one badge on "Q&A and reviews": questions with no answer plus written reviews with no reply
   const counts = useMemo(() => ({ values: { to_mark: data?.to_mark, replies: data ? data.unanswered + data.unreplied_reviews : undefined }, labels: studioCountLabels }), [data])
-  return <WorkspaceLayout area="Instructor" home="/studio" groups={studioNav} counts={counts} search={(p) => <StudioSearch {...p} />} switcher={{ label: 'Instructor studio', detail: 'Your courses and earnings' }} action={createCourse} art="blueprint" />
+  return <WorkspaceLayout area="Instructor" home="/studio" groups={studioNav} counts={counts} search={(p) => <StudioSearch {...p} />} switcher={{ label: 'Instructor studio', detail: 'Your courses and earnings', mark: <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/10"><PenTool className="size-4" aria-hidden /></span> }} action={createCourse} art="blueprint" />
 }

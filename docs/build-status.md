@@ -2,6 +2,12 @@
 
 Maintained by Claude Code (`/status`) and read by the planner session. Newest milestone first.
 
+## Certificate preview spacing (2026-12-05)
+
+- Separated the seal and platform name from the certificate heading, balanced the text and footer spacing, scaled the classic frame with the paper, and bounded signature images. Long template wording uses smaller type and two-line wrapping.
+- Added a themed preview surround and a full-width PDF button. The certificate management grid now allows the table column to shrink without pushing the preview off screen.
+- Verified: TypeScript, oxlint and production build pass. Isolated browser previews of the real certificate page pass at 320, 390, 768, 1280 and 1440 px in light/dark, with no horizontal overflow, seal/title collision or runtime errors. Classic, modern and minimal previews also pass with maximum-length template text; empty state and PDF links checked. Fixture data stayed in the local browser harness. Screenshots: `shots/certificate-*.png`.
+
 ## Compact learning progress (2026-12-04)
 
 - Replaced width-scaled progress labels and tracks with consistent 12 px text and 6 px tracks. Reduced the current-course thumbnail, heading, button and spacing, and capped its progress bar at 448 px.

@@ -1019,10 +1019,10 @@ a:is(:hover, :focus-visible) > [data-morph='cover'] .course-image-reveal {
   color: var(--on-primary);
 }
 
-/* The hover fill expands from a point in the top-left corner behind the
-   text and icons, keeping the button's dimensions and content in place. */
+/* Primary buttons share the homepage hover fill throughout the app.
+   It expands from the top-left corner behind the text and icons. */
 
-:where(div:has(> main#main > section:first-child > .hero-background-video)) :is(a, button).bg-primary.text-on-primary {
+.ui-button.bg-primary.text-on-primary {
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -1057,7 +1057,11 @@ a:is(:hover, :focus-visible) > [data-morph='cover'] .course-image-reveal {
   color: #ffffff;
 }
 
-:where(div:has(> main#main > section:first-child > .hero-background-video)) :is(a, button).bg-primary.text-on-primary::before,
+:where(div:has(> main#main > section:first-child > .hero-background-video)) #main > section:first-child :is(a, button).inline-flex.bg-surface:not(:disabled, [aria-disabled='true'], [aria-busy='true']):is(:hover, :focus-visible) {
+  color: #ffffff;
+}
+
+.ui-button.bg-primary.text-on-primary::before,
 :where(div:has(> main#main > section:first-child > .hero-background-video)) :is(a, button).inline-flex:is(.bg-surface, .bg-white)::before {
   content: '';
   position: absolute;
@@ -1075,12 +1079,12 @@ a:is(:hover, :focus-visible) > [data-morph='cover'] .course-image-reveal {
   background: var(--primary);
 }
 
-:where(div:has(> main#main > section:first-child > .hero-background-video)) :is(a, button).bg-primary.text-on-primary:not(:disabled, [aria-disabled='true'], [aria-busy='true']):is(:hover, :focus-visible)::before,
+.ui-button.bg-primary.text-on-primary:not(:disabled, [aria-disabled='true'], [aria-busy='true']):is(:hover, :focus-visible)::before,
 :where(div:has(> main#main > section:first-child > .hero-background-video)) :is(a, button).inline-flex:is(.bg-surface, .bg-white):not(:disabled, [aria-disabled='true'], [aria-busy='true']):is(:hover, :focus-visible)::before {
   clip-path: circle(150% at 0px 0px);
 }
 
-:where(div:has(> main#main > section:first-child > .hero-background-video)) :is(a, button).bg-primary.text-on-primary:is(:disabled, [aria-disabled='true'], [aria-busy='true'])::before,
+.ui-button.bg-primary.text-on-primary:is(:disabled, [aria-disabled='true'], [aria-busy='true'])::before,
 :where(div:has(> main#main > section:first-child > .hero-background-video)) :is(a, button).inline-flex:is(.bg-surface, .bg-white):is(:disabled, [aria-disabled='true'], [aria-busy='true'])::before {
   content: none;
   transition: none;
@@ -1239,7 +1243,8 @@ a:is(:hover, :focus-visible) > [data-morph='cover'] .course-image-reveal {
 
   :where(div:has(> main#main > section:first-child > .hero-background-video)) :is(a, button).inline-flex:is(.bg-surface, .bg-white),
   :where(div:has(> main#main > section:first-child > .hero-background-video)) :is(a, button).inline-flex:is(.bg-surface, .bg-white)::before,
-  :where(div:has(> main#main > section:first-child > .hero-background-video)) :is(a, button).bg-primary.text-on-primary::before {
+  .ui-button.bg-primary.text-on-primary,
+  .ui-button.bg-primary.text-on-primary::before {
     transition: none !important;
   }
 }

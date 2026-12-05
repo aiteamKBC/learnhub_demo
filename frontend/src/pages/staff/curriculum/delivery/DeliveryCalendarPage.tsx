@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarOff, ChevronLeft, ChevronRight, Video } from 'lucide-react'
+import { CalendarCheck, CalendarDays, CalendarOff, ChevronLeft, ChevronRight, Video } from 'lucide-react'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { type ReactNode, useMemo } from 'react'
 
@@ -157,8 +157,8 @@ export function TimetableCalendar({ title, description, back, useRange, filters,
             <h2 className="ml-1 min-w-[10rem] text-base font-semibold" aria-live="polite">
               {r.title}
             </h2>
-            <Button variant="secondary" size="sm" className="ml-2" onClick={() => setAt('')}>
-              Today
+            <Button variant="secondary" size="icon" className="ml-2" aria-label="Go to today" title="Today" onClick={() => setAt('')}>
+              <CalendarCheck aria-hidden />
             </Button>
           </div>
           <Tabs value={view} onValueChange={(v) => setView(v as View)}>
@@ -169,7 +169,7 @@ export function TimetableCalendar({ title, description, back, useRange, filters,
           </Tabs>
           {filters}
         </Toolbar>
-        <div className="flex flex-wrap gap-3 px-5 pb-3 text-xs text-muted">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-5 py-4 text-xs text-muted">
           <span className="inline-flex items-center gap-1.5">
             <span className="size-2.5 rounded-sm bg-primary" aria-hidden /> Live session
           </span>

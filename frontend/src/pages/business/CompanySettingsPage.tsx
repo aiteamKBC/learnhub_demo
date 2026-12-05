@@ -1,4 +1,4 @@
-import { Archive, Bell, Building2, Palette, Search } from 'lucide-react'
+import { Archive, Bell, Building2, Palette, RotateCcw, Search } from 'lucide-react'
 import { type FormEvent, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -20,38 +20,59 @@ function ColourField({ label, hint, value, onChange, disabled }: { label: string
   useEffect(() => setText(value), [value])
   const bad = text !== '' && !HEX.test(text)
   return (
-    <Field label={label} hint={hint} error={bad ? 'Use the form #rrggbb, for example #0f766e.' : undefined}>
-      {(p) => (
-        <div className="flex items-center gap-2">
-          <input
-            type="color"
-            aria-label={`${label}: colour picker`}
-            value={HEX.test(value) ? value : '#176b68'}
-            disabled={disabled}
-            onChange={(e) => onChange(e.target.value)}
-            className="h-10 w-12 shrink-0 cursor-pointer rounded-md border border-border bg-surface p-1 disabled:cursor-not-allowed"
-          />
-          <Input
-            {...p}
-            value={text}
-            disabled={disabled}
-            placeholder="#rrggbb"
-            maxLength={7}
-            className="font-mono"
-            onChange={(e) => {
-              const v = e.target.value.trim()
-              setText(v)
-              if (v === '' || HEX.test(v)) onChange(v.toLowerCase())
-            }}
-          />
-          {value && !disabled ? (
-            <Button type="button" variant="ghost" size="sm" onClick={() => onChange('')}>
-              Reset
-            </Button>
-          ) : null}
-        </div>
-      )}
-    </Field>
+    <div className="min-w-0 rounded-lg border border-border bg-surface-2/60 p-4">
+      <Field label={label} hint={hint} error={bad ? 'Use the form #rrggbb, for example #0f766e.' : undefined}>
+        {(p) => (
+          <div className={`flex h-12 min-w-0 items-center gap-2 rounded-md border bg-surface px-2 shadow-sm transition-colors focus-within:ring-2 focus-within:ring-ring/20 ${bad ? 'border-danger' : 'border-border hover:border-border-strong focus-within:border-ring'} ${disabled ? 'opacity-60' : ''}`}>
+            <input
+              type="color"
+              aria-label={`${label}: colour picker`}
+              aria-describedby={p['aria-describedby']}
+              value={HEX.test(value) ? value : '#176b68'}
+              disabled={disabled}
+              onChange={(e) => {
+                setText(e.target.value)
+                onChange(e.target.value)
+              }}
+              className="size-8 shrink-0 cursor-pointer appearance-none overflow-hidden rounded-sm border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed [&::-moz-color-swatch]:rounded-sm [&::-moz-color-swatch]:border-0 [&::-webkit-color-swatch]:rounded-sm [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch-wrapper]:p-0"
+            />
+            <span aria-hidden="true" className="h-5 w-px shrink-0 bg-border" />
+            <input
+              {...p}
+              type="text"
+              value={text}
+              disabled={disabled}
+              placeholder="#rrggbb"
+              maxLength={7}
+              autoComplete="off"
+              spellCheck={false}
+              className="h-full min-w-0 flex-1 border-0 bg-transparent px-1 font-mono text-base text-text shadow-none outline-none placeholder:text-subtle disabled:cursor-not-allowed sm:text-sm"
+              onChange={(e) => {
+                const v = e.target.value.trim()
+                setText(v)
+                if (v === '' || HEX.test(v)) onChange(v.toLowerCase())
+              }}
+            />
+            {!disabled ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`Reset ${label.toLowerCase()} to default`}
+                title="Reset to default"
+                disabled={text === ''}
+                onClick={() => {
+                  setText('')
+                  onChange('')
+                }}
+              >
+                <RotateCcw className="size-3.5" />
+              </Button>
+            ) : null}
+          </div>
+        )}
+      </Field>
+    </div>
   )
 }
 
@@ -130,8 +151,12 @@ function BrandingForm({ company }: { company: Company }) {
           <Field label="Logo link" hint="An https:// link to a PNG or SVG. Square logos look best." error={logoBad ? 'The link must start with https://' : undefined}>
             {(p) => <Input {...p} type="url" inputMode="url" placeholder="https://…" maxLength={500} value={form.logo_url} disabled={!admin} onChange={(e) => setForm({ ...form, logo_url: e.target.value })} />}
           </Field>
-          <ColourField label="Main colour" hint="Used for the selected item in the sidebar." value={form.primary_color} disabled={!admin} onChange={(v) => setForm({ ...form, primary_color: v })} />
-          <ColourField label="Accent colour" hint="Used under your company name in the header." value={form.accent_color} disabled={!admin} onChange={(v) => setForm({ ...form, accent_color: v })} />
+          <div className="@container">
+            <div className="grid gap-4 @min-[28rem]:grid-cols-2">
+              <ColourField label="Main colour" hint="Used for the selected item in the sidebar." value={form.primary_color} disabled={!admin} onChange={(v) => setForm({ ...form, primary_color: v })} />
+              <ColourField label="Accent colour" hint="Used under your company name in the header." value={form.accent_color} disabled={!admin} onChange={(v) => setForm({ ...form, accent_color: v })} />
+            </div>
+          </div>
           {lowContrast ? <p className="text-xs text-warning">This accent is very light and may be hard to see on a white page.</p> : null}
           {admin ? (
             <div className="flex items-center justify-end gap-3">

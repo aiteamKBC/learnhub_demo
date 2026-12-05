@@ -383,7 +383,7 @@ function QuizResult({ attempt, lecture, slug, passMark, canRetry, onRetry, retry
             <Hourglass className="size-12" />
           </span>
         ) : (
-          <Ring value={score} label={`pass ${passMark}%`} color={attempt.passed ? 'var(--success)' : 'var(--danger)'} />
+          <Ring value={score} label={`pass ${passMark}%`} />
         )}
         <div className="min-w-0 flex-1">
           {waiting ? (

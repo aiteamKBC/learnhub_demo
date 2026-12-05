@@ -38,7 +38,7 @@
 .workspace-navigation {
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--nav-text) 32%, transparent) transparent;
-  scrollbar-gutter: stable;
+  scrollbar-gutter: auto;
 }
 
 .workspace-nav-link {

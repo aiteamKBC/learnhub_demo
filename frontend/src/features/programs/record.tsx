@@ -45,10 +45,9 @@ export function RagBadge({ rag }: { rag?: string | null }) {
 /** Off-the-job hours against the program target: a ring for the share of the expected-so-far. */
 export function OtjPanel({ otj }: { otj: Otj }) {
   const pct = otj.expected_min ? Math.min(100, (otj.counted_min / otj.expected_min) * 100) : otj.target_min ? (otj.counted_min / otj.target_min) * 100 : 0
-  const colour = otj.rag === 'at_risk' ? 'var(--danger)' : otj.rag === 'behind' ? 'var(--warning)' : 'var(--success)'
   return (
     <Card className="flex flex-wrap items-center gap-6 p-5">
-      {otj.expected_min != null ? <Ring value={pct} size={112} stroke={10} label="of expected" color={colour} /> : null}
+      {otj.expected_min != null ? <Ring value={pct} size={112} stroke={10} label="of expected" /> : null}
       <dl className="grid min-w-0 flex-1 grid-cols-2 gap-x-6 gap-y-3 text-sm">
         <div>
           <dt className="text-muted">Counted</dt>

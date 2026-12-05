@@ -397,19 +397,21 @@ export function ConsoleCertificatesPage() {
           </>
         )}
       </section>
-      <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="grid min-w-0 content-start gap-6">
           <Templates selected={shown?.id ?? ''} onSelect={(t) => setTemplateId(t.id)} onEdit={(t) => setEditing({ t })} />
           <Issued selected={cert?.id ?? ''} onSelect={setCert} onRevoke={setRevoking} onExpiry={setExpiry} />
         </div>
         <div className="grid min-w-0 content-start gap-6">
-          <Card>
-            <CardHeader title={<span className="flex items-center gap-2"><Eye className="size-4 text-primary" aria-hidden /> Certificate preview</span>} description={shown ? `${shown.name}, with sample details` : undefined} />
-            <CardBody className="grid gap-3">
-              {templates.isLoading ? <Skeleton className="aspect-[297/210]" /> : shown ? <CertificatePreview data={shown} className="animate-reveal" key={shown.id} /> : <EmptyState icon={<FileBadge />} title="No template to show" body="Create a template to see it here." />}
+          <Card className="overflow-hidden">
+            <CardHeader title={<span className="flex items-center gap-2"><Eye className="size-4 shrink-0 text-primary" aria-hidden /> Certificate preview</span>} description={shown ? `${shown.name} · Sample details` : undefined} />
+            <CardBody className="grid gap-4">
+              <div className="min-w-0 rounded-lg border border-border/70 bg-surface-2 p-3">
+                {templates.isLoading ? <Skeleton className="aspect-[297/210]" /> : shown ? <CertificatePreview data={shown} className="animate-reveal" key={shown.id} /> : <EmptyState icon={<FileBadge />} title="No template to show" body="Create a template to see it here." />}
+              </div>
               {shown ? (
-                <Button asChild variant="secondary">
-                  <a href={`${API_BASE_URL}${templatePreviewPath(shown.id)}`} target="_blank" rel="noreferrer"><ExternalLink /> Open full-size PDF</a>
+                <Button asChild variant="secondary" className="h-11 w-full">
+                  <a href={`${API_BASE_URL}${templatePreviewPath(shown.id)}`} target="_blank" rel="noreferrer"><ExternalLink aria-hidden /> Open full-size PDF</a>
                 </Button>
               ) : null}
             </CardBody>

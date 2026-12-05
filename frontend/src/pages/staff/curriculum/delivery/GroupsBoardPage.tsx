@@ -88,6 +88,7 @@ function GroupCard({ g, canManage, onAssign }: { g: DeliveryGroupRow; canManage:
           <p className="truncate text-xs text-muted">
             {g.cohort_name} · {g.programme_title}
           </p>
+          <p className="text-xs text-muted">Starts {dayShort(g.cohort_start)}</p>
         </div>
         <span className="flex shrink-0 flex-wrap justify-end gap-1">
           {g.needs_tutor ? <Badge tone="danger">Needs a tutor</Badge> : null}
@@ -131,7 +132,7 @@ function GroupCard({ g, canManage, onAssign }: { g: DeliveryGroupRow; canManage:
   )
 }
 
-/** /curriculum/delivery/groups (M31): every group of the current cohorts, grouped by cohort, with
+/** /curriculum/delivery/groups (M31): every group of the current cohorts in a responsive grid, with
  * the groups needing a tutor or full flagged. Cohort managers assign tutors here. */
 export function GroupsBoardPage() {
   const [qText, setQText] = useUrlState('q')
@@ -146,14 +147,6 @@ export function GroupsBoardPage() {
   const canManage = !!list.data?.pages[0]?.can_manage
   const [assigning, setAssigning] = useState<DeliveryGroupRow | null>(null)
   const filtered = !!(q || flag || tutor || cohort)
-
-  // one section per cohort, in the order the server sends (cohort start date)
-  const cohorts: { id: string; name: string; programme: string; start: string; groups: DeliveryGroupRow[] }[] = []
-  for (const g of rows) {
-    const last = cohorts[cohorts.length - 1]
-    if (last?.id === g.cohort_id) last.groups.push(g)
-    else cohorts.push({ id: g.cohort_id, name: g.cohort_name, programme: g.programme_title, start: g.cohort_start, groups: [g] })
-  }
 
   return (
     <div className="grid gap-6">
@@ -221,23 +214,11 @@ export function GroupsBoardPage() {
         </Card>
       ) : (
         <div className="grid animate-reveal gap-8">
-          {cohorts.map((c) => (
-            <section key={c.id} aria-labelledby={`cohort-${c.id}`} className="grid gap-3">
-              <h2 id={`cohort-${c.id}`} className="flex flex-wrap items-baseline gap-x-2 text-base font-semibold">
-                <Link to={`/curriculum/cohorts/${c.id}`} className="hover:underline">
-                  {c.name}
-                </Link>
-                <span className="text-sm font-normal text-muted">
-                  {c.programme} · starts {dayShort(c.start)}
-                </span>
-              </h2>
-              <ul className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {c.groups.map((g) => (
-                  <GroupCard key={g.id} g={g} canManage={canManage} onAssign={() => setAssigning(g)} />
-                ))}
-              </ul>
-            </section>
-          ))}
+          <ul className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {rows.map((g) => (
+              <GroupCard key={g.id} g={g} canManage={canManage} onAssign={() => setAssigning(g)} />
+            ))}
+          </ul>
           <LoadMore shown={rows.length} noun={rows.length === 1 ? 'group' : 'groups'} hasMore={!!list.hasNextPage} loading={list.isFetchingNextPage} onMore={() => void list.fetchNextPage()} />
         </div>
       )}

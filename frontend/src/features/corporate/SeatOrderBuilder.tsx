@@ -67,8 +67,10 @@ function SeatStepper({ value, min, max = MAX_SEATS, onChange, label = 'Seats', i
 /** One bar per module, as wide as its weeks; filled where the choice covers it. */
 function ModuleRail({ program, covered }: { program: SeatProgram; covered: (key: string) => boolean }) {
   const weeks = program.modules.reduce((s, m) => s + m.weeks, 0)
-  const inWeeks = program.modules.filter((m) => covered(m.module_key)).reduce((s, m) => s + m.weeks, 0)
-  const inCount = program.modules.filter((m) => covered(m.module_key)).length
+  const coveredModules = program.modules.filter((m) => covered(m.module_key))
+  const inWeeks = coveredModules.reduce((s, m) => s + m.weeks, 0)
+  const inCount = coveredModules.length
+  const lastCoveredKey = coveredModules[inCount - 1]?.module_key
   return (
     <div className="grid gap-1.5">
       <div className="flex h-2.5 gap-1" aria-hidden>
@@ -77,7 +79,12 @@ function ModuleRail({ program, covered }: { program: SeatProgram; covered: (key:
             key={m.module_key}
             title={`Module ${m.position}: ${m.title}`}
             style={{ flexGrow: Math.max(m.weeks, 1) }}
-            className={cn('min-w-2 basis-0 rounded-full transition-colors duration-200', covered(m.module_key) ? 'bg-primary' : 'bg-surface-2 ring-1 ring-border ring-inset')}
+            className={cn(
+              'min-w-2 basis-0 rounded-full transition-colors duration-200',
+              covered(m.module_key)
+                ? m.module_key === lastCoveredKey ? 'bg-[linear-gradient(90deg,var(--progress-start),var(--progress-end))]' : 'bg-primary'
+                : 'bg-surface-2 ring-1 ring-border ring-inset',
+            )}
           />
         ))}
       </div>

@@ -96,10 +96,10 @@ function SideNav({ area, home, groups, counts, active, switcher, action, rail, o
           )}
         </Link>
       </div>
-      <div className={cn('shrink-0 pb-2', rail ? 'flex justify-center' : 'px-3')}>
+      <div className={cn('workspace-sidebar-controls grid shrink-0 gap-3 pb-4', rail ? 'justify-items-center' : 'px-3')}>
         <SidebarSwitcher {...switcher} rail={rail} />
+        {action ? action(!!rail) : null}
       </div>
-      {action ? <div className={cn('shrink-0 pb-1', rail ? 'flex justify-center' : 'px-3')}>{action(!!rail)}</div> : null}
       <nav className={cn('workspace-navigation min-h-0 flex-1 overflow-y-auto pb-4', rail ? 'px-2' : 'px-3')} aria-label={area}>
         {groups.map((g, i) => {
           const holdsActive = !!active && active.group.title === g.title
