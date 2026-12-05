@@ -184,7 +184,7 @@ export function CataloguePage({ free = false }: { free?: boolean }) {
                         <div className="flex min-w-0 items-center gap-3">
                           <CourseThumb src={r.thumbnail_url} title={r.title} className="w-16 shrink-0" />
                           <div className="min-w-0">
-                            <Link to={r.url} className="block max-w-[22rem] truncate font-medium hover:underline" onClick={(e) => e.stopPropagation()}>
+                            <Link to={r.url} className="block max-w-[22rem] truncate rounded-sm font-medium transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" onClick={(e) => e.stopPropagation()}>
                               {r.title}
                             </Link>
                             <div className="mt-1">
