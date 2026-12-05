@@ -241,7 +241,7 @@ function PreviewDialog({ slug, lecture, onClose }: { slug: string; lecture: { ke
           ) : data?.kind === 'bunny' && data.url ? (
             <iframe src={data.url} title={lecture?.title ?? 'Preview'} className="size-full" allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
           ) : (
-            <div className="relative flex size-full flex-col items-center justify-center gap-3 p-6 text-center text-white">
+            <div className="relative isolate flex size-full flex-col items-center justify-center gap-3 p-6 text-center text-white">
               <Backdrop variant="aurora" onDark height="100%" fade={false} />
               <PlayCircle className="relative size-12 text-white/90" strokeWidth={1.5} />
               <p className="relative max-w-sm text-sm text-white/80">This demo course has no recorded video yet. Real courses play here, straight from the video library.</p>

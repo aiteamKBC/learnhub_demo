@@ -24,7 +24,7 @@
   pointer-events: none;
 }
 
-.login-header, .login-bottom {
+.login-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -364,17 +364,6 @@
   flex-shrink: 0;
 }
 
-.login-bottom {
-  padding-block: 20px;
-  border-top: 1px solid var(--border);
-  color: var(--text-muted);
-  font-size: 11px;
-}
-
-.login-bottom > :first-child {
-  font-weight: 600;
-}
-
 .login-page :is(a, button):focus-visible {
   outline: 2px solid var(--primary) !important;
   outline-offset: 4px !important;
@@ -410,10 +399,6 @@
 
   .login-card-heading {
     margin-bottom: 20px;
-  }
-
-  .login-bottom {
-    width: calc(100% - 40px);
   }
 
 }

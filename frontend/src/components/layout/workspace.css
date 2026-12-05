@@ -1,6 +1,8 @@
 /* Shared by every staff area, company workspace and instructor studio.
    All colours follow the platform tokens, including company branding. */
 .workspace-shell {
+  --workspace-page-width: 100%;
+  --workspace-page-gutter: 16px;
   background: var(--background);
 }
 
@@ -91,8 +93,15 @@
   opacity: .5;
 }
 
+.workspace-header,
+.workspace-main {
+  /* Align the header edges with the page content, including the desktop 90% width. */
+  width: calc(var(--workspace-page-width) - 2 * var(--workspace-page-gutter));
+  margin-inline: auto;
+}
+
 .workspace-header {
-  margin: 12px 12px 0;
+  margin-top: 12px;
   border-radius: var(--radius-xl);
   border-color: color-mix(in srgb, var(--border) 75%, transparent);
   /* Let the artwork and scrolling content show through the website's glass. */
@@ -277,9 +286,11 @@
   height: 32px;
   flex-shrink: 0;
   place-items: center;
-  border: 1px solid var(--border);
+  border: 1px solid color-mix(in srgb, var(--primary-soft-text) 24%, var(--primary-soft));
   border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--surface) 65%, transparent);
+  background: var(--primary-soft);
+  /* Keep the icon legible when the selected row changes to white text. */
+  color: var(--primary-soft-text);
 }
 
 .workspace-search-dialog .jump-search .ui-field {
@@ -298,12 +309,23 @@
 }
 
 @media (min-width: 640px) {
+  .workspace-shell {
+    --workspace-page-gutter: 24px;
+  }
+
   .workspace-header {
-    margin: 16px 24px 0;
+    margin-top: 16px;
   }
 
   .workspace-header-actions > [aria-label='Account menu'] {
     padding-right: 12px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .workspace-shell {
+    --workspace-page-width: 90%;
+    --workspace-page-gutter: 32px;
   }
 }
 
@@ -328,6 +350,228 @@
   .workspace-shell *,
   .jump-search * {
     scroll-behavior: auto;
+    transition-duration: 0ms;
+  }
+}
+
+/* Curriculum only: use its existing navigation label, including in the mobile
+   portal. Keep the shared workspace rules and navigation behaviour intact. */
+.workspace-sidebar-frame:has(> .workspace-sidebar > nav[aria-label='Curriculum']),
+.workspace-mobile-menu:has(> .workspace-sidebar > nav[aria-label='Curriculum']) {
+  border-color: #304c4d;
+  border-radius: 8px;
+  background: #142f32;
+  box-shadow: none;
+}
+
+.workspace-mobile-menu:has(> .workspace-sidebar > nav[aria-label='Curriculum']) {
+  width: min(280px, calc(100vw - 24px));
+}
+
+.workspace-sidebar:has(> nav[aria-label='Curriculum']) {
+  --nav: #142f32;
+  --nav-hover: #1c3b3d;
+  --nav-active: #176b68;
+  --nav-text: #c6dad8;
+  --nav-text-active: #ffffff;
+  background: var(--nav);
+  color: var(--nav-text);
+  font-family: 'Inter Variable', Inter, sans-serif;
+}
+
+:where(.workspace-sidebar:has(> nav[aria-label='Curriculum'])) .workspace-brand {
+  height: 64px;
+  padding-inline: 12px;
+}
+
+:where(.workspace-sidebar:has(> nav[aria-label='Curriculum'])) .workspace-sidebar-controls {
+  gap: 8px;
+  padding-bottom: 12px;
+}
+
+.workspace-sidebar [aria-label='Curriculum: switch area'] {
+  border-color: #304c4d;
+  border-radius: 8px;
+  background: var(--nav);
+}
+
+.workspace-sidebar [aria-label='Curriculum: switch area']:hover {
+  background: var(--nav-hover);
+}
+
+:where(.workspace-sidebar:has(> nav[aria-label='Curriculum'])) [aria-label='Curriculum: switch area'] > span > span:last-child {
+  color: #aec4c2;
+}
+
+.workspace-navigation[aria-label='Curriculum'] {
+  overflow-x: hidden;
+  padding-bottom: 12px;
+  scroll-padding-block: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: #486567 transparent;
+}
+
+.workspace-navigation[aria-label='Curriculum']::-webkit-scrollbar {
+  width: 4px;
+}
+
+.workspace-navigation[aria-label='Curriculum']::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: #486567;
+}
+
+.workspace-navigation[aria-label='Curriculum']::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@supports selector(::-webkit-scrollbar) {
+  .workspace-navigation[aria-label='Curriculum'] {
+    /* Let the exact 4px WebKit rule take precedence over native thin sizing. */
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+}
+
+.workspace-navigation[aria-label='Curriculum'] > div {
+  margin-top: 16px;
+  border-color: #304c4d;
+}
+
+.workspace-navigation[aria-label='Curriculum'] > div:first-child {
+  margin-top: 0;
+}
+
+.workspace-navigation[aria-label='Curriculum'] ul {
+  gap: 2px;
+}
+
+.workspace-navigation[aria-label='Curriculum'] .workspace-nav-heading {
+  min-height: 38px;
+  gap: 12px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: #aec4c2;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+.workspace-navigation[aria-label='Curriculum'] .workspace-nav-heading:not(:disabled):hover {
+  background: var(--nav-hover);
+  color: var(--nav-text-active);
+}
+
+.workspace-navigation[aria-label='Curriculum'] .workspace-nav-heading[aria-expanded='false'] {
+  color: #92c9bf;
+}
+
+.workspace-navigation[aria-label='Curriculum'] .workspace-nav-heading:disabled {
+  opacity: 1; /* The active section is locked open by the existing accordion. */
+}
+
+.workspace-navigation[aria-label='Curriculum'] .workspace-nav-link {
+  height: 38px;
+  min-height: 38px;
+  gap: 12px;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--nav-text);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  box-shadow: none;
+}
+
+.workspace-navigation[aria-label='Curriculum'] .workspace-nav-link:not([aria-current='page'], [aria-disabled='true']):hover {
+  background: var(--nav-hover);
+}
+
+.workspace-navigation[aria-label='Curriculum'] .workspace-nav-link[aria-current='page'] {
+  border-color: transparent;
+  background: var(--nav-active);
+  color: var(--nav-text-active);
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.workspace-navigation[aria-label='Curriculum'] .workspace-nav-link[aria-current='page']::before {
+  height: 18px;
+  background: #92c9bf;
+}
+
+.workspace-navigation[aria-label='Curriculum'] .workspace-nav-link[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: .5;
+}
+
+:where(.workspace-sidebar:has(> nav[aria-label='Curriculum'])) :is(.workspace-nav-link, .workspace-nav-heading, button) {
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+:where(.workspace-sidebar:has(> nav[aria-label='Curriculum'])) :is(.workspace-nav-link, button) > svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: #92c9bf;
+  opacity: 1;
+}
+
+.workspace-navigation[aria-label='Curriculum'] .workspace-nav-link[aria-current='page'] > svg {
+  color: var(--nav-text-active);
+}
+
+.workspace-navigation[aria-label='Curriculum'] .workspace-nav-link > .inline-flex {
+  min-width: 22px;
+  height: 20px;
+  flex-shrink: 0;
+  margin-left: auto;
+  padding-inline: 6px;
+  border-radius: 999px;
+  background: #92c9bf;
+  color: #142f32;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.workspace-navigation[aria-label='Curriculum'] .workspace-nav-link > .absolute[aria-hidden] {
+  background: #92c9bf;
+}
+
+:where(.workspace-sidebar:has(> nav[aria-label='Curriculum'])) > .border-t {
+  border-color: #304c4d;
+}
+
+:where(.workspace-sidebar:has(> nav[aria-label='Curriculum'])) > .border-t > button {
+  gap: 12px;
+  border-radius: 8px;
+  color: var(--nav-text);
+  font-size: 13px;
+}
+
+.workspace-sidebar:has(> nav[aria-label='Curriculum']) :is(a, button):focus-visible {
+  /* Restore keyboard focus within Curriculum despite the global outline reset. */
+  outline: 2px solid #92c9bf !important;
+  outline-offset: -2px;
+}
+
+@media (min-width: 64rem) {
+  /* Include the existing 16px outer inset, keeping the sidebar itself 280/64px. */
+  .workspace-shell:has(> .workspace-sidebar-column nav[aria-label='Curriculum']) {
+    grid-template-columns: 296px minmax(0, 1fr);
+  }
+
+  .workspace-shell:has(> .workspace-sidebar-column [data-rail='true'] > nav[aria-label='Curriculum']) {
+    grid-template-columns: 80px minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-sidebar:has(> nav[aria-label='Curriculum']) *,
+  .workspace-mobile-menu:has(> .workspace-sidebar > nav[aria-label='Curriculum']) {
+    scroll-behavior: auto;
+    animation: none;
     transition-duration: 0ms;
   }
 }

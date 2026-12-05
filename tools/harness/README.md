@@ -54,3 +54,4 @@ only do it when nothing else is running).
 | `phone_business.js` | `phone_check.js` over every business route as the admin of a fresh `e2e_org.py` company (no demo password) |
 | `stop.py` | Stops the harness (processes on :8000/:5173 and the harness Celery worker) so `serve.py` picks up new code |
 | `lib.js` | Shared paths, Python runner, e2e database env |
+| `auth_errors.js` | Isolated browser checks for login gateway/server/network failures and password errors. Run with Vite running; every API request is intercepted, so no database or real credentials are needed. |

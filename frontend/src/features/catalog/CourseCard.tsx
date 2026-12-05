@@ -1,5 +1,4 @@
 import { Clock, PlayCircle, Radio } from 'lucide-react'
-import { useId } from 'react'
 
 import { Badge } from '@/components/ui/badge'
 import { CourseThumb } from '@/components/ui/course-thumb'
@@ -48,29 +47,22 @@ function nameForMorph(e: React.MouseEvent<HTMLAnchorElement>) {
   card.querySelector<HTMLElement>('[data-morph=title]')?.style.setProperty('view-transition-name', 'course-title')
 }
 
-export function CourseCard({ course }: { course: CourseCardData }) {
-  const overlayMaskId = useId()
+type CourseCardVariant = 'overlay' | 'classic'
+
+export function CourseCard({ course, variant = 'classic' }: { course: CourseCardData; variant?: CourseCardVariant }) {
   return (
     <Link
       to={`/courses/${course.slug}`}
       onClick={nameForMorph}
-      className="course-card group flex min-w-0 flex-col rounded-lg border border-border bg-surface p-2.5 shadow-sm transition-[translate,border-color,box-shadow] duration-150 hover:-translate-y-0.5 hover:border-border-strong hover:shadow motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+      className={cn('course-card group flex min-w-0 flex-col border border-border shadow-sm transition-[translate,border-color,box-shadow] duration-150 hover:-translate-y-0.5 hover:border-border-strong hover:shadow motion-reduce:transition-none motion-reduce:hover:translate-y-0', `course-card-${variant}`)}
     >
-      <div className="relative" data-morph="cover">
+      <div className="course-card-cover" data-morph="cover">
         <CourseThumb src={course.thumbnail_url} title={course.title} category={course.category} />
-        <svg className="course-image-overlay" aria-hidden="true" focusable="false">
-          <defs>
-            <mask id={overlayMaskId} maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%" style={{ maskType: 'luminance' }}>
-              <rect width="100%" height="100%" fill="white" />
-              <circle className="course-image-reveal" cx="0" cy="0" r="0" fill="black" />
-            </mask>
-          </defs>
-          <rect width="100%" height="100%" fill="black" fillOpacity="0.3" mask={`url(#${overlayMaskId})`} />
-        </svg>
-        {course.student_count > 50 ? <Badge tone="warning" className="absolute top-2 left-2 bg-warning-soft/95 shadow-sm">Bestseller</Badge> : null}
       </div>
-      <div className="flex flex-1 flex-col px-1 pt-3 pb-1">
-        <h3 data-morph="title" className="line-clamp-2 text-[15px] leading-snug font-semibold tracking-tight text-text transition-colors duration-150 group-hover:text-primary">{course.title}</h3>
+      {variant === 'overlay' ? <div className="course-card-shade" aria-hidden="true" /> : null}
+      {course.student_count > 50 ? <Badge tone="primary" className={cn('absolute bg-primary-soft text-primary-soft-text shadow-sm', variant === 'classic' ? 'top-2 left-2' : 'top-4 left-4')}>Bestseller</Badge> : null}
+      <div className="course-card-body relative mt-auto flex flex-col">
+        <h3 data-morph="title" className="min-h-[2.8em] line-clamp-2 text-[18px] leading-snug font-semibold tracking-tight text-text transition-colors duration-150 group-hover:text-primary">{course.title}</h3>
         <p className="mt-1 truncate text-[13px] text-muted">{course.instructors.join(', ')}</p>
         <div className="mt-2">
           <Rating value={course.rating_avg} count={course.rating_count} />
@@ -92,11 +84,11 @@ export function CourseCard({ course }: { course: CourseCardData }) {
   )
 }
 
-export function CourseCardSkeleton() {
+export function CourseCardSkeleton({ variant = 'classic' }: { variant?: CourseCardVariant }) {
   return (
-    <div className="course-card min-w-0 rounded-lg border border-border bg-surface p-2.5">
-      <Skeleton className="course-card-cover aspect-video w-full" />
-      <div className="course-card-body px-1 pt-3 pb-1">
+    <div className={cn('course-card course-card-skeleton flex min-w-0 flex-col border border-border', `course-card-${variant}`)} aria-hidden="true">
+      <Skeleton className="course-card-cover rounded-none" />
+      <div className="course-card-body relative mt-auto">
         <Skeleton className="h-[42px] w-11/12" />
         <Skeleton className="mt-1 h-4 w-1/2" />
         <Skeleton className="mt-2 h-5 w-2/5" />
@@ -107,11 +99,11 @@ export function CourseCardSkeleton() {
   )
 }
 
-export function CourseGrid({ courses, loading, count = 8 }: { courses?: CourseCardData[]; loading?: boolean; count?: number }) {
+export function CourseGrid({ courses, loading, count = 8, variant = 'classic' }: { courses?: CourseCardData[]; loading?: boolean; count?: number; variant?: CourseCardVariant }) {
   const reveal = useReveal<HTMLDivElement>({ ready: !loading && !!courses, contentKey: courses })
   return (
     <div ref={reveal} data-gsap className={cn('grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4', !loading && courses && 'stagger')}>
-      {loading || !courses ? Array.from({ length: count }, (_, i) => <CourseCardSkeleton key={i} />) : courses.map((c) => <CourseCard key={c.id} course={c} />)}
+      {loading || !courses ? Array.from({ length: count }, (_, i) => <CourseCardSkeleton key={i} variant={variant} />) : courses.map((c) => <CourseCard key={c.id} course={c} variant={variant} />)}
     </div>
   )
 }

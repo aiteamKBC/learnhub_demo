@@ -91,6 +91,7 @@ const page = (el: ReactNode) => <Suspense fallback={<PageSpinner />}>{el}</Suspe
 export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
   {
     element: <PublicLayout />,
+    handle: { bottomNav: true },
     children: [
       { path: '/', element: page(<HomePage />), handle: { title: 'Online courses and team training' } },
       { path: '/courses', element: page(<CoursesPage />), handle: { title: 'Browse courses' } },
@@ -143,7 +144,7 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
       { path: '*', element: <NotFoundPage /> },
     ],
   },
-  // the player is full-screen: its own header, no site footer
+  // The player has its own header; SiteRoot supplies the shared site footer.
   { path: '/learn/:slug/*', element: <RequireAuth>{page(<PlayerPage />)}</RequireAuth>, handle: { title: 'Learning' } },
   // M25 (V3): company setup opens on its own focused page, with no learner sidebar or shop
   {

@@ -3,7 +3,6 @@ import type { ReactNode } from 'react'
 
 import { Backdrop } from '@/components/art/backdrops'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
-import { usePublicSettings } from '@/features/platform/api'
 import { Link } from '@/lib/router'
 
 import './login.css'
@@ -15,7 +14,6 @@ export function LoginShell({ title, subtitle, footer, verification, children }: 
   verification?: boolean
   children: ReactNode
 }) {
-  const { settings } = usePublicSettings()
   return (
     <div className="login-page">
       <Backdrop variant="aurora" height="100%" className="login-art" />
@@ -39,7 +37,6 @@ export function LoginShell({ title, subtitle, footer, verification, children }: 
         </section>
         <p className="login-security"><ShieldCheck aria-hidden /> Protected by secure sign-in. Your progress, kept safe.</p>
       </main>
-      <footer className="login-bottom"><span>{settings['general.platform_name']}</span><span>{settings['general.tagline']}</span></footer>
     </div>
   )
 }

@@ -1,11 +1,9 @@
-import { LayoutGrid, List, Search, SearchX, SlidersHorizontal, Star, X } from 'lucide-react'
+import { LayoutGrid, List, Search, SearchX, X } from 'lucide-react'
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 import { Backdrop } from '@/components/art/backdrops'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { Input, NativeSelect } from '@/components/ui/input'
 import { EmptyState, ErrorState } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -35,70 +33,8 @@ const SORTS = [
 
 type Setter = (key: string, value?: string) => void
 
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <fieldset className="border-b border-border py-5 first:pt-0 last:border-0">
-      {/* float: a legend otherwise sits in the fieldset's border and leaves a gap */}
-      <legend className="float-left mb-2 w-full text-sm font-semibold">{title}</legend>
-      <div className="clear-both grid gap-1">{children}</div>
-    </fieldset>
-  )
-}
-
-function Choice({ name, value, current, label, onPick, extra }: { name: string; value: string; current: string; label: React.ReactNode; onPick: Setter; extra?: React.ReactNode }) {
-  const checked = current === value
-  return (
-    <label className={cn('flex min-h-10 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors duration-150 hover:bg-surface-2 lg:min-h-9', checked && 'font-medium text-primary')}>
-      <input type="radio" name={name} checked={checked} onChange={() => onPick(name, value || undefined)} className="size-4 shrink-0 accent-[var(--primary)]" />
-      <span className="min-w-0 flex-1">{label}</span>
-      {extra}
-    </label>
-  )
-}
-
-/** The filters: a sidebar on desktop, a drawer on phones (approved: Option A). */
-function Filters({ params, set }: { params: URLSearchParams; set: Setter }) {
-  const { data: cats } = useCategories()
-  return (
-    <div>
-      <Group title="Category">
-        <Choice name="category" value="" current={params.get('category') ?? ''} label="All categories" onPick={set} />
-        {cats ? cats.map((c) => <Choice key={c.id} name="category" value={c.slug} current={params.get('category') ?? ''} label={c.name} onPick={set} />) : <Skeleton className="h-40" />}
-      </Group>
-      <Group title="Rating">
-        <Choice name="rating" value="" current={params.get('rating') ?? ''} label="Any rating" onPick={set} />
-        {RATINGS.map((r) => (
-          <Choice
-            key={r}
-            name="rating"
-            value={r}
-            current={params.get('rating') ?? ''}
-            onPick={set}
-            label={
-              <span className="inline-flex items-center gap-1.5">
-                <Star className="size-3.5 fill-warning text-warning" /> {r} & up
-              </span>
-            }
-          />
-        ))}
-      </Group>
-      <Group title="Level">
-        {LEVELS.map(([v, l]) => (
-          <Choice key={v} name="level" value={v} current={params.get('level') ?? ''} label={l} onPick={set} />
-        ))}
-      </Group>
-      <Group title="Price">
-        {PRICES.map(([v, l]) => (
-          <Choice key={v} name="price" value={v} current={params.get('price') ?? ''} label={l} onPick={set} />
-        ))}
-      </Group>
-    </div>
-  )
-}
-
 export function CoursesPage() {
   const [params, setParams] = useSearchParams()
-  const [drawer, setDrawer] = useState(false)
   const view = params.get('view') === 'list' ? 'list' : 'grid'
   const filters: CourseFilters = {
     q: params.get('q') ?? undefined,
@@ -126,8 +62,6 @@ export function CoursesPage() {
     filters.level && ['level', LEVELS.find(([v]) => v === filters.level)?.[1] ?? filters.level],
     filters.price && ['price', filters.price === 'free' ? 'Free' : 'Paid'],
   ].filter(Boolean) as [string, string][]
-  const active = chips.filter(([k]) => k !== 'q').length
-  const clearFilters = () => setParams(filters.q ? { q: filters.q } : {}, { replace: true })
   const clearAll = () => setParams({}, { replace: true })
   const found = total == null ? null : `${total.toLocaleString('en-GB')} ${total === 1 ? 'course' : 'courses'} found`
 
@@ -154,9 +88,9 @@ export function CoursesPage() {
   }, [feed])
 
   return (
-    <div className="relative isolate">
+    <div className="courses-page relative isolate">
       <Backdrop variant="mosaic" height={380} />
-      <div className="relative page-width px-4 py-8 sm:px-6">
+      <div className="relative page-width public-content-width py-8">
         <div className="animate-reveal flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0">
             <h1 className="text-2xl font-semibold tracking-tight break-words sm:text-3xl">{filters.q ? `Results for “${filters.q}”` : 'Explore courses'}</h1>
@@ -170,33 +104,43 @@ export function CoursesPage() {
           </form>
         </div>
 
-        <div className="mt-6 lg:grid lg:grid-cols-[248px_1fr] lg:gap-8">
-          <aside className="hidden lg:block" aria-label="Filters">
-            <div className="sticky top-24 rounded-lg border border-border bg-surface p-5 shadow-sm">
-              <div className="mb-4 flex items-center justify-between">
-                <p className="font-semibold">Filters</p>
-                {active ? (
-                  <Button variant="link" size="sm" onClick={clearFilters}>
-                    Clear filters
-                  </Button>
-                ) : null}
-              </div>
-              <Filters params={params} set={set} />
-            </div>
-          </aside>
+        <div className="courses-filters grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-4" role="group" aria-label="Filters">
+          <div className="min-w-0">
+            {cats ? (
+              <NativeSelect name="category" aria-label="Category" value={params.get('category') ?? ''} onChange={(e) => set('category', e.target.value || undefined)}>
+                <option value="">All categories</option>
+                {cats.map((c) => <option key={c.id} value={c.slug}>{c.name}</option>)}
+              </NativeSelect>
+            ) : <Skeleton className="h-10" />}
+          </div>
+          <div className="min-w-0">
+            <NativeSelect name="rating" aria-label="Rating" value={params.get('rating') ?? ''} onChange={(e) => set('rating', e.target.value || undefined)}>
+              <option value="">Any rating</option>
+              {RATINGS.map((r) => <option key={r} value={r}>{r} & up</option>)}
+            </NativeSelect>
+          </div>
+          <div className="min-w-0">
+            <NativeSelect name="level" aria-label="Level" value={params.get('level') ?? ''} onChange={(e) => set('level', e.target.value || undefined)}>
+              {LEVELS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </NativeSelect>
+          </div>
+          <div className="min-w-0">
+            <NativeSelect name="price" aria-label="Price" value={params.get('price') ?? ''} onChange={(e) => set('price', e.target.value || undefined)}>
+              {PRICES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </NativeSelect>
+          </div>
+        </div>
 
+        <div className="courses-results mt-6">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <Button variant="secondary" className="lg:hidden" onClick={() => setDrawer(true)}>
-                <SlidersHorizontal /> Filters {active ? <Badge tone="primary">{active}</Badge> : null}
-              </Button>
               <p className="hidden text-sm font-medium sm:block" aria-live="polite">
                 {found ?? <Skeleton className="inline-block h-4 w-32 align-middle" />}
               </p>
               <div className="ml-auto flex items-center gap-2">
-                <label className="flex items-center gap-2 text-sm text-muted">
+                <label htmlFor="course-sort" className="flex items-center gap-2 text-sm text-muted">
                   <span className="hidden sm:inline">Sort by</span>
-                  <NativeSelect value={filters.sort} onChange={(e) => set('sort', e.target.value)} className="h-9 w-40" aria-label="Sort by">
+                  <NativeSelect id="course-sort" value={filters.sort} onChange={(e) => set('sort', e.target.value)} className="h-9 w-40" aria-label="Sort by">
                     {SORTS.map(([v, l]) => (
                       <option key={v} value={v}>
                         {l}
@@ -277,23 +221,6 @@ export function CoursesPage() {
           </div>
         </div>
       </div>
-
-      <Dialog open={drawer} onOpenChange={setDrawer}>
-        <DialogContent size="sm" title="Filters" bodyClassName="p-0">
-          {/* the body scrolls; the buttons stay pinned to its bottom edge */}
-          <div className="px-5 py-5 sm:px-6">
-            <Filters params={params} set={set} />
-          </div>
-          <div className="sticky bottom-0 z-10 flex gap-2 border-t border-border bg-surface px-5 py-4 sm:px-6">
-            <Button variant="secondary" className="flex-1" onClick={clearFilters} disabled={!active}>
-              Clear filters
-            </Button>
-            <Button className="flex-1" onClick={() => setDrawer(false)}>
-              {total == null ? 'Show courses' : `Show ${total.toLocaleString('en-GB')} ${total === 1 ? 'course' : 'courses'}`}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   )
 }

@@ -25,7 +25,6 @@ import { HeaderPreferences } from './HeaderPreferences'
 import { LoginMenu } from './LoginMenu'
 import { NotificationBell } from './NotificationBell'
 import { UserMenu } from './UserMenu'
-import { PublicFooter } from './PublicFooter'
 import { SwitcherList } from './WorkspaceSwitcher'
 import { Link, NavLink, useNavigate } from '@/lib/router'
 
@@ -283,7 +282,7 @@ export function PublicLayout() {
   const link = ({ isActive }: { isActive: boolean }) => cn('rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150', isActive ? 'text-primary' : 'text-muted hover:text-text')
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="public-layout flex min-w-0 flex-1 flex-col">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2">
         Skip to content
       </a>
@@ -348,7 +347,6 @@ export function PublicLayout() {
         <Outlet />
       </main>
 
-      <PublicFooter shop={shop} reserveBottomNav={!!me} />
       {me ? <BottomNav /> : null}
     </div>
   )

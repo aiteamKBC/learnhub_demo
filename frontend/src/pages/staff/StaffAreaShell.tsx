@@ -136,7 +136,7 @@ function NoAccess({ first }: { first?: NavLeaf }) {
  * answers 403 mfa_required, so send the person to set it up instead of showing errors. */
 function MfaRequired() {
   return (
-    <main className="relative grid min-h-dvh place-items-center overflow-hidden bg-bg px-4">
+    <main className="relative isolate grid min-h-dvh place-items-center overflow-hidden bg-bg px-4">
       <Backdrop variant="circuit" height="100%" />
       <Card className="relative w-full max-w-md animate-reveal p-6 text-center">
         <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-primary-soft text-primary-soft-text">

@@ -188,7 +188,7 @@ export function JumpSearch({
                       onMouseDown={(e) => (e.preventDefault(), go(h.to))}
                       className="jump-search-result option-menu__item cursor-pointer"
                     >
-                      <span className="jump-search-result-icon"><Icon className="size-4 opacity-80" aria-hidden /></span>
+                      <span className="jump-search-result-icon"><Icon className="size-4" aria-hidden /></span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium">{h.label}</span>
                         {h.detail ? <span className="block truncate text-xs text-muted">{h.detail}</span> : null}

@@ -28,10 +28,10 @@ export function PublicFooter({ shop, reserveBottomNav }: { shop: boolean; reserv
     <footer className="public-footer" data-bottom-nav={reserveBottomNav}>
       <img
         className="public-footer__background"
-        src="/images/footer-study-background.webp"
+        src="/images/plans-footer-london.png"
         alt=""
-        width="2048"
-        height="683"
+        width="2172"
+        height="724"
         loading="lazy"
         decoding="async"
       />

@@ -9,17 +9,17 @@ export const learnerNav: NavGroup[] = [
     title: 'Learning',
     entries: [
       { to: '/learn', label: 'My learning', Icon: BookOpen, end: true, match: ['/learn/:slug/record', '/learn/:slug/sessions'], keywords: 'my courses continue dashboard' },
-      { to: '/courses', label: 'Browse courses', Icon: Compass, shop: true, keywords: 'catalogue explore search' },
       { to: '/learn/required', label: 'Required training', Icon: ClipboardCheck, company: true, keywords: 'compliance mandatory' },
       { to: '/learn/live', label: 'My live training', Icon: Video, company: true, keywords: 'sessions company training' },
       { to: '/learn/certificates', label: 'Certificates', Icon: Award },
       { to: '/learn/achievements', label: 'Achievements', Icon: Trophy, keywords: 'badges streaks' },
-      { to: '/learn/inclusion', label: 'Inclusion test', Icon: HeartHandshake, keywords: 'safeguarding questionnaire' },
     ],
   },
   {
     title: 'Your account',
     entries: [
+      { to: '/account', label: 'Account', Icon: User, end: true, keywords: 'settings profile password two-step notifications' },
+      { to: '/notifications', label: 'Notifications', Icon: Bell, keywords: 'alerts messages' },
       { to: '/wishlist', label: 'Wishlist', Icon: Heart, shop: true, keywords: 'saved' },
       {
         to: '/account/orders',
@@ -33,9 +33,14 @@ export const learnerNav: NavGroup[] = [
           { to: '/packages', label: 'Course bundles', keywords: 'packages' },
         ],
       },
-      { to: '/notifications', label: 'Notifications', Icon: Bell, keywords: 'alerts messages' },
-      { to: '/account', label: 'Account', Icon: User, end: true, keywords: 'settings profile password two-step notifications' },
+      { to: '/learn/inclusion', label: 'Inclusion test', Icon: HeartHandshake, keywords: 'safeguarding questionnaire' },
       { to: '/support', label: 'Help and support', Icon: LifeBuoy, keywords: 'ticket contact help centre' },
+    ],
+  },
+  {
+    title: 'Explore',
+    entries: [
+      { to: '/courses', label: 'Browse courses', Icon: Compass, shop: true, leavesArea: true, keywords: 'catalogue explore search' },
     ],
   },
 ]

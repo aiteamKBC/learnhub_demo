@@ -17,15 +17,15 @@ import { Link } from '@/lib/router'
 const categoryIcons: Record<string, LucideIcon> = { code: Code2, briefcase: Briefcase, palette: Palette, server: Server, 'shield-check': ShieldCheck, 'heart-pulse': HeartPulse, megaphone: Megaphone }
 
 function Hero({ shop }: { shop: boolean }) {
-  const reveal = useReveal<HTMLDivElement>({ immediate: true })
   return (
-    <section className="relative overflow-hidden border-b border-border bg-surface">
-      <video className="hero-background-video" autoPlay loop muted playsInline preload="metadata" aria-hidden="true" tabIndex={-1}>
+    <section className="home-hero relative overflow-hidden border-b border-border bg-surface" aria-labelledby="home-hero-title">
+      <video className="hero-background-video" autoPlay loop muted playsInline preload="metadata" poster="/images/hero-learning.jpg" aria-hidden="true" tabIndex={-1}>
         <source src="/videos/hero-background.mp4" type="video/mp4" media="(prefers-reduced-motion: no-preference)" />
       </video>
       <div className="relative page-width px-4 py-14 sm:px-6 lg:py-20">
-        <div ref={reveal} data-gsap className="stagger">
-          <h1 className="mt-5 max-w-xl text-4xl leading-[1.08] font-bold tracking-tight text-balance text-text sm:text-5xl lg:text-[56px]">Learn new <span className="text-[#92c9bf]">skills</span>, grow your career</h1>
+        <div className="home-hero__copy stagger">
+          <span className="home-hero__eyebrow"><Sparkles aria-hidden="true" /> Learn. Innovate. Advance.</span>
+          <h1 id="home-hero-title" className="mt-5 max-w-xl text-4xl leading-[1.08] font-bold tracking-tight text-balance text-text sm:text-5xl lg:text-[56px]">Learn new <span className="text-[#92c9bf]">skills</span>, grow your career</h1>
           <p className="mt-5 max-w-xl text-lg text-muted">Courses from people who do the work. Buy one course, or subscribe and learn as much as you like, with a certificate for each one you finish.</p>
           <div className="mt-8 flex max-w-xl flex-col gap-2 sm:flex-row">
             <Button size="lg" asChild>
@@ -176,7 +176,7 @@ export function HomePage() {
           </Button>
         }
       >
-        <CourseGrid courses={popular.data?.items} loading={popular.isLoading} />
+        <CourseGrid courses={popular.data?.items} loading={popular.isLoading} variant="overlay" />
       </Section>
       {shop ? (
         <section className="border-y border-border bg-surface">
@@ -190,8 +190,8 @@ export function HomePage() {
         description="The newest courses in the library."
         action={
           <Button variant="link" asChild>
-            <Link to="/courses?sort=newest">
-              See all new <ArrowRight />
+            <Link to="/courses?sort=newest" className="link-underline-sweep">
+              <span>See all new</span> <ArrowRight />
             </Link>
           </Button>
         }
@@ -200,7 +200,7 @@ export function HomePage() {
       </Section>
       {!me ? (
         <section ref={signupReveal} className="page-width px-4 pb-16 sm:px-6">
-          <div className="relative overflow-hidden rounded-2xl bg-primary px-6 py-10 text-on-primary sm:px-10">
+          <div className="relative isolate overflow-hidden rounded-2xl bg-primary px-6 py-10 text-on-primary sm:px-10">
             <Backdrop variant="aurora" onDark height="100%" fade={false} />
             <div className="relative flex flex-wrap items-center justify-between gap-6">
               <div>

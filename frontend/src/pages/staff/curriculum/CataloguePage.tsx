@@ -149,10 +149,10 @@ export function CataloguePage({ free = false }: { free?: boolean }) {
             <ul className="stagger grid gap-3 p-3 md:hidden">
               {rows.map((r) => (
                 <li key={r.id}>
-                  <Link to={r.url} className="flex gap-3 rounded-lg border border-border bg-surface p-3 shadow-sm transition-colors duration-150 hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-                    <CourseThumb src={r.thumbnail_url} title={r.title} className="w-20 shrink-0" />
+                  <Link to={r.url} className="flex items-start gap-3 rounded-lg border border-border bg-surface p-3 shadow-sm transition-colors duration-150 hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                    <CourseThumb src={r.thumbnail_url} title={r.title} className="h-14 w-20 shrink-0" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium">{r.title}</span>
+                      <span className="block truncate font-medium leading-5">{r.title}</span>
                       <span className="mt-1 flex flex-wrap gap-1.5">
                         <KindBadge kind={r.kind} />
                         <Status r={r} />
@@ -180,16 +180,14 @@ export function CataloguePage({ free = false }: { free?: boolean }) {
                 <tbody className="stagger">
                   {rows.map((r) => (
                     <Tr key={r.id} className="cursor-pointer" onClick={() => navigate(r.url)}>
-                      <Td>
+                      <Td className="py-3">
                         <div className="flex min-w-0 items-center gap-3">
-                          <CourseThumb src={r.thumbnail_url} title={r.title} className="w-16 shrink-0" />
-                          <div className="min-w-0">
-                            <Link to={r.url} className="block max-w-[22rem] truncate rounded-sm font-medium transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" onClick={(e) => e.stopPropagation()}>
+                          <CourseThumb src={r.thumbnail_url} title={r.title} className="h-12 w-20 shrink-0" />
+                          <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
+                            <Link to={r.url} className="block w-full max-w-[22rem] truncate rounded-sm font-medium leading-5 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" onClick={(e) => e.stopPropagation()}>
                               {r.title}
                             </Link>
-                            <div className="mt-1">
-                              <KindBadge kind={r.kind} />
-                            </div>
+                            <KindBadge kind={r.kind} />
                           </div>
                         </div>
                       </Td>

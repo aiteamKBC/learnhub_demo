@@ -7,11 +7,14 @@ import { Button } from '@/components/ui/button'
 import { Logo } from '@/components/ui/logo'
 import { UnsavedChangesPrompt } from '@/components/ui/unsaved'
 import { setSignupAudience, useLogout, useMe } from '@/features/identity/auth'
+import { useVisibility } from '@/features/identity/visibility'
 import { usePublicSettings, useSiteBanner } from '@/features/platform/api'
 import { setDatePrefs } from '@/lib/format'
 import { useCurrentPageName } from '@/lib/page-name'
 import { areaOf, recentKeyFor, recordVisit } from '@/lib/visits'
 import { Link } from '@/lib/router'
+
+import { PublicFooter } from './PublicFooter'
 
 // Pages a visitor can open while guest browsing is off are sign-in pages only; the
 // catalogue sends them to log in (the API refuses it too).
@@ -121,7 +124,7 @@ function useHashScroll() {
 function MaintenancePage({ message, signedIn }: { message: string; signedIn: boolean }) {
   const logout = useLogout()
   return (
-    <main className="relative grid min-h-dvh place-items-center overflow-hidden bg-bg px-4">
+    <main className="relative isolate grid min-h-dvh place-items-center overflow-hidden bg-bg px-4">
       <Backdrop variant="circuit" />
       <div className="relative w-full max-w-md animate-reveal rounded-xl border border-border bg-surface p-6 text-center shadow-lg sm:p-8">
         <Logo className="justify-center" />
@@ -191,8 +194,9 @@ function SiteBanner() {
 
 /**
  * The root of every page: applies the console's platform settings in the browser
- * (name, favicon, banner) and its switches (maintenance page for everyone but staff;
- * catalogue needs sign-in when guest browsing is off). The API enforces both too.
+ * (name, favicon, banner), renders the shared footer, and applies its switches
+ * (maintenance page for everyone but staff; catalogue needs sign-in when guest
+ * browsing is off). The API enforces both switches too.
  */
 /* Scroll positions are kept per history entry, so a new page opens at the top and Back
  * returns to the place in a list. A change of query string only (a filter, a tab, a
@@ -211,7 +215,10 @@ function scrollKey(loc: Location): string {
 export function SiteRoot() {
   const { settings } = usePublicSettings()
   const { data: me, isLoading } = useMe()
+  const { shop } = useVisibility()
+  const matches = useMatches()
   const { pathname, search } = useLocation()
+  const reserveBottomNav = !!me && matches.some((match) => (match.handle as { bottomNav?: boolean } | undefined)?.bottomNav)
   usePageTitle(me?.id)
   useHashScroll()
   // M25: someone is signed in, so their account exists: an organisation sign-up choice left in
@@ -228,21 +235,22 @@ export function SiteRoot() {
     document.documentElement.lang = lang === 'en' ? 'en-GB' : lang
   }, [lang])
 
-  if (settings['access.maintenance_mode'] && !me?.is_staff && !isLoading && !AUTH_PAGES.test(pathname)) {
-    return <MaintenancePage message={settings['access.maintenance_message']} signedIn={!!me} />
-  }
-  if (!settings['access.guest_browsing'] && !isLoading && !me && CATALOGUE.some((r) => r.test(pathname))) {
+  const maintenance = settings['access.maintenance_mode'] && !me?.is_staff && !isLoading && !AUTH_PAGES.test(pathname)
+  if (!maintenance && !settings['access.guest_browsing'] && !isLoading && !me && CATALOGUE.some((r) => r.test(pathname))) {
     return <Navigate to={`/login?next=${encodeURIComponent(pathname + search)}`} replace />
   }
   return (
-    <>
-      <SiteBanner />
-      <Outlet />
+    <div className="flex min-h-dvh min-w-0 flex-col">
+      {maintenance ? null : <SiteBanner />}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {maintenance ? <MaintenancePage message={settings['access.maintenance_message']} signedIn={!!me} /> : <Outlet />}
+      </div>
+      <PublicFooter shop={shop} reserveBottomNav={!maintenance && reserveBottomNav} />
       {/* a new page opens at the top; Back returns to where you were in a list */}
       <ScrollRestoration getKey={scrollKey} />
       <RouteAnnouncer />
       {/* the one "Leave without saving?" question; forms report edits via useUnsavedChanges */}
       <UnsavedChangesPrompt />
-    </>
+    </div>
   )
 }

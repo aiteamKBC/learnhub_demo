@@ -18,12 +18,18 @@ type AllauthResponse = {
 }
 
 async function call(method: string, path: string, body?: unknown, headers: Record<string, string> = {}): Promise<AllauthResponse> {
-  const res = await fetch(BASE + path, {
-    method,
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken(), ...headers },
-    body: body ? JSON.stringify(body) : undefined,
-  })
+  let res: Response
+  try {
+    res = await fetch(BASE + path, {
+      method,
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken(), ...headers },
+      body: body ? JSON.stringify(body) : undefined,
+    })
+  } catch {
+    throw new AuthError('Unable to connect. Check your connection and try again.')
+  }
+  if (res.status >= 500) throw new AuthError('Sign-in is temporarily unavailable. Please try again shortly.')
   const json = (await res.json().catch(() => ({ status: res.status }))) as AllauthResponse
   return { ...json, status: res.status }
 }

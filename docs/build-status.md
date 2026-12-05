@@ -2,6 +2,39 @@
 
 Maintained by Claude Code (`/status`) and read by the planner session. Newest milestone first.
 
+## One footer across every route (2026-12-05)
+
+- Moved the shared London footer into `SiteRoot`, so public pages, learner pages, authentication, invitations, company setup, business, instructor and staff workspaces, the course player, not-found pages and maintenance all inherit the same footer. Removed the old login-only footer and the public layout's duplicate renderer.
+- Kept the shared footer outside each page's main content and workspace sidebar, at the full viewport width. Public-layout route metadata preserves clearance for the learner's fixed mobile navigation. The footer stays mounted when navigating between layouts.
+- Verified: TypeScript, production build and oxlint pass. Isolated browser checks of 13 routes plus maintenance pass at 390 and 1440 px in light and dark modes: one footer per page, matching content/styles, no horizontal overflow or runtime errors, mobile navigation clearance and the same footer instance across navigation. API fixtures stayed in the browser; no backend writes. Screenshots: `shots/footer-all-*.png`.
+
+## Consistent public footer (2026-12-05)
+
+- Removed the Plans & Pricing footer overrides so all pages using the shared public layout, including learner pages, use the same London background, glass panel, typography, spacing and responsive layout.
+- Verified: TypeScript and production build pass. Browser comparisons of Home, Plans, Courses, Help, Privacy, Terms and Verify confirm identical footer styles at 320, 390, 768 and 1440 px in light and dark modes, with one footer per page and no horizontal overflow. Screenshots: `shots/footer-unified-*.png`.
+
+## Shared London footer background (2026-12-05)
+
+- Replaced the public footer's study image with the existing new London artwork across public pages. Retained the glass panel and links, plus the compact Plans & Pricing layout and its theme overlays. The Plans footer now uses the shared image element instead of a separate CSS image.
+- Verified: TypeScript and production build pass. Browser checks of Home and Plans at 390 and 1440 px in light and dark modes confirm the new image loads, remains visible and causes no horizontal overflow. Screenshots: `shots/footer-london-*.png`.
+
+## Workspace header alignment (2026-12-05)
+
+- Gave the shared workspace header and main content the same responsive width and side gutters. The header now lines up with page titles and cards, retaining the existing desktop content width.
+- Verified: TypeScript passes. Isolated browser checks of Finance pass at 390, 768, 1024, 1440 and 2298 px and with the sidebar collapsed: matching left/right edges, no horizontal overflow or runtime errors. API fixtures stayed in the local browser harness; no backend writes. Screenshots: `shots/workspace-alignment/`.
+
+## Sign-in service availability (2026-12-05)
+
+- Diagnosed the organisation login's generic error as an HTTP 502: Vite was running but Django was stopped. Started the existing backend on port 8000; health, readiness (database/cache) and allauth configuration return HTTP 200 through the frontend proxy.
+- Auth requests now display clear messages for unavailable services and failed connections. Existing allauth validation messages remain intact, and the form keeps entered values for retry.
+- Verified: TypeScript and production build pass. `node tools/harness/auth_errors.js` passes browser checks for empty 502 responses, HTML 503 responses, connection failures and normal password errors, including retained inputs and enabled retry. All browser API requests are intercepted; no real credentials or database writes are involved. No migrations.
+
+## Full-width course continuation bar (2026-12-05)
+
+- Moved the sidebar's resume card above the learner content as a full-width bar, visible on phones too. Added a play icon, the last lesson and course title, real course progress and a prominent Continue learning action using the existing resume destination.
+- Theme colours, compact mobile layout, long-title truncation and reduced motion follow existing conventions. Keyboard focus changes the bar and action colours to respect the site's focus styling.
+- Verified: TypeScript, oxlint and production build pass. Isolated browser checks of the real layout pass at 320, 390, 768, 1024 and 1440 px in light/dark, including long titles, missing lesson title, no resumable course and keyboard navigation. No horizontal overflow or component runtime errors. Screenshots: `shots/continue-bar-*.png`. Browser fixtures stayed in the local harness; no backend writes.
+
 ## Removal button styling and course row alignment (2026-12-05)
 
 - Unified removal buttons and icon controls on the theme's danger colours, including cart, wishlist, forms and management screens. Danger buttons share the existing corner-fill hover with a red gradient that keeps text readable in both themes; disabled/loading states and reduced motion are respected.

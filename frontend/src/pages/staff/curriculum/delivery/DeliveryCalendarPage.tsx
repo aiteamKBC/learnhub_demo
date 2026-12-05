@@ -253,7 +253,7 @@ export function TimetableCalendar({ title, description, back, useRange, filters,
                         <EventChip key={e.id} e={e} compact={view === 'month'} />
                       ))}
                       {events.length > max ? (
-                        <button type="button" className="rounded px-1.5 text-left text-xs font-medium text-primary hover:underline" onClick={() => (setView('week'), setAt(d))}>
+                        <button type="button" className="rounded px-1.5 text-left text-xs font-medium text-primary hover:text-primary-hover" onClick={() => (setView('week'), setAt(d))}>
                           {events.length - max} more
                         </button>
                       ) : null}

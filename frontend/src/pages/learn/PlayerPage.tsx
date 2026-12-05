@@ -253,7 +253,7 @@ export function PlayerPage() {
 
       <Dialog open={celebrate} onOpenChange={setCelebrate}>
         <DialogContent title="You finished the course!" className="overflow-hidden">
-          <div className="relative -mx-5 -mt-5 mb-4 h-36 overflow-hidden sm:-mx-6">
+          <div className="relative isolate -mx-5 -mt-5 mb-4 h-36 overflow-hidden sm:-mx-6">
             <Backdrop variant="confetti" height="100%" fade={false} />
             <span className="absolute inset-0 flex items-center justify-center">
               <span className="flex size-16 animate-pop items-center justify-center rounded-full bg-primary text-on-primary shadow-lg">

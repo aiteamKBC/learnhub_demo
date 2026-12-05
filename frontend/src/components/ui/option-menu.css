@@ -38,6 +38,8 @@
   --text-subtle: rgb(255 255 255 / .8);
   --surface-2: rgb(255 255 255 / .14);
   --primary: #ffffff;
+  /* Keep the hover fill light enough for the dark primary-button label. */
+  --primary-hover: var(--brand-pale);
   --on-primary: #142f32;
   --primary-soft: #062522;
   --primary-soft-text: #19f5e8;

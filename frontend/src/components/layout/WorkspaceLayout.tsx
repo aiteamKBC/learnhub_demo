@@ -231,7 +231,7 @@ export function WorkspaceLayout({
             <UserMenu />
           </div>
         </header>
-        <main id="main" className="workspace-main page-width relative flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main id="main" className="workspace-main relative flex-1 py-6 lg:py-8">
           {active && !active.exact && active.leaf.to !== home ? <Crumbs area={area} home={home} active={active} /> : null}
           {active?.exact && active.entry.children ? <NavTabs entry={active.entry} counts={counts} /> : null}
           {content ?? <Outlet />}

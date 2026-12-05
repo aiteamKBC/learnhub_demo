@@ -4,6 +4,7 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  flex-shrink: 0;
   padding: clamp(72px, 7vw, 112px) 0 40px;
   background: #183d3b;
   color: var(--footer-text);

@@ -11,7 +11,7 @@ import { UserMenu } from './UserMenu'
 import { usePlatformName } from '@/features/platform/api'
 
 /** The company setup wizard (M25, V3): a focused page with the logo, the steps and the form only.
- * No learner sidebar, no shop and no footer, in the spirit of ChatGPT's organisation sign-up.
+ * No learner sidebar or shop; SiteRoot supplies the shared site footer.
  * The artwork ("launch") sits on the right, clear of the steps and the page title. */
 export function SetupLayout() {
   const platform = usePlatformName()

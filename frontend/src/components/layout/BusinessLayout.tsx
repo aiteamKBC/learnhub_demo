@@ -40,7 +40,7 @@ const ROLE: Record<string, string> = { owner: 'Owner', admin: 'Admin', manager: 
  * page (no_units), so say why instead of showing errors. */
 function NoUnits() {
   return (
-    <main id="main" className="relative grid min-h-dvh place-items-center overflow-hidden bg-background px-4">
+    <main id="main" className="relative isolate grid min-h-dvh place-items-center overflow-hidden bg-background px-4">
       <Backdrop variant="contours" height="100%" />
       <Card className="relative w-full max-w-md animate-reveal p-6 text-center">
         <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-primary-soft text-primary-soft-text">

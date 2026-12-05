@@ -40,6 +40,8 @@ import { memo, useId, type ReactNode } from 'react'
 
 import { cn } from '@/lib/cn'
 
+import { useBackdropClearance } from './use-backdrop-clearance'
+
 export type BackdropVariant = 'constellation' | 'mosaic' | 'waves' | 'path' | 'contours' | 'blueprint' | 'circuit' | 'aurora' | 'orbit' | 'ribbons' | 'confetti' | 'notebook' | 'guilloche' | 'honeycomb' | 'checklist' | 'signal' | 'dials' | 'bubbles' | 'chartgrid' | 'orgchart' | 'floorplan' | 'storyboard' | 'coins' | 'stamp' | 'seats' | 'timetable' | 'folio' | 'handover' | 'curriculum' | 'spectrum' | 'launch'
 
 // small seeded PRNG (mulberry32): same seed, same art
@@ -1194,7 +1196,9 @@ const Launch = memo(function Launch() {
   )
 })
 
-export function Backdrop({ variant, height = 560, className, from, to, fade = true, onDark, seed }: { variant: BackdropVariant; height?: number | string; className?: string; from?: string; to?: string; fade?: boolean; onDark?: boolean; seed?: number }) {
+/** Keep the containing panel isolated so the artwork stays above its background and below its content. */
+export function Backdrop({ variant, height = 560, className, from, to, fade = true, onDark, seed, clearContent = false }: { variant: BackdropVariant; height?: number | string; className?: string; from?: string; to?: string; fade?: boolean; onDark?: boolean; seed?: number; clearContent?: boolean }) {
+  const { ref, mask } = useBackdropClearance(clearContent)
   const art = {
     constellation: <Constellation />,
     mosaic: <Mosaic seed={seed} />,
@@ -1230,11 +1234,12 @@ export function Backdrop({ variant, height = 560, className, from, to, fade = tr
   }[variant]
   return (
     <div
+      ref={ref}
       aria-hidden
-      className={cn('pointer-events-none absolute inset-x-0 top-0 -z-0 overflow-hidden select-none', fade && '[mask-image:linear-gradient(to_bottom,black_45%,transparent)]', className)}
+      className={cn('pointer-events-none absolute inset-x-0 top-0 -z-10 overflow-hidden select-none', fade && '[mask-image:linear-gradient(to_bottom,black_45%,transparent)]', className)}
       style={{ height }}
     >
-      {art}
+      <div className="absolute inset-0" style={{ maskImage: mask, maskSize: '100% 100%', maskRepeat: 'no-repeat' }}>{art}</div>
     </div>
   )
 }

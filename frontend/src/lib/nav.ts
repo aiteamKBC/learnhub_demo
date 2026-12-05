@@ -28,6 +28,8 @@ export type NavLeaf = {
   company?: boolean
   /** the marketplace (buying, wishlist, purchases): hidden from company accounts, which have no shop (M25) */
   shop?: boolean
+  /** Opens a page outside this navigation area's layout, in the same browser tab. */
+  leavesArea?: boolean
   /** studio: approved instructors only (their own sales and payouts) */
   instructor?: boolean
   /** more paths that belong to this page (detail pages living elsewhere, e.g. /console/cohorts) */

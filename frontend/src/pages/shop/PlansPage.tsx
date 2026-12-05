@@ -1,4 +1,5 @@
 import { ArrowRight, Check, CheckCircle2, Coins, Infinity as InfinityIcon, Package, Plus } from 'lucide-react'
+import { useId, useState } from 'react'
 
 import { Backdrop } from '@/components/art/backdrops'
 import { Badge } from '@/components/ui/badge'
@@ -18,6 +19,31 @@ const SUB_FEATURES = [
   'Cancel at any time. You keep access until the period ends.',
 ]
 
+function PlanQuestion({ question, answer }: { question: string; answer: string }) {
+  const [open, setOpen] = useState(false)
+  const answerId = useId()
+
+  return (
+    <div className="plans-faq-item rounded-lg border border-border bg-surface p-4 shadow-sm" data-open={open}>
+      <button
+        type="button"
+        className="plans-faq-trigger flex w-full cursor-pointer items-center justify-between gap-3 text-left font-medium"
+        aria-expanded={open}
+        aria-controls={answerId}
+        onClick={() => setOpen((value) => !value)}
+      >
+        {question}
+        <Plus className="size-4 shrink-0 text-muted" aria-hidden />
+      </button>
+      <div id={answerId} className="plans-faq-answer" aria-hidden={!open} inert={!open}>
+        <div className="min-h-0 overflow-hidden">
+          <p className="text-sm text-muted">{answer}</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 /** Public pricing page: the three ways to pay for learning — the unlimited subscription,
  * one-off course bundles, and pay-as-you-go tokens. Each routes to the page that owns it. */
 export function PlansPage() {
@@ -36,7 +62,7 @@ export function PlansPage() {
   const goAuthed = (path: string) => (me ? navigate(path) : navigate(`/login?next=${encodeURIComponent(path)}`))
 
   return (
-    <div className="relative isolate">
+    <div className="plans-page relative isolate">
       <Backdrop variant="ribbons" height={520} />
       <div className="relative mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:py-16">
         <div className="mx-auto max-w-2xl animate-reveal text-center">
@@ -153,13 +179,7 @@ export function PlansPage() {
               ['What happens to courses I bought or unlocked?', 'Bundles and token unlocks stay yours for life, with or without a subscription.'],
               ['Do certificates expire when my plan ends?', 'No. Certificates you earned stay valid and can always be verified.'],
             ].map(([q, a]) => (
-              <details key={q} className="group rounded-lg border border-border bg-surface p-4 shadow-sm">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-medium">
-                  {q}
-                  <Plus className="size-4 shrink-0 text-muted transition-transform duration-200 group-open:rotate-45 motion-reduce:transition-none" aria-hidden />
-                </summary>
-                <p className="mt-2 text-sm text-muted">{a}</p>
-              </details>
+              <PlanQuestion key={q} question={q} answer={a} />
             ))}
           </div>
         </section>

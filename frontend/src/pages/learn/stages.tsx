@@ -148,15 +148,14 @@ function VideoPending({ lecture, enrollmentId }: { lecture: Lecture; enrollmentI
   )
 }
 
-/** The artwork-topped page used for every lecture that is not a video. */
+/** A plain page that keeps non-video lecture content easy to read. */
 export function Sheet({ lecture, children, icon, meta }: { lecture: Lecture; children: React.ReactNode; icon?: React.ReactNode; meta?: React.ReactNode }) {
   const { Icon, label } = kindOf(lecture.kind)
   return (
-    <div className="relative isolate">
-      <Backdrop variant="notebook" height={280} />
+    <div className="relative isolate bg-surface">
       <article className="relative mx-auto max-w-3xl px-4 pt-8 pb-10 sm:px-8 sm:pt-12">
         <div className="animate-reveal">
-          <span className="inline-flex items-center gap-2 rounded-full border border-border bg-surface/80 px-3 py-1 text-xs font-medium text-muted backdrop-blur">
+          <span className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-muted">
             {icon ?? <Icon className="size-3.5 text-primary" />} {label}
             {meta ? <span className="text-subtle">· {meta}</span> : null}
           </span>
@@ -373,4 +372,3 @@ export function Resources({ lecture, enrollmentId, className, compact }: StagePr
     </section>
   )
 }
-

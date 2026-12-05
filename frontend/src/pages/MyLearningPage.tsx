@@ -1,4 +1,4 @@
-import { ArrowRight, Award, BookOpen, Building2, CalendarClock, CalendarDays, CheckCircle2, ClipboardList, Download, PlayCircle, Trophy, Users } from 'lucide-react'
+import { ArrowRight, Award, BookOpen, Building2, CalendarClock, CalendarDays, CheckCircle2, ClipboardList, Download, Trophy, Users } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { Badge } from '@/components/ui/badge'
@@ -18,11 +18,6 @@ import { JoinCompanyBanner } from '@/features/org/JoinRequests'
 import { relativeDate, shortDate } from '@/lib/format'
 import { Link } from '@/lib/router'
 import { dayRange } from '@/lib/schedule'
-
-function greeting() {
-  const h = new Date().getHours()
-  return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'
-}
 
 function PanelHead({ icon, title, to, label }: { icon: ReactNode; title: string; to: string; label: string }) {
   return (
@@ -178,18 +173,12 @@ function NewCourses() {
 }
 
 export function MyLearningPage() {
-  const { data: me } = useMe()
   const { data, isLoading, error, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useMyCourses()
   const items = data?.pages.flatMap((p) => p.items) ?? []
-  // the course to pick up: one under way, else one not started yet (never a finished one)
-  const current = items.find((i) => i.progress_pct > 0 && i.progress_pct < 100) ?? items.find((i) => i.progress_pct === 0)
+  const allCompleted = items.length > 0 && items.every((i) => i.progress_pct >= 100)
 
   return (
     <>
-      <p className="text-sm text-muted">
-        {greeting()}, {me?.full_name?.split(' ')[0] || 'there'}
-      </p>
-      <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-[26px]">Continue your learning</h1>
       <div className="mt-4 empty:hidden">
         <JoinCompanyBanner />
       </div>
@@ -198,7 +187,6 @@ export function MyLearningPage() {
         <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
       ) : isLoading ? (
         <div className="mt-6 grid gap-4">
-          <Skeleton className="h-40 rounded-lg" />
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {Array.from({ length: 3 }, (_, i) => (
               <Skeleton key={i} className="h-64 rounded-lg" />
@@ -215,22 +203,7 @@ export function MyLearningPage() {
       ) : (
         <div className="mt-6 grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="min-w-0">
-          {current ? (
-            <Card className="flex animate-reveal flex-col gap-4 p-4 sm:flex-row sm:items-center">
-              <CourseThumb src={current.thumbnail_url} title={current.title} className="shrink-0 sm:w-36 xl:w-40" />
-              <div className="min-w-0 flex-1">
-                <Badge tone="primary">{current.progress_pct > 0 ? 'In progress' : 'Up next'}</Badge>
-                <h2 className="mt-1.5 text-base font-semibold tracking-tight">{current.title}</h2>
-                <p className="text-sm text-muted">{current.instructors.join(', ')}</p>
-                <Progress value={current.progress_pct} label="Progress" className="mt-3 max-w-md" />
-              </div>
-              <Button className="w-full sm:w-auto" asChild>
-                <Link to={`/learn/${current.slug}`}>
-                  <PlayCircle /> {current.progress_pct > 0 ? 'Continue' : 'Start course'}
-                </Link>
-              </Button>
-            </Card>
-          ) : (
+          {allCompleted ? (
             <Card className="flex animate-reveal items-center gap-3 p-4 sm:p-5">
               <CheckCircle2 className="size-5 shrink-0 text-success" />
               <p className="min-w-0 flex-1 text-sm">You've finished every course you're enrolled in. Well done.</p>
@@ -238,8 +211,8 @@ export function MyLearningPage() {
                 <Link to="/courses">Find a new course</Link>
               </Button>
             </Card>
-          )}
-          <h2 className={`${current ? 'mt-10' : 'mt-8'} mb-4 text-lg font-semibold tracking-tight`}>My courses</h2>
+          ) : null}
+          <h2 className={`${allCompleted ? 'mt-8 ' : ''}mb-4 text-lg font-semibold tracking-tight`}>My courses</h2>
           <div className="stagger grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
             {items.map((c) => (
               <div key={c.enrollment_id} className="grid content-start gap-1.5">
